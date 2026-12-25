@@ -8,12 +8,12 @@ export const SUN = new THREE.Vector3(0.82, 0.33, -0.50).normalize();
 export const shared = {
   uTime: { value: 0 }, uScroll: { value: new THREE.Vector2() }, uSun: { value: SUN }, uSunCol: { value: new THREE.Color(3.1, 1.92, 1.20) }, tNoise: { value: null }, tRing: { value: null }, tFlora: { value: null },
   tShadow: { value: null }, uShadow: { value: new THREE.Matrix4() }, uShadowPx: { value: 1 / 2048 }, uPool: { value: new THREE.Vector4(0, 0, 0.001, -9) },   // x, z, radius, water level
-  uFeet: { value: [new THREE.Vector3(0, 9, 0), new THREE.Vector3(0, 9, 0)] }, uPower: { value: 0 }, uGlint: { value: new THREE.Vector3(-0.03, 0.195, -1).normalize() }, uClip: { value: -99 }, uDrift: { value: 0 },
+  uPower: { value: 0 }, uGlint: { value: new THREE.Vector3(-0.03, 0.195, -1).normalize() }, uClip: { value: -99 }, uDrift: { value: 0 },
 };
 
 export const COMMON = /* glsl */`
 precision highp float; precision highp int; precision highp sampler2D;
-uniform float uTime, uShadowPx, uPower, uClip, uDrift; uniform vec2 uScroll; uniform vec3 uSun, uSunCol, uGlint, uFeet[2]; uniform vec4 uPool; uniform sampler2D tNoise, tRing, tShadow; uniform mat4 uShadow;
+uniform float uTime, uShadowPx, uPower, uClip, uDrift; uniform vec2 uScroll; uniform vec3 uSun, uSunCol, uGlint; uniform vec4 uPool; uniform sampler2D tNoise, tRing, tShadow; uniform mat4 uShadow;
 float hash(vec2 p) { vec3 q = fract(vec3(p.xyx) * 0.1031); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z); }
 float hash1(float p) { p = fract(p * 0.1031); p *= p + 33.33; p *= p + p; return fract(p); }
 vec3 safe(vec3 c) { float s = c.x + c.y + c.z; return s >= 0.0 && s < 1000.0 ? min(c, vec3(7.0)) : vec3(0.06, 0.05, 0.05); }
@@ -28,8 +28,7 @@ float ground(vec2 p) { float s = p.x > 0.0 ? 1.7 * tanh(p.x * 0.10) : 1.1 * tanh
 vec3 groundN(vec2 p) { float e = 0.12, h = ground(p); return normalize(vec3(h - ground(p + vec2(e, 0)), e, h - ground(p + vec2(0, e)))); }
 float poolR(vec2 p) { vec2 q = p - uPool.xy; float a = atan(q.y, q.x); return length(q) / uPool.z * (1.0 + 0.13 * sin(a * 2.0 + 1.0) + 0.07 * sin(a * 5.0)); }
 // where things grow, fixed to the soil: x = pink heather, y = ochre heather, z = lushness
-vec3 growth(vec2 w) { vec3 a = textureLod(tNoise, w * vec2(0.021, 0.043) + 0.13, 0.0).xyz, b = textureLod(tNoise, w * vec2(0.083, 0.13) + 0.41, 0.0).xyz; float p = a.x * 0.62 + b.y * 0.38, o = a.y * 0.6 + b.z * 0.4; float y = smoothstep(0.585, 0.66, o); return vec3(smoothstep(0.485, 0.625, p) * (1.0 - y), y, a.z * 0.5 + b.x * 0.5); }
-float wind(vec2 w) { return textureLod(tNoise, w * 0.045 - uTime * vec2(0.034, 0.012), 0.0).r + 0.5 * textureLod(tNoise, w * 0.16 - uTime * vec2(0.09, 0.05), 0.0).g - 0.72; }`;
+vec3 growth(vec2 w) { vec3 a = textureLod(tNoise, w * vec2(0.021, 0.043) + 0.13, 0.0).xyz, b = textureLod(tNoise, w * vec2(0.083, 0.13) + 0.41, 0.0).xyz; float p = a.x * 0.62 + b.y * 0.38, o = a.y * 0.6 + b.z * 0.4; float y = smoothstep(0.585, 0.66, o); return vec3(smoothstep(0.485, 0.625, p) * (1.0 - y), y, a.z * 0.5 + b.x * 0.5); }`;
 
 export const SKY = /* glsl */`
 const mat3 RING = mat3(16.83311, 6.2254, 5.33565, 13.23306, 22.39077, 6.67909, -1.59255, -3.47084, 1.0);
@@ -85,13 +84,34 @@ vec3 poolLight(vec3 P, vec3 N) { if (uPool.z < 0.01) return vec3(0.0); vec3 q = 
 export const FAR = 9000;
 export const canvasTex = (t, wrap = THREE.RepeatWrapping) => Object.assign(t, { wrapS: wrap, wrapT: wrap, colorSpace: THREE.NoColorSpace });
 
-// ground height, growth and wind, worked out once a frame on a 10 cm grid; every plant reads it from here
-export const FIELD = { x: -13, z: -18, w: 26, d: 26 };
-Object.assign(shared, { tFieldA: { value: null }, tFieldB: { value: null } });
-export const FIELD_GLSL = `uniform sampler2D tFieldA, tFieldB; vec4 fieldA(vec2 p) { return textureLod(tFieldA, (p - vec2(${FIELD.x.toFixed(1)}, ${FIELD.z.toFixed(1)})) / vec2(${FIELD.w.toFixed(1)}, ${FIELD.d.toFixed(1)}), 0.0); } vec4 fieldB(vec2 p) { return textureLod(tFieldB, (p - vec2(${FIELD.x.toFixed(1)}, ${FIELD.z.toFixed(1)})) / vec2(${FIELD.w.toFixed(1)}, ${FIELD.d.toFixed(1)}), 0.0); }`;
+// Ground height, growth and wind on a grid that is fixed to the soil, not to the camera: a plant always reads the same spot, so
+// nothing about it changes while he walks past. The grid wraps round like a tyre; new ground is laid where old ground falls behind.
+export const FIELD = { x: -14.4, z: -18.8, w: 28.8, n: 256 };
+Object.assign(shared, { tFieldA: { value: null }, tFieldB: { value: null }, tFieldS: { value: null }, uPixel: { value: 0.001 } });
+const F1 = (v) => v.toFixed(4), WRAP = `fract((p + uScroll) / ${F1(FIELD.w)})`;
+// A = height, growth. B = wind speed (m/s), distance to the pool, colour patches, light patches. sway = how far the plants lean (xy) and how fast they are moving (zw)
+export const FIELD_GLSL = `uniform sampler2D tFieldA, tFieldB, tFieldS; uniform float uPixel; vec4 fieldA(vec2 p) { return textureLod(tFieldA, ${WRAP}, 0.0); } vec4 fieldB(vec2 p) { return textureLod(tFieldB, ${WRAP}, 0.0); } vec4 sway(vec2 p) { return textureLod(tFieldS, ${WRAP}, 0.0); }`;
+// A breeze of about 2 m/s from the left. Gusts are carried along by it, wider than they are deep, the big ones faster than the small: the waves you see crossing a field.
+const WIND = `const vec2 DOWN = vec2(0.9487, 0.3162);
+  vec3 breeze(vec2 w) { vec2 q = vec2(dot(w, DOWN), dot(w, vec2(-DOWN.y, DOWN.x))); float t = uTime;
+    float big = (textureLod(tNoise, vec2(q.x - 2.7 * t, q.y * 0.42 + 0.10 * t) / 19.0, 2.0).r - 0.5) / 0.19, mid = (textureLod(tNoise, vec2(q.x - 2.0 * t, q.y * 0.55 - 0.16 * t) / 8.3 + 0.37, 2.0).r - 0.5) / 0.19, veer = (textureLod(tNoise, vec2(q.x - 1.5 * t, q.y + 0.2 * t) / 13.0 + 0.71, 2.0).r - 0.5) / 0.19;
+    float speed = max(0.15, 2.0 + 0.95 * big + 0.50 * mid), a = 0.30 * veer; return vec3(mat2(cos(a), sin(a), -sin(a), cos(a)) * DOWN * speed, speed); }`;
 export class Field {
-  constructor() { const N = 256, rt = () => new THREE.WebGLRenderTarget(N, N, { type: THREE.HalfFloatType, depthBuffer: false }); this.a = rt(); this.b = rt(); this.scene = new THREE.Scene(); this.cam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1); this.quad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2)); this.quad.frustumCulled = false; this.scene.add(this.quad);
-    const u = { ...shared }; delete u.tFieldA; delete u.tFieldB; const m = (f) => new THREE.ShaderMaterial({ uniforms: u, depthTest: false, depthWrite: false, vertexShader: `varying vec2 vF; void main() { vF = vec2(${FIELD.x.toFixed(1)}, ${FIELD.z.toFixed(1)}) + uv * vec2(${FIELD.w.toFixed(1)}, ${FIELD.d.toFixed(1)}); gl_Position = vec4(position.xy, 0.0, 1.0); }`, fragmentShader: `${COMMON}${GROUND} varying vec2 vF; void main() { vec2 w = vF + uScroll; ${f} }` });
-    this.ma = m('gl_FragColor = vec4(ground(vF), growth(w));'); this.mb = m('gl_FragColor = vec4(wind(w), min(poolR(vF), 9.0), textureLod(tNoise, w * 0.06, 0.0).g, 1.0);'); shared.tFieldA.value = this.a.texture; shared.tFieldB.value = this.b.texture; }
-  render(r) { for (const [m, t] of [[this.ma, this.a], [this.mb, this.b]]) { this.quad.material = m; r.setRenderTarget(t); r.render(this.scene, this.cam); } }
+  constructor() {
+    const rt = () => new THREE.WebGLRenderTarget(FIELD.n, FIELD.n, { type: THREE.HalfFloatType, depthBuffer: false, wrapS: THREE.RepeatWrapping, wrapT: THREE.RepeatWrapping }); this.a = rt(); this.b = rt(); this.now = rt(); this.old = rt(); this.t = null;
+    this.scene = new THREE.Scene(); this.cam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1); this.quad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2)); this.quad.frustumCulled = false; this.scene.add(this.quad);
+    const u = { ...shared, tOld: { value: null }, uDt: { value: 0 }, uLeg: { value: Array.from({ length: 4 }, () => new THREE.Vector4()) } }; for (const k of ['tFieldA', 'tFieldB', 'tFieldS']) delete u[k]; this.u = u;
+    const m = (f) => new THREE.ShaderMaterial({ uniforms: u, depthTest: false, depthWrite: false, vertexShader: 'void main() { gl_Position = vec4(position.xy, 0.0, 1.0); }', fragmentShader: `${COMMON}${GROUND}${WIND} uniform sampler2D tOld; uniform float uDt; uniform vec4 uLeg[4]; void main() { vec2 base = uScroll + vec2(${F1(FIELD.x)}, ${F1(FIELD.z)}), p = vec2(${F1(FIELD.x)}, ${F1(FIELD.z)}) + mod(gl_FragCoord.xy * ${(FIELD.w / FIELD.n).toFixed(6)} - base, ${F1(FIELD.w)}), w = p + uScroll; ${f} }` });
+    this.ma = m('gl_FragColor = vec4(ground(p), growth(w));'); this.mb = m('gl_FragColor = vec4(breeze(w).z, min(poolR(p), 9.0), textureLod(tNoise, w * 0.06, 0.0).g, smoothstep(0.36, 0.58, textureLod(tNoise, w * vec2(0.055, 0.11) + 0.7, 0.0).b));');
+    // every spot is a springy stem with some damping: the air drags it over (force grows with the square of the speed it feels), it lags, overshoots and swings back
+    this.ms = m(`vec4 s = texelFetch(tOld, ivec2(gl_FragCoord.xy), 0); vec3 air = breeze(w); float h = uDt * 0.5;
+      // his boots and trouser legs shoulder the plants aside: uLeg = place, height of the sole, then speed over the ground; let go, the stems swing back and settle
+      vec2 shove = vec2(0.0); for (int i = 0; i < 4; i += 2) { vec2 d = p - uLeg[i].xy; float l = length(d), near = smoothstep(0.62, 0.06, l), deep = clamp(1.0 - uLeg[i].z / 0.24, 0.0, 1.0); shove += d / max(l, 0.04) * near * (0.35 + 0.85 * deep) + uLeg[i + 1].xy * near * near * 0.16; }
+      for (int i = 0; i < 2; i++) { vec2 feel = air.xy - s.zw * 0.25; vec2 pull = feel * length(feel) * 0.072 + shove - s.xy; s.zw += h * (34.0 * pull - 3.0 * s.zw); s.xy += h * s.zw; } gl_FragColor = clamp(s, -4.0, 4.0);`);
+    shared.tFieldA.value = this.a.texture; shared.tFieldB.value = this.b.texture;
+  }
+  pass(r, m, t) { this.quad.material = m; r.setRenderTarget(t); r.render(this.scene, this.cam); }
+  blow(r, dt) { [this.now, this.old] = [this.old, this.now]; this.u.tOld.value = this.old.texture; this.u.uDt.value = dt; this.pass(r, this.ms, this.now); shared.tFieldS.value = this.now.texture; }
+  settle(r) { const t = shared.uTime, end = t.value; for (let i = 75; i >= 0; i--) { t.value = end - i / 30; this.blow(r, 1 / 30); } this.t = end; }       // three seconds of wind before the first look
+  render(r) { const t = shared.uTime.value; if (this.t === null || Math.abs(t - this.t) > 1) this.settle(r); else if (t > this.t) this.blow(r, Math.min(t - this.t, 0.05)); this.t = t; this.pass(r, this.ma, this.a); this.pass(r, this.mb, this.b); }
 }

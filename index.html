@@ -11,7 +11,7 @@
   html, body { margin: 0; height: 100%; overflow: hidden; background: #cea69d; overscroll-behavior: none; }
   body { font-family: "Segoe UI Variable Display", "SF Pro Display", "Helvetica Neue", system-ui, sans-serif; color: #eef2f8; touch-action: none; }
   #stage { position: fixed; inset: 0; width: 100%; height: 100%; display: block; opacity: 0; transition: opacity .9s ease-out; }
-  #first { position: fixed; inset: 0; width: 100%; height: 100%; object-fit: cover; background: center / cover no-repeat url("data:image/webp;base64,UklGRpYAAABXRUJQVlA4IIoAAACwBQCdASowABQAPwFwsVCrJqSiqqoBYCAJYwC+wBZgl6O7NH5GvkCtpNKyxRGpewbyPyDDlgAA/cxT8aI0TCfM3I9tsn883ftsaC4Hs4OQBl0iPogHrV8bddFBpq/RvuOg7DiyMuoGsyNfcnOidTNL/qJBTfNCzbbBl22jlW1eUEO31zFZOUAAAAA="); }
+  #first { position: fixed; inset: 0; width: 100%; height: 100%; object-fit: cover; background: center / cover no-repeat url("data:image/webp;base64,UklGRpIAAABXRUJQVlA4IIYAAACQBQCdASowABQAPwFwrU+rJqQiKqwBYCAJYwDE2BZgl6O7NH44tbnOreqbwNbaPZ2YgGFSAAD9zFPxojRMJ8zoMzKtJWYHKz4AvrSUkvAodluLN9WBwIZSDDa3UIqykZyBDdCY1exRfLbmXFnqIiJmcQape0KAxmgvXWhJiebxCFK1puMAAA=="); }
   #white { position: fixed; inset: 0; background: #fff; opacity: 0; pointer-events: none; }
   #mark { position: fixed; left: clamp(20px, 3vw, 44px); top: max(clamp(20px, 3vw, 40px), env(safe-area-inset-top)); margin: 0; font-size: 1.125rem; font-weight: 600; letter-spacing: -.01em; }
   #cue { position: fixed; left: 50%; bottom: max(28px, calc(env(safe-area-inset-bottom) + 16px)); translate: -50% 0; display: grid; justify-items: center; gap: 12px; padding: 8px 16px; min-width: 44px; border: 0; background: none; color: inherit; font: inherit; font-size: .9375rem; cursor: pointer; font-variant-numeric: tabular-nums; }
@@ -27,7 +27,7 @@
   @media (prefers-reduced-motion: reduce) { .ring::before, .ring svg { animation: none; } #stage { transition: none; } }
 </style>
 <script type="importmap">{ "imports": { "three": "./vendor/three/build/three.module.min.js" } }</script>
-<link rel="preload" as="image" href="./textures/first.webp" fetchpriority="high">
+<link rel="preload" as="image" href="./textures/first-3.webp" fetchpriority="high">
 <link rel="modulepreload" href="./vendor/three/build/three.module.min.js">
 <link rel="modulepreload" href="./js/main.js">
 <link rel="modulepreload" href="./js/common.js">
@@ -35,6 +35,7 @@
 <link rel="modulepreload" href="./js/land.js">
 <link rel="modulepreload" href="./js/suit.js">
 <link rel="modulepreload" href="./js/meadow.js">
+<link rel="modulepreload" href="./js/tread.js">
 <link rel="modulepreload" href="./js/post.js">
 <link rel="modulepreload" href="./js/files.js">
 <link rel="preload" as="fetch" crossorigin href="./models/walker-98174d5a.bin">
@@ -43,7 +44,7 @@
 <link rel="preload" as="image" crossorigin href="./textures/flora.webp">
 </head>
 <body>
-<img id="first" src="./textures/first.webp" alt="" fetchpriority="high">
+<img id="first" src="./textures/first-3.webp" alt="" fetchpriority="high">
 <canvas id="stage" role="img" aria-label="An astronaut with a bunch of flowers walking through a pink meadow under a planetary ring"></canvas>
 <h1 id="mark">Media Hues</h1>
 <button id="cue" type="button"><span class="ring"><svg viewBox="0 0 44 44" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 29V15m-6 6 6-6 6 6"/></svg></span><span id="count">Loading</span></button>

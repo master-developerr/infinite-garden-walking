@@ -25,7 +25,7 @@ Other states: `ready`, `opening`, `closing`.
 
 ## Loading
 
-The page shows `textures/first.webp`, the opening frame, at once, and fades to the live scene when the models are there
+The page shows `textures/first-3.webp`, the opening frame, at once, and fades to the live scene when the models are there
 (about 5.5 MB in all; strong graphics cards fetch 1 MB of finer gear afterwards). `vercel.json` lets browsers keep models,
 textures and three.js for a year, so a changed texture or three.js version needs a new file name. Models get one by themselves.
 
@@ -34,13 +34,14 @@ textures and three.js for a year, so a changed texture or three.js version needs
 | File | What it does |
 | --- | --- |
 | `js/main.js` | timeline, camera, input, automatic resolution |
-| `js/common.js` | sun, sky light, soft shadows, rim light, ground, caustics |
+| `js/common.js` | sun, sky light, soft shadows, rim light, ground, caustics; the wind: gusts carried across the field, every spot a damped spring |
 | `js/sky.js` | sky, moving ring, ships |
 | `js/land.js` | mountains and valley |
 | `js/suit.js` | simulated cloth, gear, bouquet |
 | `js/meadow.js` | grass, flowers, shrubs, mirror pool |
 | `js/unpack.js` | rebuilds the packed models in a background thread |
-| `js/post.js` | volumetric fog and light beams, depth of field, bloom, grading |
+| `js/tread.js` | footsteps: every boot folds the grass it lands on and shoulders the plants around it aside; they rise again slowly |
+| `js/post.js` | steady picture (each frame laid over the ones before it), volumetric fog and light beams, depth of field, bloom, grading |
 
 ## Rebuild the models (only after changing a shape)
 

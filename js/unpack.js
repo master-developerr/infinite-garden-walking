@@ -15,8 +15,8 @@ function mesh(codes, verts, points) {
 }
 function restore(d, P, n) { for (let o = 0; o < d.length; o += n) for (let i = 0; i < n; i++) { const a = P[i * 3], b = P[i * 3 + 1], c = P[i * 3 + 2]; if (a >= 0) d[o + i] += d[o + a]; if (b >= 0) d[o + i] += d[o + b]; if (c >= 0) d[o + i] -= d[o + c]; } return d; }
 function normals(V, index, n) {
-  const N = new Float32Array(n * 3); for (let t = 0; t < index.length; t += 3) { const a = index[t] * 3, b = index[t + 1] * 3, c = index[t + 2] * 3, x = V[b] - V[a], y = V[b + 1] - V[a + 1], z = V[b + 2] - V[a + 2], u = V[c] - V[a], v = V[c + 1] - V[a + 1], w = V[c + 2] - V[a + 2], p = y * w - z * v, q = z * u - x * w, r = x * v - y * u; for (const i of [a, b, c]) { N[i] += p; N[i + 1] += q; N[i + 2] += r; } }
-  for (let i = 0; i < N.length; i += 3) { const l = Math.hypot(N[i], N[i + 1], N[i + 2]) || 1; N[i] /= l; N[i + 1] /= l; N[i + 2] /= l; } return N;
+  const N = new Float32Array(n * 3); for (let t = 0; t < index.length; t += 3) { const a = index[t] * 3, b = index[t + 1] * 3, c = index[t + 2] * 3, x = V[b] - V[a], y = V[b + 1] - V[a + 1], z = V[b + 2] - V[a + 2], u = V[c] - V[a], v = V[c + 1] - V[a + 1], w = V[c + 2] - V[a + 2], p = y * w - z * v, q = z * u - x * w, r = x * v - y * u; N[a] += p; N[a + 1] += q; N[a + 2] += r; N[b] += p; N[b + 1] += q; N[b + 2] += r; N[c] += p; N[c + 1] += q; N[c + 2] += r; }
+  for (let i = 0; i < N.length; i += 3) { const l = Math.sqrt(N[i] * N[i] + N[i + 1] * N[i + 1] + N[i + 2] * N[i + 2]) || 1; N[i] /= l; N[i + 1] /= l; N[i + 2] /= l; } return N;
 }
 function gear(f) {
   const n = f.info.gearPoints, { index, P } = mesh(f.int('gearCodes'), f.int('gearVerts'), n), q = restore(f.int('gearPos'), P, n), s = restore(f.int('gearShade'), P, n), k = f.int('gearSkin'), pos = new Float32Array(n * 3), nor = new Int8Array(n * 4), skin = new Uint8Array(n * 4), shade = new Uint8Array(n * 4);
@@ -25,8 +25,9 @@ function gear(f) {
 }
 // a walk = a mean pose + a weighted sum of a few movements, point by point
 function play(q, basis, mean, step, n, dims, modes, write) {
-  const row = new Float32Array(dims), B = new Float32Array(basis.length); for (let d = 0; d < dims; d++) for (let m = 0; m < modes; m++) B[m * dims + d] = basis[d * modes + m] * step;
-  for (let i = 0; i < n; i++) { row.set(mean); for (let m = 0; m < modes; m++) { const w = q[m * n + i]; if (w) for (let d = 0, o = m * dims; d < dims; d++) row[d] += w * B[o + d]; } write(i, row); }
+  const W = new Float64Array(modes + 4), at = new Int32Array(modes + 4), row = new Float64Array(dims), B = new Float32Array(basis.length); for (let d = 0; d < dims; d++) for (let m = 0; m < modes; m++) B[m * dims + d] = basis[d * modes + m] * step;
+  for (let i = 0; i < n; i++) { row.set(mean); let k = 0; for (let m = 0; m < modes; m++) { const w = q[m * n + i]; if (w) { W[k] = w; at[k++] = m * dims; } } while (k & 3) { W[k] = 0; at[k++] = 0; }
+    for (let j = 0; j < k; j += 4) { const a = W[j], b = W[j + 1], c = W[j + 2], e = W[j + 3], oa = at[j], ob = at[j + 1], oc = at[j + 2], oe = at[j + 3]; for (let d = 0; d < dims; d++) row[d] += a * B[oa + d] + b * B[ob + d] + c * B[oc + d] + e * B[oe + d]; } write(i, row); }
 }
 function walker(f) {
   const h = f.info, n = h.points, FR = h.frames, [tw, th] = h.texture, { index, P } = mesh(f.int('codes'), f.int('verts'), n), V = Array.from({ length: FR }, () => new Float32Array(n * 3)), pos = new Int16Array(tw * th * 4), nor = new Uint8Array(tw * th * 4), k = 32767 / h.range;

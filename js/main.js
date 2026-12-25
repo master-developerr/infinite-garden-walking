@@ -5,6 +5,7 @@ import { makeSky, Ships } from './sky.js';
 import { makeLand } from './land.js';
 import { Suit } from './suit.js';
 import { Meadow } from './meadow.js';
+import { Tread } from './tread.js';
 import { Post } from './post.js';
 import FILES from './files.js';
 
@@ -13,7 +14,7 @@ const renderer = new THREE.WebGLRenderer({ canvas: stage, antialias: false, alph
 const gl = renderer.getContext(), dbg = gl.getExtension('WEBGL_debug_renderer_info'), gpu = dbg ? gl.getParameter(dbg.UNMASKED_RENDERER_WEBGL) : '', forced = new URLSearchParams(location.search).get('quality');       // ?quality=high or low overrides detection
 const low = forced ? forced === 'low' : /Intel(?!.*Arc)|UHD|Iris|Mali|Adreno|PowerVR|SwiftShader|llvmpipe|Basic Render/i.test(gpu) || matchMedia('(pointer: coarse)').matches;
 
-const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(35, 1, 0.3, 9000), post = new Post(renderer, low), suit = new Suit(), meadow = new Meadow(low), sky = makeSky(), ships = new Ships(), field = new Field();
+const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(35, 1, 0.3, 9000), post = new Post(renderer, low), suit = new Suit(), meadow = new Meadow(low), sky = makeSky(), ships = new Ships(), field = new Field(), tread = new Tread(low);
 // the lens is shifted, not tilted, exactly like the reference: horizon at row 800 of 1308
 const LENS = (800 - 654) / 654, view = { shift: 1, px: 0, py: 0, fov: 35 };
 function lens() { camera.fov = view.fov; camera.updateProjectionMatrix(); const e = camera.projectionMatrix.elements; e[9] += LENS * view.shift + view.py; e[8] += view.px; camera.projectionMatrixInverse.copy(camera.projectionMatrix).invert(); }
@@ -37,7 +38,7 @@ function apply(p) {
   const w = calm ? io(p) : seg(p, 0.62, 1) ** 2.4; post.final.uniforms.uWhite.value = w; white.style.opacity = io(seg(p, 0.90, 1)); mark.style.opacity = 1 - seg(p, 0.16, 0.30); document.body.style.setProperty('--cue', 1 - seg(p, 0, 0.06)); cue.inert = p > 0.02;
 }
 function advance(dt) { shared.uTime.value += dt; const l = 1 - Math.exp(-dt * 2.4), t = shared.uTime.value; if (!calm) { look.x += (lean.x * 0.85 + 0.42 * Math.sin(t * 0.21) - look.x) * l; look.y += (lean.y * 0.85 + 0.25 * Math.sin(t * 0.16) - look.y) * l; } dist += suit.speed * dt; suit.update(dt); ships.update(calm ? 0 : t); }
-let tick = 0; function draw() { meadow.update(dist, camera); field.render(renderer); if (!low || !(tick++ & 1)) castShadow(); if (meadow.poolSeen) { const hide = [...meadow.plants]; meadow.reflect(renderer, scene, camera, hide); } post.render(scene, camera, glintAt); }
+let tick = 0; function draw() { shared.uPixel.value = 2 / (camera.projectionMatrix.elements[5] * post.h); meadow.update(dist, camera); tread.render(renderer, suit, dist, field.u.uLeg.value); field.render(renderer); if (!low || !(tick++ & 1)) castShadow(); if (meadow.poolSeen) { const hide = [...meadow.plants]; meadow.reflect(renderer, scene, camera, hide); } post.render(scene, camera, glintAt); }
 
 // one gesture plays the whole flight; the opposite gesture plays it back
 let progress = 0, goal = 0, wish = 0, ready = false, done = false, land = null; const go = (g) => { if (!ready) { wish = g; return; } if (goal === g) return;     // a scroll during loading is kept and played as soon as the scene is there
@@ -68,4 +69,4 @@ shared.tNoise.value = canvasTex(noise); shared.tNoise.value.anisotropy = 4; shar
 scene.add(suit.group, meadow.group, land, ships.mesh, sky); addEventListener('resize', resize); resize(); apply(0); advance(1 / 60); await renderer.compileAsync(scene, camera); draw();
 ready = true; document.documentElement.dataset.intro = 'ready'; count.textContent = 'Scroll'; renderer.setAnimationLoop(frame); setTimeout(() => $('#first').remove(), 1500); if (wish) go(1);
 if (!low) model('gear').then((g) => suit.refine(g)).catch(() => {});     // strong graphics: finer gear follows while he already walks
-window.intro = { go, gpu, low, info: () => ({ fps: Math.round(1000 / slow), scale, ratio: renderer.getPixelRatio(), progress, tris: renderer.info.render.triangles }), hold(p, t = null) { renderer.setAnimationLoop(null); progress = goal = p; if (t !== null) { shared.uTime.value = t; dist = t * suit.speed; suit.phase = (0.08 + t / suit.head.period) % 1; look.x = look.y = 0; for (let i = 0; i < 40; i++) { suit.update(1 / 60); } ships.update(t); } apply(p); draw(); }, run() { last = performance.now(); renderer.setAnimationLoop(frame); }, scene, camera, renderer, post, suit, meadow, shared, lean, look, land };
+window.intro = { step(dt, walk = 1, time = 1) { shared.uTime.value += dt * time; dist += suit.speed * dt * walk; suit.update(dt * walk); apply(progress); draw(); }, go, gpu, low, info: () => ({ fps: Math.round(1000 / slow), scale, ratio: renderer.getPixelRatio(), progress, tris: renderer.info.render.triangles }), hold(p, t = null) { renderer.setAnimationLoop(null); progress = goal = p; if (t !== null) { shared.uTime.value = t; dist = t * suit.speed; suit.phase = (0.08 + t / suit.head.period) % 1; look.x = look.y = 0; for (let i = 0; i < 40; i++) { suit.update(1 / 60); } ships.update(t); } apply(p); post.fresh = true; for (let i = 0; i < 12; i++) draw(); }, run() { last = performance.now(); renderer.setAnimationLoop(frame); }, scene, camera, renderer, post, suit, meadow, field, tread, shared, lean, look, land };
