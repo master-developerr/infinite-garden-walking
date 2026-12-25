@@ -2,10 +2,9 @@
 import * as THREE from 'three';
 import { COMMON, SKY, hx, shared } from './common.js';
 const NX = 1280, NZ = 1024, CELL = 7;
-export async function makeLand(url, low) {
-  const buf = await (await fetch(url)).arrayBuffer(), H = new Float32Array(buf, 0, NX * NZ), half = new Uint16Array(NX * NZ); for (let i = 0; i < half.length; i++) half[i] = THREE.DataUtils.toHalfFloat(H[i]);
-  const th = new THREE.DataTexture(half, NX, NZ, THREE.RedFormat, THREE.HalfFloatType); Object.assign(th, { minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter, needsUpdate: true });
-  const tl = new THREE.DataTexture(new Uint8Array(buf, NX * NZ * 4), NX, NZ, THREE.RGBAFormat); Object.assign(tl, { minFilter: THREE.LinearMipmapLinearFilter, magFilter: THREE.LinearFilter, generateMipmaps: true, anisotropy: 8, needsUpdate: true });
+export function makeLand({ height, light }, low) {
+  const th = new THREE.DataTexture(height, NX, NZ, THREE.RedFormat, THREE.HalfFloatType); Object.assign(th, { minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter, needsUpdate: true });
+  const tl = new THREE.DataTexture(light, NX, NZ, THREE.RGBAFormat); Object.assign(tl, { minFilter: THREE.LinearMipmapLinearFilter, magFilter: THREE.LinearFilter, generateMipmaps: true, anisotropy: 8, needsUpdate: true });
   const A = low ? 320 : 900, R = low ? 230 : 640, pos = new Float32Array((A + 1) * (R + 1) * 3), ix = new Uint32Array(A * R * 6); let o = 0;
   for (let j = 0; j <= R; j++) { const r = 90 * (6700 / 90) ** (j / R); for (let i = 0; i <= A; i++) { const a = (i / A - 0.5) * 1.75; pos[o++] = Math.sin(a) * r; pos[o++] = r; pos[o++] = -Math.cos(a) * r; } } o = 0;
   for (let j = 0; j < R; j++) for (let i = 0; i < A; i++) { const a = j * (A + 1) + i, b = a + A + 1; ix[o++] = a; ix[o++] = a + 1; ix[o++] = b; ix[o++] = b; ix[o++] = a + 1; ix[o++] = b + 1; }

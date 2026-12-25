@@ -1,4 +1,4 @@
-"""cloth.npz + gear -> ../models/suit.bin + suit.json for the browser: walk frames as 16-bit points, normals, and soft shade between folds."""
+"""cloth.npz + gear -> ../models/raw/suit.bin + suit.json, which squeeze.py makes small: walk frames as 16-bit points, normals, and soft shade between folds."""
 import os; os.environ['OPENBLAS_NUM_THREADS'] = '1'
 import numpy as np, json, body as B
 from concurrent.futures import ThreadPoolExecutor
@@ -28,7 +28,7 @@ def shade(G, V, N):                                         # how much cloth and
         s = s+k*np.maximum(v, 0)
     return np.exp(-1.15*s)
 def oct8(N): N = N/np.abs(N).sum(1, keepdims=True); p = N[:, :2].copy(); m = N[:, 2] < 0; p[m] = (1-np.abs(N[m][:, 1::-1]))*np.where(N[m][:, :2] >= 0, 1, -1); return np.round((p*.5+.5)*255).astype(np.uint8)
-gf = np.load('../models/gear.npz'); gl = np.load('../models/gear_light.npz'); gs = np.load('../models/gear_shadow.npz')
+gf = np.load('../models/gear.npz'); gl = np.load('../models/gear_light.npz')
 def one(f):
     V = X[f]; N = normals(V, T); g, _ = posed(gl, f/FR); G = grid([(V, area(V, T)), (g, area(g, gl['T']))]); return N, shade(G, V, N)
 with ThreadPoolExecutor(8) as ex: R = list(ex.map(one, range(FR)))
@@ -43,8 +43,8 @@ for i in range(FR*3):
     P = B.pose(i/FR/3)
     for q, b in enumerate(B.BONES): M[i, q] = np.concatenate([P[b][0], P[b][1][:, None]], 1).ravel()
 put('bones', M); head['boneFrames'] = FR*3
-for tag, g in (('gear', gf), ('gearLight', gl), ('gearShadow', gs)):
+for tag, g in (('gear', gf), ('gearLight', gl)):
     a = np.zeros(len(g['V']))
     for f in (4, 14, 24, 34): O, N = posed(g, f/FR); V = X[f]; L, _ = posed(gl, f/FR); a += shade(grid([(V, area(V, T)), (L, area(L, gl['T']))]), O, N)/4
     put(tag+'Pos', g['V'].astype(F)); put(tag+'Nor', np.concatenate([np.round(g['N']*127).astype(np.int8), np.zeros((len(a), 1), np.int8)], 1)); put(tag+'Skin', np.concatenate([g['S'], np.round(g['W']*255).astype(np.uint8)[:, None]], 1)); put(tag+'Shade', np.stack([np.round(a*255).astype(np.uint8)]*4, 1)); put(tag+'Index', g['T'].astype(np.uint32))
-open('../models/suit.bin', 'wb').write(blob); json.dump(head, open('../models/suit.json', 'w')); print(len(blob)/1e6, 'MB', TW, TH)
+open('../models/raw/suit.bin', 'wb').write(blob); json.dump(head, open('../models/raw/suit.json', 'w')); print(len(blob)/1e6, 'MB', TW, TH)

@@ -23,5 +23,5 @@ for i,c in enumerate(u):
     a,b=np.searchsorted(Rv,(c-w,c+w)); prof[i]=np.median(D[a:b],0) if b-a>8 else prof[i-1]
 prof=np.clip(prof,0,None); print('peak',prof.max(0),'mean',prof.mean(0)); Image.fromarray(np.uint8(np.clip(prof/.6,0,1)*255+.5)[None]).save('../textures/ring.png')
 Image.fromarray(np.uint8(np.clip(prof/.6,0,1)**(1/2.2)*255)[None].repeat(80,0)).save('../reference/_band.png')
-n=np.asarray(Image.open('../textures/noise.png')); print('noise',n.shape,n.reshape(-1,n.shape[-1]).mean(0),n.reshape(-1,n.shape[-1]).std(0))
+n=np.asarray(Image.open('../textures/noise.webp')); print('noise',n.shape,n.reshape(-1,n.shape[-1]).mean(0),n.reshape(-1,n.shape[-1]).std(0))
 for nm,(x0,y0,x1,y1) in dict(crestL=(20,960,120,1000),grassR=(560,960,720,1000),front=(20,1240,300,1300),frontflow=(560,1060,700,1130),band=(20,960,180,985),suitback=(300,900,400,980),sleeve=(400,640,440,700),helmet=(335,490,370,520),packtop=(300,610,340,640),land1=(20,560,120,600),land2=(20,700,120,740),landR=(600,600,720,680),valley=(20,860,120,900)).items(): print(nm,hx(lin[y0:y1,x0:x1].reshape(-1,3).mean(0)),'p95',hx(np.percentile(lin[y0:y1,x0:x1].reshape(-1,3),95,0)),'p10',hx(np.percentile(lin[y0:y1,x0:x1].reshape(-1,3),10,0)))

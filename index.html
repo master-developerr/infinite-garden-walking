@@ -10,12 +10,14 @@
   :root { --cue: 1; }
   html, body { margin: 0; height: 100%; overflow: hidden; background: #cea69d; overscroll-behavior: none; }
   body { font-family: "Segoe UI Variable Display", "SF Pro Display", "Helvetica Neue", system-ui, sans-serif; color: #eef2f8; touch-action: none; }
-  #stage { position: fixed; inset: 0; width: 100%; height: 100%; display: block; opacity: 0; transition: opacity 1.6s cubic-bezier(.16, 1, .3, 1); }
+  #stage { position: fixed; inset: 0; width: 100%; height: 100%; display: block; opacity: 0; transition: opacity .9s ease-out; }
+  #first { position: fixed; inset: 0; width: 100%; height: 100%; object-fit: cover; background: center / cover no-repeat url("data:image/webp;base64,UklGRpYAAABXRUJQVlA4IIoAAACwBQCdASowABQAPwFwsVCrJqSiqqoBYCAJYwC+wBZgl6O7NH5GvkCtpNKyxRGpewbyPyDDlgAA/cxT8aI0TCfM3I9tsn883ftsaC4Hs4OQBl0iPogHrV8bddFBpq/RvuOg7DiyMuoGsyNfcnOidTNL/qJBTfNCzbbBl22jlW1eUEO31zFZOUAAAAA="); }
   #white { position: fixed; inset: 0; background: #fff; opacity: 0; pointer-events: none; }
   #mark { position: fixed; left: clamp(20px, 3vw, 44px); top: max(clamp(20px, 3vw, 40px), env(safe-area-inset-top)); margin: 0; font-size: 1.125rem; font-weight: 600; letter-spacing: -.01em; }
-  #cue { position: fixed; left: 50%; bottom: max(28px, calc(env(safe-area-inset-bottom) + 16px)); translate: -50% 0; display: grid; justify-items: center; gap: 12px; padding: 8px 16px; min-width: 44px; border: 0; background: none; color: inherit; font: inherit; font-size: .9375rem; cursor: pointer; opacity: 0; transition: opacity .3s ease-out; }
+  #cue { position: fixed; left: 50%; bottom: max(28px, calc(env(safe-area-inset-bottom) + 16px)); translate: -50% 0; display: grid; justify-items: center; gap: 12px; padding: 8px 16px; min-width: 44px; border: 0; background: none; color: inherit; font: inherit; font-size: .9375rem; cursor: pointer; font-variant-numeric: tabular-nums; }
   [data-intro="ready"] #stage, [data-intro="opening"] #stage, [data-intro="closing"] #stage, [data-intro="complete"] #stage { opacity: 1; }
-  [data-intro="ready"] #cue, [data-intro="closing"] #cue, [data-intro="opening"] #cue { opacity: var(--cue); }
+  [data-intro] #cue { opacity: var(--cue); }
+  html:not([data-intro]) .ring svg { visibility: hidden; }
   #cue:focus-visible { outline: 2px solid #eef2f8; outline-offset: 4px; border-radius: 8px; }
   .ring { position: relative; width: 44px; height: 44px; }
   .ring::before { content: ""; position: absolute; inset: 0; border-radius: 50%; background: conic-gradient(in oklch longer hue, oklch(.76 .16 0), oklch(.76 .16 0)); mask: radial-gradient(closest-side, #0000 calc(100% - 2.5px), #000 calc(100% - 2px)); animation: turn 9s linear infinite; }
@@ -24,13 +26,32 @@
   @keyframes lift { 0% { translate: 0 7px; opacity: 0; } 35%, 60% { translate: 0 0; opacity: 1; } 100% { translate: 0 -7px; opacity: 0; } }
   @media (prefers-reduced-motion: reduce) { .ring::before, .ring svg { animation: none; } #stage { transition: none; } }
 </style>
-<script type="importmap">{ "imports": { "three": "./vendor/three/build/three.module.js", "three/addons/": "./vendor/three/examples/jsm/" } }</script>
+<script type="importmap">{ "imports": { "three": "./vendor/three/build/three.module.min.js" } }</script>
+<link rel="preload" as="image" href="./textures/first.webp" fetchpriority="high">
+<link rel="modulepreload" href="./vendor/three/build/three.module.min.js">
+<link rel="modulepreload" href="./js/main.js">
+<link rel="modulepreload" href="./js/common.js">
+<link rel="modulepreload" href="./js/sky.js">
+<link rel="modulepreload" href="./js/land.js">
+<link rel="modulepreload" href="./js/suit.js">
+<link rel="modulepreload" href="./js/meadow.js">
+<link rel="modulepreload" href="./js/post.js">
+<link rel="modulepreload" href="./js/files.js">
+<link rel="preload" as="fetch" crossorigin href="./models/walker-98174d5a.bin">
+<link rel="preload" as="fetch" crossorigin href="./models/land-46ef7c65.bin">
+<link rel="preload" as="image" crossorigin href="./textures/noise.webp">
+<link rel="preload" as="image" crossorigin href="./textures/flora.webp">
 </head>
 <body>
+<img id="first" src="./textures/first.webp" alt="" fetchpriority="high">
 <canvas id="stage" role="img" aria-label="An astronaut with a bunch of flowers walking through a pink meadow under a planetary ring"></canvas>
 <h1 id="mark">Media Hues</h1>
-<button id="cue" type="button"><span class="ring"><svg viewBox="0 0 44 44" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 29V15m-6 6 6-6 6 6"/></svg></span>Scroll</button>
+<button id="cue" type="button"><span class="ring"><svg viewBox="0 0 44 44" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 29V15m-6 6 6-6 6 6"/></svg></span><span id="count">Loading</span></button>
 <div id="white"></div>
+<script>
+  // nothing came through, even after several tries: the still picture stays and the button loads the page again
+  for (const e of ['error', 'unhandledrejection']) addEventListener(e, () => { if (document.documentElement.dataset.intro) return; document.getElementById('count').textContent = 'Reload'; document.getElementById('cue').onclick = () => location.reload(); });
+</script>
 <script type="module" src="./js/main.js"></script>
 </body>
 </html>

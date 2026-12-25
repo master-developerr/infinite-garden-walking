@@ -5,4 +5,5 @@ reference/
 __pycache__/
 # working files, rebuilt by tools/
 models/*.npz
+models/raw/
 tools/_*

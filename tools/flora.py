@@ -40,4 +40,4 @@ for _ in range(46): b = rng.uniform(-.55, .55); q = rng.uniform(-.5, .5)+b*.5; h
 T.append(D); out = np.zeros((2*S, 4*S, 4), np.uint8)
 for i, D in enumerate(T):
     A = D[..., 3:]; im = D[..., :3].copy(); im8 = Image.fromarray((np.clip(np.concatenate([im*A, A], 2), 0, 1)*255).astype(np.uint8)); bl = np.asarray(im8.filter(ImageFilter.GaussianBlur(14))).astype(float)/255; fill = bl[..., :3]/np.maximum(bl[..., 3:], .02); im = np.where(A > .02, im, np.where(bl[..., 3:] > .01, fill, .5)); full = np.concatenate([im, A], 2).reshape(S, K, S, K, 4).mean((1, 3)); out[(i//4)*S:(i//4+1)*S, (i % 4)*S:(i % 4+1)*S] = (np.clip(full, 0, 1)*255).astype(np.uint8)
-Image.fromarray(out).save('../textures/flora.png'); W = Image.new('RGB', (4*S, 2*S), (60, 40, 60)); W.paste(Image.fromarray(out[..., :3]), (0, 0), Image.fromarray(out[..., 3])); W.save('../reference/_flora.png')
+Image.fromarray(out).save('../textures/flora.webp', lossless=True, quality=100, method=6, exact=True); W = Image.new('RGB', (4*S, 2*S), (60, 40, 60)); W.paste(Image.fromarray(out[..., :3]), (0, 0), Image.fromarray(out[..., 3])); W.save('../reference/_flora.png')

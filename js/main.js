@@ -6,6 +6,7 @@ import { makeLand } from './land.js';
 import { Suit } from './suit.js';
 import { Meadow } from './meadow.js';
 import { Post } from './post.js';
+import FILES from './files.js';
 
 const FLIGHT = 5.6, calm = matchMedia('(prefers-reduced-motion: reduce)').matches, $ = (s) => document.querySelector(s), stage = $('#stage'), white = $('#white'), cue = $('#cue'), mark = $('#mark');
 const renderer = new THREE.WebGLRenderer({ canvas: stage, antialias: false, alpha: false, powerPreference: 'high-performance' }); renderer.toneMapping = THREE.NoToneMapping; renderer.outputColorSpace = THREE.LinearSRGBColorSpace; renderer.autoClear = false; renderer.setClearColor(0x000000, 1);
@@ -39,7 +40,8 @@ function advance(dt) { shared.uTime.value += dt; const l = 1 - Math.exp(-dt * 2.
 let tick = 0; function draw() { meadow.update(dist, camera); field.render(renderer); if (!low || !(tick++ & 1)) castShadow(); if (meadow.poolSeen) { const hide = [...meadow.plants]; meadow.reflect(renderer, scene, camera, hide); } post.render(scene, camera, glintAt); }
 
 // one gesture plays the whole flight; the opposite gesture plays it back
-let progress = 0, goal = 0, ready = false, done = false, land = null; const go = (g) => { if (!ready || goal === g) return; goal = g; document.documentElement.dataset.intro = g ? 'opening' : 'closing'; };
+let progress = 0, goal = 0, wish = 0, ready = false, done = false, land = null; const go = (g) => { if (!ready) { wish = g; return; } if (goal === g) return;     // a scroll during loading is kept and played as soon as the scene is there
+  goal = g; document.documentElement.dataset.intro = g ? 'opening' : 'closing'; };
 addEventListener('wheel', (e) => { e.preventDefault(); if (Math.abs(e.deltaY) > 3) go(e.deltaY > 0 ? 1 : 0); }, { passive: false });
 let touch = null; addEventListener('touchstart', (e) => { touch = e.touches[0].clientY; }, { passive: true }); addEventListener('touchmove', (e) => { e.preventDefault(); const d = touch - e.touches[0].clientY; if (Math.abs(d) > 24) go(d > 0 ? 1 : 0); }, { passive: false });
 addEventListener('keydown', (e) => { if (['ArrowDown', 'PageDown', 'End'].includes(e.key) || (e.key === ' ' && e.target !== cue)) go(1); if (['ArrowUp', 'PageUp', 'Home', 'Escape'].includes(e.key)) go(0); }); cue.addEventListener('click', () => go(1));
@@ -56,8 +58,14 @@ function frame(now) {
   if (raw < 300 && ++warm > 30) { slow = slow * 0.95 + raw * 0.05; if (slow > 30 && scale > 0.5) { scale *= 0.87; ceiling = scale; slow = 16; warm = 0; resize(); } else if (warm > 240 && slow < 18.5 && scale < ceiling - 0.01) { scale = Math.min(ceiling, scale * 1.1); warm = 0; resize(); } }       // too heavy: settle one step lower
 }
 
-const at = (p) => new URL(p, import.meta.url).href, tl = new THREE.TextureLoader(), [noise, ring, flora, ground] = await Promise.all([tl.loadAsync(at('../textures/noise.png')), tl.loadAsync(at('../textures/ring.png')), tl.loadAsync(at('../textures/flora.png')), makeLand(at('../models/land.bin'), low), suit.load(at('../models/suit'), low)]);
+// ------------------------------------------------------------------ loading: small files, unpacked beside the page
+const at = (p) => new URL(p, import.meta.url).href, wait = (ms) => new Promise((r) => setTimeout(r, ms)), again = async (f) => { for (let i = 0; ; i++) { try { return await f(); } catch (e) { if (i === 3) throw e; await wait(600 * 2 ** i); } } };     // a dropped connection is tried again
+const unpacker = new Worker(at('./unpack.js')), jobs = new Map(); unpacker.onmessage = ({ data: { id, out, error } }) => { const [yes, no] = jobs.get(id); jobs.delete(id); error ? no(new Error(error)) : yes(out); };
+const got = {}, total = FILES.walker[1] + FILES.land[1], count = $('#count'), tell = () => { count.textContent = `Loading ${Math.min(99, Math.floor(100 * ((got.walker ?? 0) + (got.land ?? 0)) / total))}%`; };
+const model = (kind) => again(async () => { const r = await fetch(at('../models/' + FILES[kind][0])); if (!r.ok) throw new Error(`${kind} ${r.status}`); const parts = [], rd = r.body.getReader(); got[kind] = 0; for (let c; !(c = await rd.read()).done;) { parts.push(c.value); got[kind] += c.value.length; if (!ready) tell(); } const buf = await new Blob(parts).arrayBuffer(), id = jobs.size + kind; return new Promise((yes, no) => { jobs.set(id, [yes, no]); unpacker.postMessage({ id, kind, buf }, [buf]); }); });
+const tl = new THREE.TextureLoader(), picture = (n) => again(() => tl.loadAsync(at('../textures/' + n))), [noise, ring, flora, ground, walker] = await Promise.all([picture('noise.webp'), picture('ring.png'), picture('flora.webp'), model('land').then((d) => makeLand(d, low)), model('walker')]); suit.build(walker, low);
 shared.tNoise.value = canvasTex(noise); shared.tNoise.value.anisotropy = 4; shared.tRing.value = Object.assign(canvasTex(ring, THREE.ClampToEdgeWrapping), { generateMipmaps: false, minFilter: THREE.LinearFilter }); shared.tFlora.value = Object.assign(canvasTex(flora, THREE.ClampToEdgeWrapping), { anisotropy: 4, premultiplyAlpha: false }); for (const m of [suit.uniforms]) m.tFlora = shared.tFlora; land = ground;
 scene.add(suit.group, meadow.group, land, ships.mesh, sky); addEventListener('resize', resize); resize(); apply(0); advance(1 / 60); await renderer.compileAsync(scene, camera); draw();
-ready = true; document.documentElement.dataset.intro = 'ready'; renderer.setAnimationLoop(frame);
+ready = true; document.documentElement.dataset.intro = 'ready'; count.textContent = 'Scroll'; renderer.setAnimationLoop(frame); setTimeout(() => $('#first').remove(), 1500); if (wish) go(1);
+if (!low) model('gear').then((g) => suit.refine(g)).catch(() => {});     // strong graphics: finer gear follows while he already walks
 window.intro = { go, gpu, low, info: () => ({ fps: Math.round(1000 / slow), scale, ratio: renderer.getPixelRatio(), progress, tris: renderer.info.render.triangles }), hold(p, t = null) { renderer.setAnimationLoop(null); progress = goal = p; if (t !== null) { shared.uTime.value = t; dist = t * suit.speed; suit.phase = (0.08 + t / suit.head.period) % 1; look.x = look.y = 0; for (let i = 0; i < 40; i++) { suit.update(1 / 60); } ships.update(t); } apply(p); draw(); }, run() { last = performance.now(); renderer.setAnimationLoop(frame); }, scene, camera, renderer, post, suit, meadow, shared, lean, look, land };

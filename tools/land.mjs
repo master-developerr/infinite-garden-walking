@@ -1,4 +1,4 @@
-// The mountains: skyline traced from the reference, broken up by noise, then carved by 700,000 rain drops. node land.mjs -> ../models/land.bin
+// The mountains: skyline traced from the reference, broken up by noise, then carved by 700,000 rain drops. node land.mjs -> ../models/raw/land.bin
 import { writeFileSync } from 'node:fs';
 const NX = 1280, NZ = 1024, CELL = 7, X0 = -NX * CELL / 2, FOCAL = 2074, HORIZON = 800, t0 = performance.now();     // z runs from 0 (camera) to -7 km
 const rnd = (() => { let s = 7; return () => { s = Math.imul(s ^ s >>> 15, 2246822519) + 0x9e3779b9 | 0; return (s >>> 0) / 4294967296; }; })();
@@ -32,4 +32,4 @@ const hgt = (x, y) => { const i = clamp(x | 0, 0, NX - 2), j = clamp(y | 0, 0, N
 for (let j = 0; j < NZ; j++) for (let i = 0; i < NX; i++) { const o = j * NX + i, h = H[o]; let lit = 1; for (let q = 1, r = 1.5; q < 44 && r < 420; q++, r *= 1.13) { const g = (h + r * CELL * sr - hgt(i + lx * r, j + lz * r)) / (r * CELL); lit = Math.min(lit, 0.5 + g * 9); if (lit <= 0) { lit = 0; break; } }
   let ao = 0; for (let a = 0; a < 8; a++) { const cx = Math.cos(a * 0.785), cz = Math.sin(a * 0.785); let m = 0; for (const r of [2, 5, 11, 24]) m = Math.max(m, (hgt(i + cx * r, j + cz * r) - h) / (r * CELL)); ao += 1 - m / Math.sqrt(1 + m * m); }
   const gx = (at(Math.min(i + 1, NX - 1), j) - at(Math.max(i - 1, 0), j)) / (2 * CELL), gz = (at(i, Math.min(j + 1, NZ - 1)) - at(i, Math.max(j - 1, 0))) / (2 * CELL), nl = Math.sqrt(1 + gx * gx + gz * gz); out[o * 4] = (-gx / nl * 0.5 + 0.5) * 255; out[o * 4 + 1] = (gz / nl * 0.5 + 0.5) * 255; out[o * 4 + 2] = clamp(lit, 0, 1) * 255; out[o * 4 + 3] = clamp(ao / 8, 0, 1) * 255; }
-writeFileSync('../models/land.bin', Buffer.concat([Buffer.from(H.buffer), Buffer.from(out.buffer)])); console.log('land', NX, NZ, ((performance.now() - t0) / 1000).toFixed(1), 's');
+writeFileSync('../models/raw/land.bin', Buffer.concat([Buffer.from(H.buffer), Buffer.from(out.buffer)])); console.log('land', NX, NZ, ((performance.now() - t0) / 1000).toFixed(1), 's');
