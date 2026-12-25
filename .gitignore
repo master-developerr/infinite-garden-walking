@@ -1,0 +1,8 @@
+node_modules/
+backup/
+reference/
+.claude/
+__pycache__/
+# working files, rebuilt by tools/
+models/*.npz
+tools/_*
