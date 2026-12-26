@@ -36,12 +36,5 @@ function walker(f) {
   for (let t = 0; t < FR; t++) { const N = normals(V[t], index, n); for (let i = 0, o = t * n * 4; i < n; i++, o += 4) { let x = N[i * 3], y = N[i * 3 + 1]; const z = N[i * 3 + 2], l = Math.abs(x) + Math.abs(y) + Math.abs(z) || 1; x /= l; y /= l; if (z < 0) { const u = (1 - Math.abs(y)) * (x >= 0 ? 1 : -1); y = (1 - Math.abs(x)) * (y >= 0 ? 1 : -1); x = u; } nor[o] = Math.round((x * 0.5 + 0.5) * 255); nor[o + 1] = Math.round((y * 0.5 + 0.5) * 255); } }
   const q = restore(f.int('bind'), P, n), bind = new Float32Array(n * 3); for (let c = 0; c < 3; c++) for (let i = 0; i < n; i++) bind[i * 3 + c] = q[c * n + i] * 1e-4; const { data, ...head } = h; return { head, pos, nor, bind, index, bones: f.float('bones'), gear: gear(f) };
 }
-const F32 = new Float32Array(1), U32 = new Uint32Array(F32.buffer), half = (v) => { F32[0] = v; const b = U32[0], e = (b >>> 23 & 255) - 112, s = b >>> 16 & 0x8000; return e <= 0 ? s : s | (e << 10) + ((b >>> 12 & 0x7ff) + 1 >> 1); };
-function land(f) {
-  const NX = 1280, NZ = 1024, CELL = 7, H = f.int('height'), L = f.int('lit'), O = f.int('open'), K = f.info.shadeStep, S = f.info.step, height = new Uint16Array(NX * NZ), out = new Uint8Array(NX * NZ * 4);
-  for (const A of [H, O]) for (let j = 0, o = 0; j < NZ; j++) for (let i = 0; i < NX; i++, o++) A[o] += (i ? A[o - 1] : 0) + (j ? A[o - NX] : 0) - (i && j ? A[o - NX - 1] : 0);
-  for (let j = 0, o = 0; j < NZ; j++) for (let i = 0; i < NX; i++, o++) { if (i) L[o] += L[o - 1]; height[o] = half(H[o] * S); const gx = (H[i < NX - 1 ? o + 1 : o] - H[i ? o - 1 : o]) * S / (2 * CELL), gz = (H[j < NZ - 1 ? o + NX : o] - H[j ? o - NX : o]) * S / (2 * CELL), l = Math.sqrt(1 + gx * gx + gz * gz); out[o * 4] = (-gx / l * 0.5 + 0.5) * 255; out[o * 4 + 1] = (gz / l * 0.5 + 0.5) * 255; out[o * 4 + 2] = clamp(L[o] * K, 0, 255); out[o * 4 + 3] = clamp(O[o] * K, 0, 255); }
-  return { height, light: out };
-}
 const buffers = (o) => Object.values(o).flatMap((v) => ArrayBuffer.isView(v) ? [v.buffer] : v && v.pos ? buffers(v) : []);
-onmessage = async ({ data: { id, kind, buf } }) => { try { const f = await open(buf), out = { walker, gear, land }[kind](f); postMessage({ id, out }, [...new Set(buffers(out))]); } catch (e) { postMessage({ id, error: String(e) }); } };
+onmessage = async ({ data: { id, kind, buf } }) => { try { const f = await open(buf), out = { walker, gear }[kind](f); postMessage({ id, out }, [...new Set(buffers(out))]); } catch (e) { postMessage({ id, error: String(e) }); } };

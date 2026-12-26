@@ -1,5 +1,5 @@
 """models/raw -> small files for the web. Every point is stored as the difference from what its neighbours predict, the walk as
-the few movements it is really made of; js/unpack.js undoes it. Largest error: suit 0.2 mm, gear 0.015 mm, mountains 2 cm."""
+the few movements it is really made of; js/unpack.js undoes it. Largest error: suit 0.2 mm, gear 0.015 mm."""
 import glob, hashlib, json, os, re, sys, zlib
 import numpy as np
 from concurrent.futures import ProcessPoolExecutor
@@ -57,11 +57,7 @@ def walker():
 def gear(f, tag):
     V = get(tag+'Pos').reshape(-1, 3); codes, vs, o, P = mesh(get(tag+'Index'), len(V)); f.put('gearCodes', codes); f.put('gearVerts', vs); f.put('gearPos', predict(np.round(V[o]/3e-5), P).T); f.put('gearShade', predict(get(tag+'Shade').reshape(-1, 4)[o, :1], P)); f.put('gearSkin', np.diff(get(tag+'Skin').reshape(-1, 4)[o].astype(int), axis=0, prepend=0).T); f.info['gearPoints'] = len(V)
 def full(): f = File(); gear(f, 'gear'); return f.save('gear')
-def land():
-    NX, NZ = 1280, 1024; L = open(RAW+'land.bin', 'rb').read(); H = np.frombuffer(L, np.float32, NX*NZ).reshape(NZ, NX); t = np.frombuffer(L, np.uint8, offset=NX*NZ*4).reshape(NZ, NX, 4).astype(int); f = File(step=.04, shadeStep=2)
-    pad = lambda a: np.pad(a, ((1, 0), (1, 0))); d = lambda a: (lambda p: p[1:, 1:]-p[:-1, 1:]-p[1:, :-1]+p[:-1, :-1])(pad(a.astype(np.int64)))
-    f.put('height', d(np.round(H/.04))); f.put('lit', np.diff(np.round(t[..., 2]/2).astype(int), axis=1, prepend=0)); f.put('open', d(np.round(t[..., 3]/2))); return f.save('land')
 if __name__ == '__main__':
-    with ProcessPoolExecutor(3) as ex: R = [ex.submit(j) for j in (walker, full, land)]; names = {k: [r.result(), os.path.getsize(OUT+r.result())] for k, r in zip(('walker', 'gear', 'land'), R)}
+    with ProcessPoolExecutor(2) as ex: R = [ex.submit(j) for j in (walker, full)]; names = {k: [r.result(), os.path.getsize(OUT+r.result())] for k, r in zip(('walker', 'gear'), R)}
     open('../js/files.js', 'w').write('// written by tools/squeeze.py: the names carry a fingerprint, so browsers may keep the files for ever\nexport default ' + json.dumps(names) + ';\n')
-    p = '../index.html'; h = open(p, encoding='utf8').read(); h2 = re.sub(r'(\./models/)(walker|land)-\w+\.bin', lambda m: m[1]+names[m[2]][0], h); open(p, 'w', encoding='utf8', newline='\n').write(h2)
+    p = '../index.html'; h = open(p, encoding='utf8').read(); h2 = re.sub(r'(\./models/)(walker)-\w+\.bin', lambda m: m[1]+names[m[2]][0], h); open(p, 'w', encoding='utf8', newline='\n').write(h2)

@@ -10,14 +10,14 @@ export const TREAD_GLSL = `uniform sampler2D tTread; vec3 tread(vec2 p) { vec2 e
 
 export class Tread {
   constructor(low) {
-    this.n = low ? 256 : 384; const rt = () => new THREE.WebGLRenderTarget(this.n, this.n, { type: THREE.HalfFloatType, depthBuffer: false, wrapS: THREE.RepeatWrapping, wrapT: THREE.RepeatWrapping }); this.now = rt(); this.old = rt(); this.dist = null;
+    this.n = low ? 224 : 384; const rt = () => new THREE.WebGLRenderTarget(this.n, this.n, { type: THREE.HalfFloatType, depthBuffer: false, wrapS: THREE.RepeatWrapping, wrapT: THREE.RepeatWrapping }); this.now = rt(); this.old = rt(); this.dist = null;
     const six = () => ({ value: Array.from({ length: 6 }, () => new THREE.Vector3()) }); this.u = { uScroll: { value: new THREE.Vector2() }, tOld: { value: null }, uDt: { value: 0 }, uLimb: six(), uFrom: six() }; this.held = Array.from({ length: 6 }, () => new THREE.Vector3());
     this.scene = new THREE.Scene(); this.cam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1); const quad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMaterial({ uniforms: this.u, depthTest: false, depthWrite: false, vertexShader: 'void main() { gl_Position = vec4(position.xy, 0.0, 1.0); }',
       // xy = where the plants lean now, zw = the set they have taken: bruised stems spring back to it at once, and out of it only over many seconds
       fragmentShader: `precision highp float; uniform sampler2D tOld; uniform vec2 uScroll; uniform float uDt; uniform vec3 uLimb[6], uFrom[6];
         void push(inout vec4 s, vec2 dir, float mag, float set, float h) { s.xy += dir * max(mag - dot(s.xy, dir), 0.0) * smoothstep(0.0, 0.2, mag) * min(1.0, h * 75.0); s.xy /= max(1.0, length(s.xy)); s.zw += (s.xy - s.zw) * min(1.0, set * h); }
         void main() { vec2 p = ${LO} + mod(gl_FragCoord.xy * ${(AREA.w / this.n).toFixed(7)} - uScroll - ${LO}, ${W}); vec4 s = texelFetch(tOld, ivec2(gl_FragCoord.xy), 0); if (p.y < ${F(AREA.z + 0.2)} || p.x > ${F(AREA.x + AREA.w - 0.2)}) s = vec4(0.0);
-          float h = uDt / 3.0; for (int k = 1; k <= 3; k++) { float f = float(k) / 3.0;
+          float h = uDt / ${low ? 2 : 3}.0; for (int k = 1; k <= ${low ? 2 : 3}; k++) { float f = float(k) / ${low ? 2 : 3}.0;
             for (int i = 0; i < 6; i += 3) { vec3 a = mix(uFrom[i], uLimb[i], f), b = mix(uFrom[i + 1], uLimb[i + 1], f), c = mix(uFrom[i + 2], uLimb[i + 2], f); vec2 ab = b.xz - a.xz, ahead = normalize(ab), go = (uLimb[i + 1].xz - uFrom[i + 1].xz) / max(uDt, 0.001);
               float t = clamp(dot(p - a.xz, ab) / dot(ab, ab), 0.0, 1.0); vec2 d = p - a.xz - ab * t; float l = length(d), y = max(mix(a.y, b.y, t), 0.0), deep = clamp(1.0 - y / 0.19, 0.0, 1.0), sole = smoothstep(0.135, 0.075, l), side = smoothstep(0.38, 0.08, l); vec2 away = d / max(l, 0.001);
               push(s, normalize(away * mix(1.0, 0.16, sole) + ahead * sole * 0.75 + go * 0.12 * side + 0.0001), deep * max(sole, side * 0.62), deep * (sole * 12.0 + side * 4.0), h);

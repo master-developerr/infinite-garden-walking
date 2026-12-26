@@ -44,10 +44,10 @@ def pose(ph):
         for b, p0, p1, q0, q1 in (('Thigh', J0['Hip'+S], J0['Knee'+S], a, kn), ('Shin', J0['Knee'+S], J0['Ankle'+S], kn, e)):
             R = frame(q1-q0, np.array([0, 0, 1.]))@frame(p1-p0, np.array([0, 0, 1.])).T; B[b+S] = (R, q0-R@p0)
         R = ry(-.10*k)@rx(-pitch); B['Foot'+S] = (R, e-R@J0['Ankle'+S])
-        # arms: the right one carries flowers and barely swings, the left one swings freely
-        sw = np.cos(2*np.pi*(ph+off)); a = Rc@J0['Shoulder'+S]+B['Chest'][1]; amp = .07 if k > 0 else .24
-        u = ry(0)@rx((-.02 if k > 0 else .03)-amp*sw)@rz(.23 if k > 0 else -.21)@np.array([0, -1., 0]); bend = .16 if k > 0 else .34+.10*(-sw); f = rx(bend)@u if False else None
-        l1 = np.linalg.norm(J0['Elbow'+S]-J0['Shoulder'+S]); l2 = np.linalg.norm(J0['Wrist'+S]-J0['Elbow'+S]); el = a+u*l1; ax = np.array([1., 0, 0]); c1, s1 = np.cos(bend), np.sin(bend); v = u*c1+np.cross(ax, u)*s1+ax*(ax@u)*(1-c1); v = v+np.array([-.10*k if k < 0 else -.02, 0, 0]); v /= np.linalg.norm(v); w = el+v*l2
+        # arms: both hang loose and swing against the legs, the right one a touch less
+        sw = np.cos(2*np.pi*(ph+off)); a = Rc@J0['Shoulder'+S]+B['Chest'][1]; amp = .215 if k > 0 else .24
+        u = ry(0)@rx(.03-amp*sw)@rz(.215 if k > 0 else -.21)@np.array([0, -1., 0]); bend = (.31 if k > 0 else .34)-.10*sw; f = rx(bend)@u if False else None
+        l1 = np.linalg.norm(J0['Elbow'+S]-J0['Shoulder'+S]); l2 = np.linalg.norm(J0['Wrist'+S]-J0['Elbow'+S]); el = a+u*l1; ax = np.array([1., 0, 0]); c1, s1 = np.cos(bend), np.sin(bend); v = u*c1+np.cross(ax, u)*s1+ax*(ax@u)*(1-c1); v = v+np.array([-.10*k if k < 0 else -.085, 0, 0]); v /= np.linalg.norm(v); w = el+v*l2
         for b, p0, p1, q0, q1 in (('Upper', J0['Shoulder'+S], J0['Elbow'+S], a, el), ('Fore', J0['Elbow'+S], J0['Wrist'+S], el, w)):
             R = Rc@frame(Rc.T@(q1-q0), np.array([0, 0, 1.]))@frame(p1-p0, np.array([0, 0, 1.])).T; B[b+S] = (R, q0-R@p0)
         R = B['Fore'+S][0]; B['Hand'+S] = (R, w-R@J0['Wrist'+S])
