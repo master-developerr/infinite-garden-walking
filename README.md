@@ -1,6 +1,6 @@
 # Media Hues – endless meadow walk
 
-An astronaut walks for ever through a meadow of tulips, past small ponds, on plain white, drawn live in the browser with three.js.
+An astronaut walks for ever slowly, as if almost weightless, through a meadow of magenta and gold blossom, past small ponds, on plain white, drawn live in the browser with three.js.
 The page scrolls as any page does: the walk is the first section, cut off cleanly by the next one, which holds placeholder text.
 
 ## Open it
@@ -21,7 +21,7 @@ The second section is `<section id="next">` in `index.html`. Add more sections a
 
 ## Loading and speed
 
-The page shows `textures/first-5.webp`, the opening frame, at once, and fades to the live scene when the model is there
+The page shows `textures/first-6.webp`, the opening frame, at once, and fades to the live scene when the model is there
 (about 4 MB in all; strong graphics cards fetch 1 MB of finer gear afterwards). Drawing stops while the scene is out of
 sight, and the resolution steps down by itself if a device cannot keep up. `vercel.json` lets browsers keep models, textures
 and three.js for a year, so a changed texture or three.js version needs a new file name. Models get one by themselves.
@@ -32,9 +32,9 @@ and three.js for a year, so a changed texture or three.js version needs a new fi
 | --- | --- |
 | `js/main.js` | loading, camera, parallax, automatic resolution |
 | `js/common.js` | sun, white studio light, soft shadows, light shining through leaves, light patterns off water, ground; the wind: gusts carried across the field, every spot a damped spring |
-| `js/suit.js` | simulated cloth and gear |
-| `js/meadow.js` | soil, grass, where the tulips stand, the ponds with their mirror picture and ripples |
-| `js/tulip.js` | the tulips: six kinds, every petal and leaf a curved surface with veins, in four levels of detail |
+| `js/suit.js` | simulated cloth and gear, colours of the suit; `STEP` at the top is the time one step takes, in seconds |
+| `js/meadow.js` | soil, grass, the ponds with their mirror picture and ripples |
+| `js/flowers.js` | the flowers: low sprays of small blossoms, magenta, pink, coral and gold, growing in patches |
 | `js/tread.js` | footsteps: every boot folds the plants it lands on and shoulders those around it aside; they rise again slowly |
 | `js/unpack.js` | rebuilds the packed models in a background thread |
 | `js/post.js` | haze and light shafts, glow, steady picture (each frame laid over the ones before it), final colour |
@@ -44,8 +44,9 @@ and three.js for a year, so a changed texture or three.js version needs a new fi
 Python with numpy and Pillow, and Node. From `tools/`:
 
     python cloth.py 1.25 ../models/cloth.npz 6     # the loose suit, simulated through one walk cycle
-    python gear.py 1.0 ../models/gear.npz          # helmet, pack, straps, gloves, boots
+    python gear.py 1.0 ../models/gear.npz          # helmet, pack, gloves, boots
     python gear.py 2.8 ../models/gear_light.npz    # a coarse copy, used to work out shade
     python pack.py                                 # -> models/raw/suit.bin, suit.json
     node thin.mjs                                  # the gear for small graphics chips
     python squeeze.py                              # -> models/*-<fingerprint>.bin, js/files.js, links in index.html
+    python flora.py                                # the petals: textures/flora-5.webp (half a minute; only after changing a flower)

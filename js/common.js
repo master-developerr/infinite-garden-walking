@@ -6,7 +6,7 @@ export const hx = (s) => { const c = new THREE.Color('#' + s); return `vec3(${c.
 export const SUN = new THREE.Vector3(0.80, 0.56, -0.22).normalize();
 
 export const shared = {
-  uTime: { value: 0 }, uScroll: { value: new THREE.Vector2() }, uSun: { value: SUN }, uSunCol: { value: new THREE.Color(1.86, 1.74, 1.54) }, tNoise: { value: null }, tLeaf: { value: null }, uLeaf: { value: new THREE.Matrix4() }, uLeafAt: { value: new THREE.Vector2() }, uEye: { value: new THREE.Vector3() }, uJit: { value: 0 }, uPool: { value: new THREE.Vector4(0, 0, 0.001, -9) },       // tLeaf = sun shadow of the tulips; uPool = x, z, radius, water level
+  uTime: { value: 0 }, uScroll: { value: new THREE.Vector2() }, uSun: { value: SUN }, uSunCol: { value: new THREE.Color(1.86, 1.74, 1.54) }, tNoise: { value: null }, tFlora: { value: null }, tLeaf: { value: null }, uLeaf: { value: new THREE.Matrix4() }, uLeafAt: { value: new THREE.Vector2() }, uEye: { value: new THREE.Vector3() }, uJit: { value: 0 }, uPool: { value: new THREE.Vector4(0, 0, 0.001, -9) },       // tLeaf = sun shadow of the flowers; uPool = x, z, radius, water level
   tShadow: { value: null }, uShadow: { value: new THREE.Matrix4() }, uShadowPx: { value: 1 / 2048 },
 };
 
@@ -40,7 +40,7 @@ float caustic(vec2 p) { vec2 w = p * 0.55; float t = uTime * 0.05, a = textureLo
 vec3 poolLight(vec3 P, vec3 N) { vec3 q = P - vec3(uPool.x, uPool.w, uPool.y); float d = length(q.xz) / uPool.z; if (d > 2.6) return vec3(0.0); float near = smoothstep(2.6, 0.8, d) * exp(-max(q.y, 0.0) * 1.2); return uSunCol * near * caustic(vec2(P.x + uScroll.x + P.z * 0.4, P.y * 0.9 + P.z + uScroll.y)) * 0.55 * sat(0.75 - N.y * 0.5); }
 float ign(vec2 p) { return fract(52.9829189 * fract(dot(p, vec2(0.06711056, 0.00583715)))); }
 // sun shadow whose edge widens with distance from what casts it
-// LIFT: how near a leaf may stand and still throw a shadow; TALL: height above which no tulip reaches
+// LIFT: how near a leaf may stand and still throw a shadow; TALL: height above which no flower reaches
 #ifndef LIFT
 #define LIFT 0.010
 #endif
@@ -53,7 +53,7 @@ float ign(vec2 p) { return fract(52.9829189 * fract(dot(p, vec2(0.06711056, 0.00
 #ifndef SEEK
 #define SEEK 6
 #endif
-// what the tulips throw on each other, on the grass and on him: soft at the rim like the sun's disc
+// what the flowers throw on each other, on the grass and on him: soft at the rim like the sun's disc
 float leafShadow(vec3 P, vec3 N) { vec2 d = uScroll - uLeafAt; vec4 q = uLeaf * vec4(P + vec3(d.x, 0.0, d.y) + uSun * LIFT + N * 0.004, 1.0); vec3 s = q.xyz * 0.5 + 0.5; float out_ = smoothstep(0.86, 0.99, max(abs(q.x), abs(q.y))); if (out_ >= 1.0) return 0.80; float turn = 6.2831853 * ign(gl_FragCoord.yx + 17.0 + uJit), lit = 0.0;
   for (int i = 0; i < LEAF; i++) { float r = sqrt((float(i) + 0.5) / float(LEAF)) * 0.0030, t = float(i) * 2.39996 + turn; lit += step(s.z, textureLod(tLeaf, s.xy + r * vec2(cos(t), sin(t) * 1.6), 0.0).r); } return mix(lit / float(LEAF), 0.80, out_); }
 float himShadow(vec3 P, vec3 N, int n) { vec4 q = uShadow * vec4(P + N * 0.018, 1.0); vec3 s = q.xyz * 0.5 + 0.5; if (abs(q.x) > 0.98 || abs(q.y) > 0.98 || s.z > 1.0) return 1.0; float turn = 6.2831853 * ign(gl_FragCoord.xy + uJit), block = 0.0, cnt = 0.0; s.z -= 0.0009;
@@ -89,7 +89,7 @@ export const canvasTex = (t, wrap = THREE.RepeatWrapping) => Object.assign(t, { 
 export const FIELD = { x: -14.4, z: -18.8, w: 28.8, n: 256 };
 Object.assign(shared, { tFieldA: { value: null }, tFieldB: { value: null }, tFieldS: { value: null }, uPixel: { value: 0.001 } });
 const F1 = (v) => v.toFixed(4), WRAP = `fract((p + uScroll) / ${F1(FIELD.w)})`;
-// A = height, growth. B = colour patches, the clearing in front of the pool, distance to the pool, tulip drifts. sway = how far the plants lean (xy) and how fast they are moving (zw)
+// A = height, growth. B = colour patches, the clearing in front of the pool, distance to the pool, light patches. sway = how far the plants lean (xy) and how fast they are moving (zw)
 export const FIELD_GLSL = `uniform sampler2D tFieldA, tFieldB, tFieldS; uniform float uPixel; vec4 fieldA(vec2 p) { return textureLod(tFieldA, ${WRAP}, 0.0); } vec4 fieldB(vec2 p) { return textureLod(tFieldB, ${WRAP}, 0.0); } vec4 sway(vec2 p) { return textureLod(tFieldS, ${WRAP}, 0.0); }`;
 // A breeze of about 2 m/s from the left. Gusts are carried along by it, wider than they are deep, the big ones faster than the small: the waves you see crossing a field.
 const WIND = `const vec2 DOWN = vec2(0.9487, 0.3162);

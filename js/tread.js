@@ -28,12 +28,13 @@ export class Tread {
   step(r, suit, dist, phase, dt, legs = null) {
     const { uScroll, uLimb, uFrom } = this.u, x = dist * Math.sin(HEADING), z = -dist * Math.cos(HEADING), mx = x - uScroll.value.x, mz = z - uScroll.value.y; uScroll.value.set(x, z); suit.limbs(phase, uLimb.value);
     uFrom.value.forEach((v, i) => { v.copy(dt === null ? uLimb.value[i] : this.held[i]); if (dt !== null) { v.x -= mx; v.z -= mz; } this.held[i].copy(uLimb.value[i]); });
-    if (legs && dt) [0, 3].forEach((i, n) => { const a = uLimb.value[i], b = uLimb.value[i + 1], v = uFrom.value[i + 1]; legs[n * 2].set((a.x + b.x) / 2, (a.z + b.z) / 2, Math.max(0, Math.min(a.y, b.y)), 0); legs[n * 2 + 1].set((b.x - v.x) / dt, (b.z - v.z) / dt, 0, 0); });
+    if (legs && dt) [0, 3].forEach((i, n) => { const a = uLimb.value[i], b = uLimb.value[i + 1], v = uFrom.value[i + 1]; legs[n * 2].set((a.x + b.x) / 2, (a.z + b.z) / 2, Math.max(0, Math.min(a.y, b.y)), 0); legs[n * 2 + 1].set((b.x - v.x) / dt / suit.pace, (b.z - v.z) / dt / suit.pace, 0, 0); });
     this.u.uDt.value = dt ?? 0; [this.now, this.old] = [this.old, this.now]; this.u.tOld.value = this.old.texture; r.setRenderTarget(this.now); r.render(this.scene, this.cam);
   }
   render(r, suit, dist, legs) {
-    const dt = this.dist === null ? 9 : (dist - this.dist) / suit.speed; if (Math.abs(dt) > 0.5) { // begin with the trail he has already left
-      for (const t of [this.now, this.old]) { r.setRenderTarget(t); r.setClearColor(0, 0); r.clear(); } r.setClearColor(0, 1); const n = PAST * 30; for (let i = n; i >= 0; i--) this.step(r, suit, dist - suit.speed * i / 30, suit.phase - i / 30 / suit.head.period, i === n ? null : 1 / 30);
+    // the trail is worked out at the pace the stride was made for, however slowly he goes
+    const dt = this.dist === null ? 9 : (dist - this.dist) / suit.stride; if (Math.abs(dt) > 0.5) { // begin with the trail he has already left
+      for (const t of [this.now, this.old]) { r.setRenderTarget(t); r.setClearColor(0, 0); r.clear(); } r.setClearColor(0, 1); const n = PAST * 30; for (let i = n; i >= 0; i--) this.step(r, suit, dist - suit.stride * i / 30, suit.phase - i / 30 / suit.head.period, i === n ? null : 1 / 30);
     } else if (dt > 0) this.step(r, suit, dist, suit.phase, dt, legs); this.dist = dist; shared.tTread.value = this.now.texture;
   }
 }
