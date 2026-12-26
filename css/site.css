@@ -117,7 +117,7 @@ footer.wrap { padding-block: 36px max(28px, env(safe-area-inset-bottom)); displa
   #contact { padding: 28px calc(var(--edge) - 2px) 22px; gap: 64px; } #contact h2 { max-width: none; font-size: 12.6vw; } #contact .pill { width: 100%; } footer.wrap { grid-template-columns: 1fr; gap: 14px; } footer ul, footer > a { margin: 0; } .fine { grid-column: 1; }
   .sheet { margin: auto auto 12px; } #brief-form { grid-template-columns: 1fr; } .case-g { grid-template-columns: 1fr 1fr; } .case dl { grid-template-columns: 1fr; gap: 16px; }
 }
-@media (max-width: 820px) and (max-height: 700px) { .after > p { font-size: 1.0625rem; } .steps b, .now > button b { font-size: 16vw; } .orbit h2 { padding-top: 78px; font-size: 1.625rem; } }
+@media (max-width: 820px) and (max-height: 700px) { .after > p { font-size: 1.0625rem; line-height: 1.4; letter-spacing: -.01em; } .steps b, .now > button b { font-size: 16vw; } .orbit h2 { padding-top: 78px; font-size: 1.625rem; } }
 
 /* ---------- still page */
 @media (prefers-reduced-motion: reduce) {
