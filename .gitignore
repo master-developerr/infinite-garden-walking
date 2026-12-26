@@ -7,3 +7,4 @@ __pycache__/
 models/*.npz
 models/raw/
 tools/_*
+.impeccable/

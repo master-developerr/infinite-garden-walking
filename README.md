@@ -1,7 +1,7 @@
-# Media Hues – endless meadow walk
+# Media Hues – website
 
-An astronaut walks for ever slowly, as if almost weightless, through a meadow of magenta and gold blossom, past small ponds, on plain white, drawn live in the browser with three.js.
-The page scrolls as any page does: the walk is the first section, cut off cleanly by the next one, which holds placeholder text.
+The site of Media Hues, a Dubai marketing agency with a production studio inside. It opens on an astronaut who walks for ever
+through a meadow of magenta and gold blossom, drawn live in the browser with three.js. Plain HTML, CSS and JavaScript, no build step.
 
 ## Open it
 
@@ -15,15 +15,24 @@ Then open http://localhost:5174. Opening `index.html` by double-click does not w
 - `?quality=high` or `?quality=low` overrides the automatic choice. Integrated and phone graphics start on low.
 - With "reduce motion" switched on, the scene is one still picture.
 
-## Change the text
+## The page, from top to bottom
 
-The second section is `<section id="next">` in `index.html`. Add more sections after it in the same way.
+Name and walker · numbers · services, each with its picture · the people (black and white, then orange takes the screen) · work ·
+three film windows · from idea to launch, round a small planet · in their words · brands · questions · send a brief · footer.
+
+The look follows one system, written down in `DESIGN.md`: white, ink, the orange of his suit, one typeface.
+
+- All words are in `index.html`, `privacy.html` and `terms.html`. Look and sizes: `css/site.css`. Header glass, scroll stories, rolling numbers, films and pop-ups: `js/site.js`.
+- **Own films:** replace `media/<name>-1920.mp4`, `media/<name>-960.mp4` and the still `media/<name>.webp`. The ones here are from Mixkit under its Stock Video Free License (items 50639, 4188 and 52427), which allows commercial use.
+- **The brief** opens the visitor's own mail program, addressed to hello@mediahues.com. To send it straight from the page, post the form to a form service in the `submit` handler of `js/site.js`.
+- **The planet** (`js/globe.js`) is a real three-dimensional ball: `SIXTH` is the turn for one step, `CYCLES` the walk cycles he makes meanwhile, `MAKE` builds the six objects. `images/walk.webp` holds 48 pictures of one walk cycle, taken from the model of the opening scene.
+- Font: Mona Sans, SIL Open Font License, served from `fonts/`.
 
 ## Loading and speed
 
 The page shows `textures/first-7.webp`, the opening frame, at once, and fades to the live scene when the model is there
 (about 4 MB in all; strong graphics cards fetch 1 MB of finer gear afterwards). Drawing stops while the scene is out of
-sight, and the resolution steps down by itself if a device cannot keep up. `vercel.json` lets browsers keep models, textures
+sight, and the resolution steps down by itself if a device cannot keep up. `vercel.json` lets browsers keep models, textures, fonts
 and three.js for a year, so a changed texture or three.js version needs a new file name. Models get one by themselves.
 
 ## What is where

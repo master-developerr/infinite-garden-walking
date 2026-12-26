@@ -3,37 +3,15 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Media Hues</title>
-<meta name="description" content="Media Hues, a creative agency working in every colour.">
+<title>Marketing and Ad Film Production in Dubai · Media Hues</title>
+<meta name="description" content="Media Hues is a Dubai marketing agency with a production studio inside: ad films, reels, photography, posters and performance ads, measured in results.">
+<meta property="og:title" content="Media Hues">
+<meta property="og:description" content="A Dubai marketing agency with a production studio inside.">
+<meta property="og:type" content="website">
 <meta name="theme-color" content="#ffffff">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cg fill='%23e8488f'%3E%3Ccircle cx='16' cy='7' r='6'/%3E%3Ccircle cx='24.6' cy='13.2' r='6'/%3E%3Ccircle cx='21.3' cy='23.3' r='6'/%3E%3Ccircle cx='10.7' cy='23.3' r='6'/%3E%3Ccircle cx='7.4' cy='13.2' r='6'/%3E%3C/g%3E%3Ccircle cx='16' cy='16' r='5' fill='%23f8b800'/%3E%3C/svg%3E">
-<style>
-  :root { --ink: #14181c; --quiet: #525a61; --edge: clamp(20px, 5vw, 88px); }
-  html { background: #fff; scroll-behavior: smooth; -webkit-text-size-adjust: 100%; }
-  body { margin: 0; color: var(--ink); font-family: "Segoe UI Variable Display", "SF Pro Display", "Helvetica Neue", system-ui, sans-serif; }
-  #hero { position: relative; height: 100vh; height: 100svh; min-height: 420px; overflow: hidden; overflow: clip; background: #fff; }
-  #scene { position: absolute; inset: 0; }
-  #stage, #first { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
-  #first { object-fit: cover; transition: opacity .6s ease-out; }
-  [data-scene="ready"] #first { opacity: 0; }
-  #mark { position: absolute; left: var(--edge); top: max(clamp(20px, 3vw, 40px), env(safe-area-inset-top)); margin: 0; font-size: 1.125rem; font-weight: 600; letter-spacing: -.01em; }
-  #cue { position: absolute; left: 50%; bottom: max(24px, calc(env(safe-area-inset-bottom) + 12px)); translate: -50% 0; display: grid; place-items: center; width: 48px; height: 48px; border-radius: 50%; background: #fff; color: var(--ink); }
-  #cue:focus-visible { outline: 3px solid var(--ink); outline-offset: 3px; }
-  #cue svg { width: 20px; height: 20px; transition: translate .25s cubic-bezier(.16, 1, .3, 1); }
-  @media (hover: hover) { #cue:hover svg { translate: 0 3px; } }
-
-  /* the next section covers the grass with one straight cut */
-  #next { position: relative; background: #fff; padding: clamp(72px, 13vh, 160px) var(--edge); min-height: 100vh; min-height: 100svh; box-sizing: border-box; display: grid; align-content: center; gap: clamp(32px, 6vw, 96px); }
-  #next h2 { margin: 0; max-width: 16ch; font-size: clamp(2.25rem, 5.4vw, 5rem); line-height: 1.04; letter-spacing: -.03em; font-weight: 600; text-wrap: balance; }
-  #next p { margin: 0 0 1.2em; max-width: 62ch; font-size: clamp(1.0625rem, 1.25vw, 1.25rem); line-height: 1.6; color: var(--quiet); text-wrap: pretty; }
-  #next p:last-child { margin-bottom: 0; }
-  @media (min-width: 900px) { #next { grid-template-columns: 1.1fr 1fr; align-items: start; } }
-
-  /* slight parallax, run by the browser itself so it never lags behind the scroll; js/main.js does it where this is unknown */
-  @keyframes drift { to { transform: translate3d(0, 16vh, 0); } }
-  @supports (animation-timeline: scroll()) { @media (prefers-reduced-motion: no-preference) { #scene { animation: drift linear both; animation-timeline: scroll(root); animation-range: 0 100vh; } } }
-  @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } #first, #cue svg { transition: none; } }
-</style>
+<link rel="preload" as="font" type="font/woff2" crossorigin href="./fonts/mona-sans.woff2">
+<link rel="stylesheet" href="./css/site.css">
 <script type="importmap">{ "imports": { "three": "./vendor/three/build/three.module.min.js" } }</script>
 <link rel="modulepreload" href="./vendor/three/build/three.module.min.js">
 <link rel="modulepreload" href="./js/main.js">
@@ -49,23 +27,188 @@
 <link rel="preload" as="image" crossorigin href="./textures/flora-5.webp">
 </head>
 <body>
+<a class="skip" href="#numbers">Skip to content</a>
+<header id="bar" inert>
+  <a class="logo" href="#hero">Media Hues</a>
+  <nav id="nav" aria-label="Main"><a href="#services">Services</a><a href="#work">Work</a><a href="#process">Process</a><a href="#words">Clients</a></nav>
+  <button class="pill" type="button" data-open="brief">Send a brief</button>
+  <button class="burger" type="button" aria-label="Menu" aria-expanded="false" aria-controls="nav"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 7h14M3 13h14"/></svg></button>
+</header>
 <main>
-  <section id="hero">
+  <section id="hero" data-tone="light">
     <div id="scene">
       <canvas id="stage" role="img" aria-label="An astronaut walking through a meadow of magenta and gold blossom"></canvas>
       <img id="first" src="./textures/first-7.webp" alt="" fetchpriority="high">
     </div>
     <h1 id="mark">Media Hues</h1>
-    <a id="cue" href="#next" aria-label="Go to the next section"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 3v14m-6-6 6 6 6-6"/></svg></a>
   </section>
-  <section id="next">
-    <h2>Lorem ipsum dolor sit amet consectetur</h2>
-    <div>
-      <p>Lorem ipsum dolor sit amet, consectetur adipiscing elit, sed do eiusmod tempor incididunt ut labore et dolore magna aliqua. Ut enim ad minim veniam, quis nostrud exercitation ullamco laboris nisi ut aliquip ex ea commodo consequat.</p>
-      <p>Duis aute irure dolor in reprehenderit in voluptate velit esse cillum dolore eu fugiat nulla pariatur. Excepteur sint occaecat cupidatat non proident, sunt in culpa qui officia deserunt mollit anim id est laborum.</p>
+
+  <section id="numbers" class="wrap" data-tone="light" aria-label="Media Hues in numbers">
+    <p class="num"><b data-roll>10+</b><span>years of making work for brands</span></p>
+    <p class="num"><b data-roll>28+</b><span>brands across the UAE and the Gulf</span></p>
+    <p class="num"><b data-roll>300+</b><span>events planned and produced</span></p>
+  </section>
+
+  <section id="services" class="wrap" data-tone="light">
+    <div class="tell">
+      <h2>We plan it, shoot it, cut it and launch it.</h2>
+      <ul class="rows">
+        <li class="row now"><button type="button" aria-expanded="true" aria-controls="s-brand">Brand and design</button><div class="more" id="s-brand"><div><img src="./images/brand.webp" alt="" loading="lazy" width="900" height="900"><p>A look people remember, and a reason to choose you.</p><ul><li>Brand strategy</li><li>Logo and identity</li><li>Communication design</li><li>Campaign design</li><li>Photo and posters</li></ul></div></div></li>
+        <li class="row"><button type="button" aria-expanded="false" aria-controls="s-digital">Digital media</button><div class="more" id="s-digital"><div><img src="./images/digital.webp" alt="" loading="lazy" width="900" height="900"><p>Found by the right people, then chosen.</p><ul><li>Social media</li><li>Performance ads</li><li>SEO and content</li></ul></div></div></li>
+        <li class="row"><button type="button" aria-expanded="false" aria-controls="s-video">Video production</button><div class="more" id="s-video"><div><img src="./images/video.webp" alt="" loading="lazy" width="900" height="900"><p>Your story, shot to be watched to the end.</p><ul><li>Ad films</li><li>Reels and video</li><li>Product and explainer</li></ul></div></div></li>
+        <li class="row"><button type="button" aria-expanded="false" aria-controls="s-tech">Technology</button><div class="more" id="s-tech"><div><img src="./images/tech.webp" alt="" loading="lazy" width="900" height="900"><p>Websites and tools that do the selling.</p><ul><li>Web and apps</li><li>UI and UX</li><li>AI and AR</li></ul></div></div></li>
+        <li class="row"><button type="button" aria-expanded="false" aria-controls="s-events">Events and activations</button><div class="more" id="s-events"><div><img src="./images/events.webp" alt="" loading="lazy" width="900" height="900"><p>Be where your customers are, in person.</p><ul><li>Event ideas</li><li>Event management</li><li>Guerrilla marketing</li></ul></div></div></li>
+      </ul>
+    </div>
+    <div class="view" aria-hidden="true">
+        <img class="now" src="./images/brand.webp" alt="" loading="lazy" width="900" height="900">
+        <img src="./images/digital.webp" alt="" loading="lazy" width="900" height="900">
+        <img src="./images/video.webp" alt="" loading="lazy" width="900" height="900">
+        <img src="./images/tech.webp" alt="" loading="lazy" width="900" height="900">
+        <img src="./images/events.webp" alt="" loading="lazy" width="900" height="900">
     </div>
   </section>
+
+  <section id="people" data-tone="light">
+    <div class="flood">
+      <h2 class="big hue">The people <br>behind <br class="m">the hues</h2>
+      <div class="crew" aria-hidden="true">
+        <img class="p1" src="./images/team/robin-philip.webp" alt="" loading="lazy" width="508" height="833">
+        <img class="p3" src="./images/team/asif-shan.webp" alt="" loading="lazy" width="537" height="842">
+        <img class="p2" src="./images/team/shuhaib.webp" alt="" loading="lazy" width="491" height="824">
+      </div>
+      <div class="veil"></div>
+      <p class="big ink" aria-hidden="true">The people <br>behind <br class="m">the hues</p>
+      <div class="after wrap">
+        <p>Film, photography, posters and performance ads live in one team, so the people who make the work are the people who read the numbers.</p>
+        <ul><li><b>Robin Philip</b>Performance and operations</li><li><b>Shuhaib P</b>Video and content</li><li><b>Asif Shan</b>Photography and visual direction</li></ul>
+      </div>
+    </div>
+  </section>
+
+  <section id="work" class="wrap" data-tone="light">
+    <h2>Shot by us, on location and on the table.</h2>
+    <div class="shots">
+      <button class="shot" type="button" data-open="w-dubai-residences">
+        <span class="frames"><img src="./images/work/dubai-residences-5.webp" alt="The Dubai skyline with the Burj Khalifa and the fountain lake" loading="lazy" width="1200" height="800"><img src="./images/work/dubai-residences-1.webp" alt="" loading="lazy" width="1200" height="800"><img src="./images/work/dubai-residences-2.webp" alt="" loading="lazy" width="1200" height="800"><img src="./images/work/dubai-residences-3.webp" alt="" loading="lazy" width="1200" height="800"></span>
+        <span class="cap"><b>Dubai Residences</b><span>Property photography</span></span>
+      </button>
+      <button class="shot" type="button" data-open="w-cars-on-location">
+        <span class="frames"><img src="./images/work/cars-on-location-4.webp" alt="A black off-roader on orange sand" loading="lazy" width="1200" height="800"><img src="./images/work/cars-on-location-1.webp" alt="" loading="lazy" width="1200" height="800"><img src="./images/work/cars-on-location-2.webp" alt="" loading="lazy" width="1200" height="800"><img src="./images/work/cars-on-location-3.webp" alt="" loading="lazy" width="1200" height="800"></span>
+        <span class="cap"><b>Cars on Location</b><span>Automotive photography</span></span>
+      </button>
+      <button class="shot" type="button" data-open="w-gourmet-gifting">
+        <span class="frames"><img src="./images/work/gourmet-gifting-3.webp" alt="Stuffed dates on a wooden board" loading="lazy" width="1200" height="800"><img src="./images/work/gourmet-gifting-1.webp" alt="" loading="lazy" width="1200" height="800"><img src="./images/work/gourmet-gifting-2.webp" alt="" loading="lazy" width="1200" height="800"><img src="./images/work/gourmet-gifting-4.webp" alt="" loading="lazy" width="1200" height="800"></span>
+        <span class="cap"><b>Gourmet Gifting</b><span>Food and product photography</span></span>
+      </button>
+    </div>
+  </section>
+
+  <section class="window" data-tone="dark" aria-label="Film and photo">
+    <div class="pane"><video muted loop playsinline preload="none" poster="./media/studio.webp" data-src="./media/studio" aria-label="A photographer shooting a model in a red suit in a studio"></video></div>
+    <div class="window-t"><h2>Film and photo</h2><p>Ad films, reels and photography, shot and cut by one team.</p></div>
+  </section>
+  <section class="window" data-tone="dark" aria-label="Live events">
+    <div class="pane"><video muted loop playsinline preload="none" poster="./media/stage.webp" data-src="./media/stage" aria-label="A crowd in front of a glowing festival stage"></video></div>
+    <div class="window-t"><h2>Live events</h2><p>Events and activations, from the first idea to the last guest.</p></div>
+  </section>
+  <section class="window" data-tone="dark" aria-label="On location">
+    <div class="pane"><video muted loop playsinline preload="none" poster="./media/road.webp" data-src="./media/road" aria-label="A red sports car on a winding road at sunset"></video></div>
+    <div class="window-t"><h2>On location</h2><p>Around the emirates, and further for larger productions.</p></div>
+  </section>
+
+  <section id="process" data-tone="light">
+    <div class="orbit wrap">
+      <h2>From idea to launch</h2>
+      <div class="steps">
+        <ol>
+          <li><button type="button"><small>Step 1 of 6</small><b>Brief</b><span>Send a brief, or just the number you want to move.</span></button></li>
+          <li><button type="button"><small>Step 2 of 6</small><b>Call</b><span>A strategist replies within one working day and books a short call.</span></button></li>
+          <li><button type="button"><small>Step 3 of 6</small><b>Plan</b><span>You get one page: a target, a timeline and a fixed price.</span></button></li>
+          <li><button type="button"><small>Step 4 of 6</small><b>Shoot</b><span>The studio films, photographs and designs it, under the same roof as the plan.</span></button></li>
+          <li><button type="button"><small>Step 5 of 6</small><b>Launch</b><span>The media team takes it live. No handover, so no waiting.</span></button></li>
+          <li><button type="button"><small>Step 6 of 6</small><b>Read</b><span>The same people look at the results on Monday morning.</span></button></li>
+        </ol>
+        <p class="bars" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i></p>
+      </div>
+      <canvas id="globe" role="img" aria-label="An astronaut walking round a small planet of flowers, past one object for each step"></canvas>
+    </div>
+  </section>
+
+  <section id="words" class="wrap" data-tone="light">
+    <h2>In their words</h2>
+    <div class="quotes">
+      <figure><blockquote><p>Beyond their technical expertise and professional setup, what makes Media Hues special is their genuine passion for what they do.</p><p>Having worked with the Media Hues team on multiple projects across different industries, I can confidently say their passion, creativity and professionalism truly stand out. They understand client requirements, pay attention to every detail and are committed to delivering quality work every time.</p></blockquote><figcaption><b>Shamnas MT</b>Entrepreneur and Growth Consultant, Loudism Creatives</figcaption></figure>
+      <figure><blockquote><p>Across projects in several industries, they have never missed the mark, and their passion shows in everything they create.</p><p>Working with Media Hues is always a pleasure. The team pairs real creativity with sharp professionalism, understands exactly what a brand needs and delivers standout work down to the smallest detail. Highly recommended for anyone who wants content that makes an impact!</p></blockquote><figcaption><b>Jithin</b>CEO, Motorhouse</figcaption></figure>
+    </div>
+  </section>
+
+  <section id="brands" class="wrap split" data-tone="light">
+    <h2>Brands we have worked with</h2>
+    <ul><li><img src="./images/brands/adobe.svg" alt="Adobe" loading="lazy" width="48" height="48"></li><li><img src="./images/brands/nvidia.svg" alt="Nvidia" loading="lazy" width="48" height="48"></li><li><img src="./images/brands/apple.svg" alt="Apple" loading="lazy" width="48" height="48"></li><li><img src="./images/brands/google.svg" alt="Google" loading="lazy" width="48" height="48"></li><li><img src="./images/brands/microsoft.svg" alt="Microsoft" loading="lazy" width="48" height="48"></li><li><img src="./images/brands/nike.svg" alt="Nike" loading="lazy" width="48" height="48"></li><li><img src="./images/brands/spotify.svg" alt="Spotify" loading="lazy" width="48" height="48"></li><li><img src="./images/brands/netflix.svg" alt="Netflix" loading="lazy" width="48" height="48"></li><li><img src="./images/brands/tesla.svg" alt="Tesla" loading="lazy" width="48" height="48"></li><li><img src="./images/brands/amazon.svg" alt="Amazon" loading="lazy" width="48" height="48"></li><li><img src="./images/brands/airbnb.svg" alt="Airbnb" loading="lazy" width="48" height="48"></li><li><img src="./images/brands/uber.svg" alt="Uber" loading="lazy" width="48" height="48"></li></ul>
+  </section>
+
+  <section id="faq" class="wrap split" data-tone="light">
+    <h2>Good to know</h2>
+    <div>
+      <details name="faq" open><summary>What does Media Hues do?</summary><p>We are a marketing agency with a production studio inside. We make ad films, reels, photography and posters, and we run the performance ads, SEO and email that carry them, all measured in results.</p></details>
+      <details name="faq"><summary>Where are you based and who do you work with?</summary><p>We work from Dubai with brands across the UAE and the wider Gulf, in English and Arabic. We film on location around the emirates.</p></details>
+      <details name="faq"><summary>How long does production take?</summary><p>A reel batch can be ready in about ten days. An ad film usually takes two to four weeks from signed brief to final files.</p></details>
+      <details name="faq"><summary>Who owns the files and the ad accounts?</summary><p>You do. Files are yours once the invoice is paid, and we work inside ad accounts that belong to you, so you can remove our access at any time.</p></details>
+      <details name="faq"><summary>How soon will I see results from ads?</summary><p>You will see data in the first week and a clear picture within 30 to 45 days. We report against your target from day 14.</p></details>
+      <details name="faq"><summary>Is there a long contract?</summary><p>No. Retainers run month to month after an initial 90 day period, and production is quoted per project.</p></details>
+    </div>
+  </section>
+
+  <section id="contact" class="wrap" data-tone="light">
+    <h2>Got a number you want to move?</h2>
+    <div><p>Tell us what it is. A strategist replies within one working day.</p><button class="pill large" type="button" data-open="brief">Send a brief</button></div>
+  </section>
 </main>
+<footer class="wrap" data-tone="light">
+  <p class="logo">Media Hues</p>
+  <ul><li><a href="#services">Services</a></li><li><a href="#work">Work</a></li><li><a href="#process">Process</a></li><li><a href="#words">Clients</a></li></ul>
+  <p>Dubai, working across the UAE and the Gulf, in English and Arabic.</p>
+  <a href="mailto:hello@mediahues.com">hello@mediahues.com</a>
+  <p class="fine"><span>© 2026 Media Hues</span><a href="./privacy.html">Privacy</a><a href="./terms.html">Terms</a></p>
+</footer>
+
+<dialog class="sheet case" id="w-dubai-residences" aria-labelledby="t-dubai-residences">
+  <form method="dialog"><button class="x" aria-label="Close"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="m5 5 10 10M15 5 5 15"/></svg></button></form>
+  <h2 id="t-dubai-residences">Dubai Residences</h2>
+  <div class="case-g"><img src="./images/work/dubai-residences-5.webp" alt="The Dubai skyline with the Burj Khalifa and the fountain lake" loading="lazy" width="1200" height="800"><img src="./images/work/dubai-residences-1.webp" alt="A dining room with a curved glass wall over the city" loading="lazy" width="1200" height="800"><img src="./images/work/dubai-residences-2.webp" alt="A bedroom with a balcony facing the sea" loading="lazy" width="1200" height="800"><img src="./images/work/dubai-residences-3.webp" alt="A lounge with cream sofas and tall curtains" loading="lazy" width="1200" height="800"><img src="./images/work/dubai-residences-4.webp" alt="A pool in front of a modern villa" loading="lazy" width="1200" height="800"><img src="./images/work/dubai-residences-6.webp" alt="A round marble dining table with leather chairs" loading="lazy" width="1200" height="800"></div>
+  <dl><div><dt>The challenge</dt><dd>Homes in a tower look alike on a portal. The rooms were finished and the view was the real selling point, but standard wide-angle listing shots flattened both.</dd></div><div><dt>The approach</dt><dd>Treat each room as a place with one reason to stay: a table with the city behind it, a bed facing the sea, a pool in the garden. Shoot in natural light and keep the colour calm so the view stays the loudest thing in frame.</dd></div><div><dt>What we learned</dt><dd>Sell the view and the feeling first. The floor area can wait for the second click.</dd></div></dl>
+</dialog>
+<dialog class="sheet case" id="w-cars-on-location" aria-labelledby="t-cars-on-location">
+  <form method="dialog"><button class="x" aria-label="Close"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="m5 5 10 10M15 5 5 15"/></svg></button></form>
+  <h2 id="t-cars-on-location">Cars on Location</h2>
+  <div class="case-g"><img src="./images/work/cars-on-location-4.webp" alt="A black off-roader on orange sand" loading="lazy" width="1200" height="800"><img src="./images/work/cars-on-location-1.webp" alt="A white coupe on a mountain bend" loading="lazy" width="1200" height="800"><img src="./images/work/cars-on-location-2.webp" alt="A black off-roader far out in the red desert" loading="lazy" width="1200" height="800"><img src="./images/work/cars-on-location-3.webp" alt="A red sedan beside a mountain road" loading="lazy" width="1200" height="800"><img src="./images/work/cars-on-location-5.webp" alt="A red sedan on an empty desert road" loading="lazy" width="1200" height="800"><img src="./images/work/cars-on-location-6.webp" alt="A black off-roader on tarmac below rocky hills" loading="lazy" width="1200" height="800"></div>
+  <dl><div><dt>The challenge</dt><dd>Cars photographed in a showroom look like every other showroom. The client wanted a sense of going somewhere, without a long production or a closed road.</dd></div><div><dt>The approach</dt><dd>Choose locations with a clear horizon, keep the camera low and let the sand, rock and haze set the grade, so the cars look at home in the landscape.</dd></div><div><dt>What we learned</dt><dd>Let the landscape do the work. A clean horizon and a low camera beat any amount of set dressing.</dd></div></dl>
+</dialog>
+<dialog class="sheet case" id="w-gourmet-gifting" aria-labelledby="t-gourmet-gifting">
+  <form method="dialog"><button class="x" aria-label="Close"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="m5 5 10 10M15 5 5 15"/></svg></button></form>
+  <h2 id="t-gourmet-gifting">Gourmet Gifting</h2>
+  <div class="case-g"><img src="./images/work/gourmet-gifting-3.webp" alt="Stuffed dates on a wooden board" loading="lazy" width="1200" height="800"><img src="./images/work/gourmet-gifting-1.webp" alt="A plate of dates beside a gift box and a cup of tea" loading="lazy" width="1200" height="800"><img src="./images/work/gourmet-gifting-2.webp" alt="A plate of wrapped dates below a white stand" loading="lazy" width="1200" height="800"><img src="./images/work/gourmet-gifting-4.webp" alt="A jar of dried fruit" loading="lazy" width="1200" height="800"><img src="./images/work/gourmet-gifting-5.webp" alt="A jar of colourful dried fruit" loading="lazy" width="1200" height="800"><img src="./images/work/gourmet-gifting-6.webp" alt="A plate of dates seen from above" loading="lazy" width="1200" height="800"></div>
+  <dl><div><dt>The challenge</dt><dd>Gifting is bought by the eye. The products were beautiful in person, but flat packshots said nothing about how good they are to eat or to give.</dd></div><div><dt>The approach</dt><dd>Shoot the food like a table you want to sit at. Pale surfaces, a cup of tea, a few hero items per frame, and a close macro on the filled dates so a buyer can see what is inside.</dd></div><div><dt>What we learned</dt><dd>People buy food gifts with their eyes first. Get close enough to show the texture.</dd></div></dl>
+</dialog>
+
+<dialog class="sheet" id="brief" aria-labelledby="t-brief">
+  <form method="dialog"><button class="x" aria-label="Close"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="m5 5 10 10M15 5 5 15"/></svg></button></form>
+  <h2 id="t-brief">Tell us the number</h2>
+  <p>A strategist replies within one working day.</p>
+  <form id="brief-form" novalidate>
+    <label>Name<input name="name" autocomplete="name" maxlength="80" required><em>Please add your name.</em></label>
+    <label>Work email<input name="email" type="email" autocomplete="email" maxlength="254" required><em>Please add a valid email, like you@brand.com.</em></label>
+    <fieldset><legend>What should we move?</legend><label><input type="radio" name="goal" value="More leads" checked>More leads</label><label><input type="radio" name="goal" value="More sales">More sales</label><label><input type="radio" name="goal" value="More awareness">More awareness</label><label><input type="radio" name="goal" value="Local visibility">Local visibility</label><label><input type="radio" name="goal" value="Ads and video content">Ads and video content</label></fieldset>
+    <label>Monthly ad budget<select name="budget"><option>AED 1k to 3k a month</option><option selected>AED 3k to 10k a month</option><option>AED 10k to 30k a month</option><option>AED 30k+ a month</option></select></label>
+    <label>Phone, if you like<input name="phone" type="tel" autocomplete="tel" maxlength="30"></label>
+    <label class="wide">Anything else<textarea name="message" rows="3" maxlength="1500"></textarea></label>
+    <button class="pill large" type="submit">Send my brief</button>
+    <p class="note" role="status">We only use this to reply. No newsletters.</p>
+  </form>
+</dialog>
+<svg id="lens" width="0" height="0" aria-hidden="true"></svg>
+<script type="module" src="./js/site.js"></script>
 <script type="module" src="./js/main.js"></script>
 </body>
 </html>
