@@ -2,7 +2,8 @@
 Metres. x = his right, y up, he faces -z. phase 0..1 is one full stride (two steps)."""
 import numpy as np
 F = np.float32
-T, SPEED = 1.36, 0.80                                        # seconds per stride, metres per second
+GRAVITY = 0.5                                                # 1 = earth. Cloth, bounce, stride, arms and footfall all follow it
+LIGHT = 1-GRAVITY; T, SPEED = 1.36, 0.80*(1+.20*LIGHT)       # seconds per stride, metres per second: a lighter walker covers more ground with each step
 JOINTS = {'Hips': (0, 1.00, 0), 'Chest': (0, 1.24, 0), 'Neck': (0, 1.50, .01), 'Head': (0, 1.60, 0),
           'ShoulderR': (.185, 1.435, .01), 'ElbowR': (.397, 1.243, .015), 'WristR': (.584, 1.083, .0),
           'ShoulderL': (-.185, 1.435, .01), 'ElbowL': (-.397, 1.243, .015), 'WristL': (-.584, 1.083, .0),
@@ -22,19 +23,19 @@ def curve(p, keys):                                           # periodic smooth 
 def frame(d, ref):                                            # rotation taking bind axis -y / ref plane to direction d
     y = -d/np.linalg.norm(d); x = np.cross(y, ref); x /= np.linalg.norm(x); return np.stack([x, y, np.cross(x, y)], 1)
 
-STANCE = .63
+STANCE = .63-.12*LIGHT                                       # less weight to carry: each foot is on the ground for a shorter share of the stride
 def foot(p):
     """ankle z, height, sole pitch (toe down positive) for one leg"""
     p = p % 1; reach = SPEED*T*STANCE
     if p < STANCE:
-        z = -reach*.50+SPEED*T*p; q = smooth((p-.38)/(STANCE-.38)); return z, .105+.085*q*q, .62*q*q-.20*(1-smooth(p/.09))
-    q = (p-STANCE)/(1-STANCE); z = reach*.5-(reach)*smooth(q*.96+.02); return z, .105+.085*(1-q)**2+.150*np.sin(np.pi*q**.8)*(1-.35*q), .62*(1-smooth(q/.45))-.20*smooth((q-.6)/.4)
+        z = -reach*.50+SPEED*T*p; q = smooth((p-STANCE*.6)/(STANCE*.4)); return z, .105+.085*q*q, .62*q*q-.20*(1-smooth(p/.09))
+    q = (p-STANCE)/(1-STANCE); z = reach*.5-(reach)*smooth(q*.96+.02); return z, .105+.085*(1-q)**2+(.150+.12*LIGHT)*np.sin(np.pi*q**.8)*(1-.35*q), .62*(1-smooth(q/.45))-.20*smooth((q-.6)/.4)
 
 def pose(ph):
     """-> dict bone -> (R, t) that carries bind-pose points to this moment"""
     c, s = np.cos(2*np.pi*ph), np.sin(2*np.pi*ph)             # right heel strikes at 0
-    side = np.sin(2*np.pi*(ph-.04)); hip = np.array([.024*side, .972+.016*np.cos(4*np.pi*(ph-.31)), 0.])
-    Rh = ry(-.085*c)@rz(.045*side)@rx(-.05); Rc = ry(.075*c)@rz(-.030*side)@rx(-.105+.012*np.cos(4*np.pi*ph)); Rn = ry(-.52+.02*c)@rz(-.03)@rx(-.03)
+    side = np.sin(2*np.pi*(ph-.04)); hip = np.array([.024*side, .972-.010*LIGHT+.016*(1+2*LIGHT)*np.cos(4*np.pi*(ph-STANCE*.5+.005)), 0.])
+    Rh = ry(-.085*c)@rz(.045*side)@rx(-.05); Rc = ry(.075*c)@rz(-.030*side)@rx(-.105-.05*LIGHT+.012*np.cos(4*np.pi*ph)); Rn = ry(-.52+.02*c)@rz(-.03)@rx(-.03)
     B = {'Hips': (Rh, hip-Rh@J0['Hips'])}
     ch = hip+Rh@(J0['Chest']-J0['Hips']); B['Chest'] = (Rc, ch-Rc@J0['Chest']); nk = ch+Rc@(J0['Neck']-J0['Chest']); B['Head'] = (Rn, nk-Rn@J0['Neck'])
     for S, k, off in (('R', 1, 0.), ('L', -1, .5)):
@@ -45,8 +46,8 @@ def pose(ph):
             R = frame(q1-q0, np.array([0, 0, 1.]))@frame(p1-p0, np.array([0, 0, 1.])).T; B[b+S] = (R, q0-R@p0)
         R = ry(-.10*k)@rx(-pitch); B['Foot'+S] = (R, e-R@J0['Ankle'+S])
         # arms: both hang loose and swing against the legs, the right one a touch less
-        sw = np.cos(2*np.pi*(ph+off)); a = Rc@J0['Shoulder'+S]+B['Chest'][1]; amp = .215 if k > 0 else .24
-        u = ry(0)@rx(.03-amp*sw)@rz(.215 if k > 0 else -.21)@np.array([0, -1., 0]); bend = (.31 if k > 0 else .34)-.10*sw; f = rx(bend)@u if False else None
+        sw = np.cos(2*np.pi*(ph+off)); a = Rc@J0['Shoulder'+S]+B['Chest'][1]; amp = (.215 if k > 0 else .24)*(1+.25*LIGHT)
+        u = ry(0)@rx(.03-amp*sw)@rz((.215+.26*LIGHT) if k > 0 else -(.21+.26*LIGHT))@np.array([0, -1., 0]); bend = (.31 if k > 0 else .34)+.34*LIGHT-.10*sw; f = rx(bend)@u if False else None
         l1 = np.linalg.norm(J0['Elbow'+S]-J0['Shoulder'+S]); l2 = np.linalg.norm(J0['Wrist'+S]-J0['Elbow'+S]); el = a+u*l1; ax = np.array([1., 0, 0]); c1, s1 = np.cos(bend), np.sin(bend); v = u*c1+np.cross(ax, u)*s1+ax*(ax@u)*(1-c1); v = v+np.array([-.10*k if k < 0 else -.085, 0, 0]); v /= np.linalg.norm(v); w = el+v*l2
         for b, p0, p1, q0, q1 in (('Upper', J0['Shoulder'+S], J0['Elbow'+S], a, el), ('Fore', J0['Elbow'+S], J0['Wrist'+S], el, w)):
             R = Rc@frame(Rc.T@(q1-q0), np.array([0, 0, 1.]))@frame(p1-p0, np.array([0, 0, 1.])).T; B[b+S] = (R, q0-R@p0)

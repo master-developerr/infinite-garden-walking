@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import { COMMON, GROUND, HEADING, LIGHT, SKY, hx, shared } from './common.js';
 
-// Seconds from one footfall to the next. The stride itself was made for STEP = 0.68 on earth; here he drifts along as if he weighed next to nothing.
+// Seconds from one footfall to the next. The stride itself was made for STEP = 0.68 at half of earth's gravity (GRAVITY in tools/body.py).
 const STEP = 4;
 // White against white: his edges turn away into a cool grey instead of catching light, as in a studio with a soft lamp beside the camera and dark screens at the sides
 const EDGE = `vec3 outline(vec3 c, vec3 alb, vec3 N, vec3 V, float ao) { float nv = max(dot(N, V), 0.0), f = 1.0 - nv; c += alb * vec3(0.47, 0.49, 0.52) * nv * nv * ao; return c * mix(vec3(1.0), vec3(0.40, 0.46, 0.55), f * f * sqrt(f) * 0.92); }`;
@@ -39,8 +39,8 @@ export class Suit {
         N = bumpN(N, vP, h); float worn = smoothstep(0.50, 0.72, n1.z) * 0.5 + smoothstep(0.45, 0.8, n0.y) * 0.5; vec3 alb = mix(${hx('dfe4ea')}, ${hx('eef1f5')}, worn); alb *= 0.96 + 0.08 * n2.z; alb *= 1.0 - 0.30 * seam - 0.38 * dark; alb = mix(alb, ${hx('2b3038')}, zip * 0.8);
         // cool grey panels at knee and elbow, bright bands round arm and thigh
         alb = mix(alb, ${hx('98a3b0')} * (0.94 + 0.12 * n2.x), panel); alb = mix(alb, ${hx('ff5310')}, mark);
-        alb = mix(alb, ${hx('b9c0b4')}, soil * 0.35 * n1.y); float ao = pow(vAO, 1.45) * 0.88; float under = smoothstep(0.55, 0.05, vP.y - 0.02); vec3 amb = mix(vec3(1.0), vec3(0.80, 0.80, 0.80), under);
-        float sh = shadow(vP, N, SHN); vec3 c = outline(shade(alb, N, V, 0.62, 0.0, ao, sh, alb * 0.04, 0.0) * amb, alb, N, V, ao); if (!gl_FrontFacing) c *= 0.30; gl_FragColor = vec4(safe(c), 1.0); }`.replaceAll('SHN', low ? '3' : '14'), u);
+        alb = mix(alb, ${hx('b9c0b4')}, soil * 0.35 * n1.y); float ao = pow(vAO, 1.45) * 0.88; if (!gl_FrontFacing && b.y >= 0.32) ao = max(ao, 0.5); float under = smoothstep(0.55, 0.05, vP.y - 0.02); vec3 amb = mix(vec3(1.0), vec3(0.80, 0.80, 0.80), under);
+        float sh = shadow(vP, N, SHN); vec3 c = outline(shade(alb, N, V, 0.62, 0.0, ao, sh, alb * 0.04, 0.0) * amb, alb, N, V, ao); if (!gl_FrontFacing && b.y < 0.32) c *= 0.30; gl_FragColor = vec4(safe(c), 1.0); }`.replaceAll('SHN', low ? '3' : '14'), u);
   }
   gearShape({ pos, nor, skin, shade, index }) { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('aN', new THREE.BufferAttribute(nor, 4, true)); g.setAttribute('aS', new THREE.BufferAttribute(skin, 4)); g.setAttribute('aA', new THREE.BufferAttribute(shade, 4, true)); g.setIndex(new THREE.BufferAttribute(index, 1)); return g; }
   refine(gear) { this.gear.geometry = this.gearShape(gear); } // full detail, swapped in while he walks; the shadow keeps the light shape

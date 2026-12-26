@@ -67,7 +67,7 @@ for i in range(steps+1):
 CB = np.array([[B.BONES.index(c[0]), B.BONES.index(c[1]), *c[2], *c[3], c[4], c[5]] for c in CN], F); near = np.stack([cone(V.astype(F), p, q, ra, rb) < .19 for _, _, p, q, ra, rb in CN], 1)
 part = np.where(W[:, B.BONES.index('ThighR')]+W[:, B.BONES.index('ShinR')] > .8, 1, np.where(W[:, B.BONES.index('ThighL')]+W[:, B.BONES.index('ShinL')] > .8, 2, 0))
 arr = dict(V=V.astype(F), H=H.astype(F), W=W.astype(F), pin=pin.astype(np.uint8), E=E.astype(np.uint32), R=R0.astype(F), B=bend.astype(np.uint32), L=LB.astype(F), E3=LG.astype(np.uint32), L3=LL.astype(F), M=M, C=CB, near=near.astype(np.uint8), T=T.astype(np.uint32), hold=(.0035+.016*B.smooth((V[:, 1]-1.36)/.10)).astype(F), part=part.astype(np.uint8))
-head, blob = {'FR': FR, 'SUB': SUB, 'n': n, 'dt': B.T/FR/SUB}, b''
+head, blob = {'FR': FR, 'SUB': SUB, 'n': n, 'dt': B.T/FR/SUB, 'g': 9.81*B.GRAVITY}, b''
 for k, a in arr.items():
     blob += b'\0'*(-len(blob) % 4); head[k] = [str(a.dtype), len(blob), a.size]; blob += np.ascontiguousarray(a).tobytes()
 tmp = out+'.sim'; open(tmp, 'wb').write(blob); json.dump(head, open(tmp+'.json', 'w')); subprocess.run(['node', 'cloth.mjs', tmp, *sys.argv[3:]], check=True)

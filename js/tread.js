@@ -3,7 +3,7 @@
 import * as THREE from 'three';
 import { HEADING, shared } from './common.js';
 
-const AREA = { x: -5.6, z: -1.3, w: 7.2 }, F = (v) => v.toFixed(4), LO = `vec2(${F(AREA.x)}, ${F(AREA.z)})`, W = F(AREA.w), PAST = 9;     // metres; seconds of walking laid down before the first look
+const AREA = { x: -5.6, z: -1.3, w: 7.2 }, F = (v) => v.toFixed(4), LO = `vec2(${F(AREA.x)}, ${F(AREA.z)})`, W = F(AREA.w), PAST = 9, WEIGHT = 0.5;     // metres; seconds of walking laid down before the first look; how hard he presses, 1 = on earth
 Object.assign(shared, { tTread: { value: null } });
 // xy = where the tip of a stem one metre long ends up, z = how far it is folded over (0 upright, 1 flat on the ground)
 export const TREAD_GLSL = `uniform sampler2D tTread; vec3 tread(vec2 p) { vec2 e = min(p - ${LO}, ${LO} + ${W} - p); float k = smoothstep(0.0, 0.4, min(e.x, e.y)); if (k <= 0.0) return vec3(0.0); vec2 s = textureLod(tTread, fract((p + uScroll) / ${W}), 0.0).xy * k; float m = length(s), a = min(m, 1.0); return vec3(s * sin(1.5 * a) / max(m, 0.0001), a); }`;
@@ -20,7 +20,7 @@ export class Tread {
           float h = uDt / ${low ? 2 : 3}.0; for (int k = 1; k <= ${low ? 2 : 3}; k++) { float f = float(k) / ${low ? 2 : 3}.0;
             for (int i = 0; i < 6; i += 3) { vec3 a = mix(uFrom[i], uLimb[i], f), b = mix(uFrom[i + 1], uLimb[i + 1], f), c = mix(uFrom[i + 2], uLimb[i + 2], f); vec2 ab = b.xz - a.xz, ahead = normalize(ab), go = (uLimb[i + 1].xz - uFrom[i + 1].xz) / max(uDt, 0.001);
               float t = clamp(dot(p - a.xz, ab) / dot(ab, ab), 0.0, 1.0); vec2 d = p - a.xz - ab * t; float l = length(d), y = max(mix(a.y, b.y, t), 0.0), deep = clamp(1.0 - y / 0.19, 0.0, 1.0), sole = smoothstep(0.135, 0.075, l), side = smoothstep(0.38, 0.08, l); vec2 away = d / max(l, 0.001);
-              push(s, normalize(away * mix(1.0, 0.16, sole) + ahead * sole * 0.75 + go * 0.12 * side + 0.0001), deep * max(sole, side * 0.62), deep * (sole * 12.0 + side * 4.0), h);
+              push(s, normalize(away * mix(1.0, 0.16, sole) + ahead * sole * 0.75 + go * 0.12 * side + 0.0001), deep * max(sole, side * ${F(0.62 * (0.4 + 0.6 * WEIGHT))}), deep * (sole * 12.0 + side * 4.0) * ${F(WEIGHT)}, h);
               d = p - c.xz; l = length(d); side = smoothstep(0.24, 0.07, l); push(s, normalize(d / max(l, 0.001) + go * 0.16 + 0.0001), 0.55 * side, 0.5 * side, h); }
             s.xy += (s.zw - s.xy) * (1.0 - exp(-5.0 * h)); s.zw *= exp(-h * (0.022 + 0.9 * max(length(s.zw) - 0.80, 0.0))); }
           gl_FragColor = clamp(s, -1.0, 1.0); }` })); quad.frustumCulled = false; this.scene.add(quad);

@@ -2,7 +2,7 @@
 import { readFileSync, writeFileSync } from 'node:fs';
 const f = process.argv[2], D = JSON.parse(readFileSync(f + '.json')), raw = readFileSync(f), buf = raw.buffer.slice(raw.byteOffset, raw.byteOffset + raw.length);
 const get = (k) => { const [t, o, n] = D[k]; return new ({ float32: Float32Array, uint32: Uint32Array, uint8: Uint8Array })[t](buf, o, n); };
-const { FR, SUB, n, dt } = D, [V, H, W, pin, E, R, B, L, M, C, near, T, hold, part, E3, L3] = 'V H W pin E R B L M C near T hold part E3 L3'.split(' ').map(get), nc = C.length / 10, steps = FR * SUB, STIFF = +(process.argv[3] ?? 14);
+const { FR, SUB, n, dt, g: FALL } = D, [V, H, W, pin, E, R, B, L, M, C, near, T, hold, part, E3, L3] = 'V H W pin E R B L M C near T hold part E3 L3'.split(' ').map(get), nc = C.length / 10, steps = FR * SUB, STIFF = +(process.argv[3] ?? 14);
 const X = new Float64Array(n * 3), P = new Float64Array(n * 3), G = new Float64Array(n * 3), N = new Float64Array(n * 3), im = Float64Array.from(pin, (v) => v ? 0 : 1);
 const J = []; for (let i = 0; i < n; i++) { const l = []; for (let b = 0; b < 15; b++) if (W[i * 15 + b] > 1e-4) l.push(b, W[i * 15 + b]); J.push(l); }
 const nl = []; for (let c = 0; c < nc; c++) { const l = []; for (let i = 0; i < n; i++) if (near[i * nc + c] && im[i]) l.push(i); nl.push(Uint32Array.from(l)); }
@@ -24,7 +24,7 @@ skin(0, 0); X.set(G); P.set(G);
 for (let fr = 0; fr < total; fr++) { for (let s = 0; s < SUB; s++) {
     const k = Math.min(1, (fr + (s + 1) / SUB) / (lead * 0.8)); skin((fr - lead + 2 * FR) * SUB + s + 1, k * k * (3 - 2 * k)); const drag = 1 - 1.6 * dt;
     N.fill(0); for (let q = 0; q < T.length; q += 3) { const a = T[q] * 3, b = T[q + 1] * 3, c = T[q + 2] * 3, ux = X[b] - X[a], uy = X[b + 1] - X[a + 1], uz = X[b + 2] - X[a + 2], vx = X[c] - X[a], vy = X[c + 1] - X[a + 1], vz = X[c + 2] - X[a + 2], x = uy * vz - uz * vy, y = uz * vx - ux * vz, z = ux * vy - uy * vx; for (const o of [a, b, c]) { N[o] += x; N[o + 1] += y; N[o + 2] += z; } }
-    for (let i = 0, a = 0; i < n; i++, a += 3) { if (!im[i]) { for (let q = 0; q < 3; q++) { P[a + q] = X[a + q]; X[a + q] = G[a + q]; } continue; } const l = 3.0 * dt * dt / (Math.hypot(N[a], N[a + 1], N[a + 2]) + 1e-12), h = hold[i]; for (let q = 0; q < 3; q++) { const x = X[a + q], v = (x - P[a + q]) * drag; P[a + q] = x; X[a + q] = x + v + N[a + q] * l + (G[a + q] - x) * h; } X[a + 1] -= 9.81 * dt * dt; }
+    for (let i = 0, a = 0; i < n; i++, a += 3) { if (!im[i]) { for (let q = 0; q < 3; q++) { P[a + q] = X[a + q]; X[a + q] = G[a + q]; } continue; } const l = 3.0 * dt * dt / (Math.hypot(N[a], N[a + 1], N[a + 2]) + 1e-12), h = hold[i]; for (let q = 0; q < 3; q++) { const x = X[a + q], v = (x - P[a + q]) * drag; P[a + q] = x; X[a + q] = x + v + N[a + q] * l + (G[a + q] - x) * h; } X[a + 1] -= FALL * dt * dt; }
     links(E, R, 0.02); links(B, L, 0.9); links(E3, L3, STIFF); links(E, R, 0.02); body(); if (s % 4 === 3) layers(); }
   if (fr >= total - FR - 9 && fr < total - 1) out.set(X, kept++ * n * 3);      // the frame that ends at total-FR-9+1.. ; the last one kept ends one frame before phase 0
 }
