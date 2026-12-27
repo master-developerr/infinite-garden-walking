@@ -26,9 +26,15 @@ const share = (el) => { const r = el.getBoundingClientRect(); return clamp(-r.to
 // the name shrinks from the opening into the header
 const mark = $('#mark'), logo = $('.logo .wm'), dock = {};
 function measure() { const w = mark.offsetWidth, l = logo.getBoundingClientRect(), b = bar.getBoundingClientRect(); mark.style.setProperty('--s', (l.width / w).toFixed(5)); mark.style.setProperty('--x', `${l.left - mark.offsetLeft}px`); mark.style.setProperty('--y', `${parseFloat(getComputedStyle(bar).top) + l.top - b.top - mark.offsetTop}px`); }
+// one scroll, however small, tells the opening: the name leaves for the header and the words pop up in its place. Back at the top it all runs back
+let told = false; const words = calm ? null : SplitText.create('#say p:first-child', { type: 'words' }).words; dock.k = 0;
+function dress() { const docked = calm || dock.k === 1, on = calm ? scrollY > innerHeight * 0.3 : dock.k > 0.9; if (dock.on !== docked) { dock.on = docked; bar.classList.toggle('docked', docked); mark.classList.toggle('docked', docked && !calm); } if (on !== bar.classList.contains('on')) { bar.classList.toggle('on', on); bar.inert = !on; if (!on) menu(false); } }
+const tale = calm ? null : gsap.timeline({ paused: true, onUpdate() { mark.style.setProperty('--k', dock.k.toFixed(4)); dress(); } })
+  .to(dock, { k: 1, duration: 0.75, ease: 'power3.inOut' }, 0).set('#say', { visibility: 'visible' }, 0.38)
+  .fromTo(words, { opacity: 0 }, { opacity: 1, duration: 0.18, ease: 'none', stagger: 0.07 }, 0.4).fromTo(words, { scale: 0.72, yPercent: 34, transformOrigin: '50% 100%' }, { scale: 1, yPercent: 0, duration: 0.62, ease: 'back.out(1.8)', stagger: 0.07 }, 0.4)
+  .fromTo('#say p + p', { opacity: 0, y: 12 }, { opacity: 1, y: 0, duration: 0.5 }, 1);
 function read() {
-  asked = false; const way = clamp(scrollY / (innerHeight * 0.62)), k = way * way * (3 - 2 * way), docked = calm || way === 1; if (!calm && dock.k !== k) { dock.k = k; mark.style.setProperty('--k', k.toFixed(4)); } if (dock.on !== docked) { dock.on = docked; bar.classList.toggle('docked', docked); mark.classList.toggle('docked', docked && !calm); }
-  const on = scrollY > innerHeight * (calm ? 0.3 : 0.57); if (on !== bar.classList.contains('on')) { bar.classList.toggle('on', on); bar.inert = !on; if (!on) menu(false); }
+  asked = false; if (calm) dress(); else if (scrollY > (told ? 2 : 10) !== told) { told = !told; if (told) { tale.timeScale(1).play(); if (scrollY > innerHeight * 1.5) tale.progress(1); } else tale.timeScale(1.7).reverse(); }
   const at = people.getBoundingClientRect(); bar.classList.toggle('hued', !calm && at.top <= 42 && at.bottom > 42 && share(people) > 0.19); bar.classList.toggle('dark', dim.some((d) => { const r = d.getBoundingClientRect(); return r.top <= 24 && r.bottom > 42; })); if (calm) return;
   // the planet hangs on the scrollbar: it rests around the middle of each step and turns by a sixth in between
   const u = clamp(share(process) * 6 - 0.5, 0, 5), i = Math.floor(u), f = clamp((u - i - 0.2) / 0.6); turn = i + f * f * (3 - 2 * f); planet?.turn(turn); show(Math.round(u));

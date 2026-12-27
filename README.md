@@ -17,7 +17,7 @@ Then open http://localhost:5174. Opening `index.html` by double-click does not w
 
 ## The page, from top to bottom
 
-Loading: the dot of the i hops, floods the screen and draws back · name and walker, the name shrinks into the header · three plain numbers · services, five rows with small pictures ·
+Loading: the dot of the i hops, floods the screen and draws back · name and walker, one scroll sends the name into the header and pops up the writing beside him · three plain numbers · services, five rows with small pictures ·
 the people in black and white in front of a huge title, until coral takes the screen and they dissolve into it · work ·
 three full-screen films in parallax, each drifting far behind its moving window · from idea to launch, round a small green planet · in their words · brands · questions · a low footer.
 

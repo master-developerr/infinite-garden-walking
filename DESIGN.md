@@ -4,6 +4,8 @@
 
 **Wordmark.** "mediahues", one line of even weight, drawn from circles and straight stems (`tools/mark.py`). Ink letters, coral dot. While the page loads the dot hops as slowly as he walks; then it floods the screen and draws back into its place, and the name becomes the header.
 
+**Opening.** At rest only the name and the walker. One small scroll plays the rest by itself in about 1.4 seconds: the name leaves for the header and "We plan it, we film it, you get seen" pops up word by word on both sides of him, the last word in coral. The scene rests for half a screen, then the page goes on. No scroll is ever held back; at the top it runs back.
+
 **Colour.** Primary, 80 parts: coral `#f36c4c` (`#cf4022` for text on white). Secondary, 15 parts, next to it on the wheel: apricot `#fbb97c`, and its pale tint `#fee7d3` for grounds. Opposite, 5 parts: ink `#14213a`, for text, small buttons and the last piece of a strip, never as a ground of a section. White between them, `#5e6370` grey text, `#ebe1da` hairlines. Every section carries all three, so no part of the page looks like another brand.
 
 **Type.** Red Hat Display only. Headings 600, leading sentences 550, reading 400. Nothing heavier, nothing thin. Sizes: `--head` for section headings, `--mid` for leading sentences and names, 1.0625rem for reading.
