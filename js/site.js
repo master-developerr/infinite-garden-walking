@@ -56,7 +56,13 @@ for (const c of $$('[data-bands]')) {
 // ---------------------------------------------------------------- films: fetched shortly before they are seen; only a film in view is running
 const clips = $$('.window video'), size = innerWidth < innerHeight * 0.72 ? 'tall' : innerWidth * devicePixelRatio > 1100 && !navigator.connection?.saveData ? 1920 : 960;
 if (size === 'tall') clips.forEach((v) => { v.poster = `${v.dataset.src}-tall.webp`; });       // upright screens get upright films, cut around the subject
-if (!calm) { const soon = new IntersectionObserver((all) => all.forEach(({ target: v, isIntersecting }) => { if (isIntersecting) { v.src = `${v.dataset.src}-${size}.mp4`; soon.unobserve(v); } }), { rootMargin: '120% 0px' }), playing = new IntersectionObserver((all) => all.forEach(({ target, isIntersecting }) => { const v = $('video', target); isIntersecting ? v.play().catch(() => {}) : v.pause(); })); clips.forEach((v) => { soon.observe(v); playing.observe(v.closest('.window')); }); }
+const shown = new Set(), load = (v) => { if (!v || v.src) return; v.preload = 'auto'; v.src = `${v.dataset.src}-${size}.mp4`; }, roll = () => clips.forEach((v) => { if (!shown.has(v)) { if (!v.paused) v.pause(); } else { load(v); if (v.paused) v.play().catch(() => {}); } });
+if (!calm) {
+  new IntersectionObserver((all, me) => { if (!all.at(-1).isIntersecting) return; me.disconnect(); clips.forEach((v, i) => v.addEventListener('canplay', () => { roll(); setTimeout(() => load(clips[i + 1]), 500); }, { once: true })); load(clips[0]); }, { rootMargin: '120% 0px' }).observe($('#films'));       // one after the other, starting a screen ahead
+  const view = new IntersectionObserver((all) => { all.forEach(({ target, isIntersecting }) => shown[isIntersecting ? 'add' : 'delete']($('video', target))); roll(); }); $$('.window').forEach((w) => view.observe(w));
+  // a browser may refuse to start a film (window in the background, battery saver): it is asked again as soon as something changes
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) roll(); }); for (const e of ['focus', 'pointerup', 'scrollend']) addEventListener(e, () => { if (shown.size) roll(); }, { passive: true });
+}
 
 // ---------------------------------------------------------------- scroll stories. Everything is in place without them; they only say how it arrives
 if (!calm) document.fonts.ready.then(() => {
