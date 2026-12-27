@@ -34,7 +34,7 @@ let tick = 0; function draw() { aim(); meadow.update(dist, camera); tread.render
 if (!calm) { // parallax: pointer, or a tilted phone, on top of the slow drift
   addEventListener('pointermove', (e) => { if (e.pointerType !== 'touch') { lean.x = e.clientX / innerWidth * 2 - 1; lean.y = 1 - e.clientY / innerHeight * 2; } }, { passive: true }); document.documentElement.addEventListener('pointerleave', () => { lean.x = lean.y = 0; });
   addEventListener('deviceorientation', (e) => { if (e.gamma === null || matchMedia('(pointer: fine)').matches) return; level ??= [e.gamma, e.beta]; level[0] += (e.gamma - level[0]) * 0.01; level[1] += (e.beta - level[1]) * 0.01; lean.x = THREE.MathUtils.clamp((e.gamma - level[0]) / 22, -1, 1); lean.y = THREE.MathUtils.clamp((e.beta - level[1]) / 22, -1, 1); });
-  if (!css) addEventListener('scroll', () => { scenery.style.transform = `translate3d(0, ${Math.min(Math.max(0, scrollY - size.h * 0.55), size.h) * 0.16}px, 0)`; }, { passive: true });       // browsers without scroll-driven CSS
+  if (!css) addEventListener('scroll', () => { scenery.style.transform = `translate3d(0, ${Math.min(Math.max(0, scrollY - size.h * 0.7), size.h) * 0.16}px, 0)`; }, { passive: true });       // browsers without scroll-driven CSS
 }
 
 let last = 0, slow = 16, warm = 0, ceiling = 1, seen = true, ready = false, spot = 0, moved = 0;

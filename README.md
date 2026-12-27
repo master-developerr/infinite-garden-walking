@@ -17,8 +17,8 @@ Then open http://localhost:5174. Opening `index.html` by double-click does not w
 
 ## The page, from top to bottom
 
-Loading: the dot of the i hops, floods the screen and draws back · name and walker, one scroll sends the name into the header and pops up the writing beside him · three plain numbers · services, five rows with small pictures ·
-the people in black and white in front of a huge title, until coral takes the screen and they dissolve into it · work ·
+Loading: the dot of the i hops, floods the screen and draws back · name and walker, one scroll turns the name into the header and raises the opening line · three numbers counted in dots · services, five rows with small pictures ·
+the people as a comic page, until the print dots grow into plain coral and they dissolve into it · work ·
 three full-screen films in parallax, each drifting far behind its moving window · from idea to launch, round a small green planet · in their words · brands · questions · a low footer.
 
 The look follows one system, written down in `DESIGN.md`: white, one typeface and three colours, 80 parts coral, 15 apricot, 5 blue ink.
@@ -28,10 +28,13 @@ The look follows one system, written down in `DESIGN.md`: white, one typeface an
 - **The brief** opens the visitor's own mail program, addressed to hello@mediahues.com. To send it straight from the page, post the form to a form service in the `submit` handler of `js/site.js`.
 - **The planet** (`js/globe.js`) is a real three-dimensional ball: it follows the scrollbar directly; `SIXTH` is the turn for one step, `CYCLES` the walk cycles he makes meanwhile, `MAKE` builds the six objects. `images/walk.webp` holds 48 pictures of one walk cycle, taken from the model of the opening scene.
 - **The wordmark** is our own lettering, drawn by `tools/mark.py` and pasted as a small drawing into the three pages. The dot of the i carries the hue.
-- **Numbers:** change the text and `data-bands` in `index.html`; the page draws as many bands.
+- **Numbers:** change the text and both `data-n` in `index.html`; `js/dots.js` draws as many dots.
+- **The people:** `tools/ink.py` draws `images/team/<name>-ink.webp` from a cut-out photograph in `reference/_team/`.
+- **Search and sharing:** `robots.txt`, `sitemap.xml`, `llms.txt`, the page head and `images/share.jpg`. All carry the address of the live site: when the domain changes, replace `infinite-garden-walking.vercel.app` in these files and in the three pages.
+- **Security:** `vercel.json` sends a strict content policy. The two scripts written into `index.html` are allowed by their fingerprint: after changing one of them, its `sha256-` value there must be renewed, or the browser will refuse it (its console prints the new value).
 - **The quick start of the walk:** `walk.rate` in `js/site.js` (4.6 times the normal pace, easing to 1 over 6.5 seconds). The gravity of the walk itself does not change.
 - Scroll animation: GSAP 3.15 with ScrollTrigger and SplitText, served from `vendor/gsap/`.
-- Font: Red Hat Display, SIL Open Font License, served from `fonts/`.
+- Fonts: Red Hat Display and Mona Sans, SIL Open Font License, served from `fonts/`.
 
 ## Loading and speed
 
@@ -45,6 +48,7 @@ and three.js for a year, so a changed texture or three.js version needs a new fi
 
 | File | What it does |
 | --- | --- |
+| `js/dots.js` | the dots of the numbers and the print screen behind the people |
 | `js/main.js` | loading, camera, parallax, automatic resolution |
 | `js/walk.js` | the two numbers shared by the page and the scene: how much is loaded, how fast he walks |
 | `js/common.js` | sun, white studio light, soft shadows, light shining through leaves, light patterns off water, ground; the wind: gusts carried across the field, every spot a damped spring |
