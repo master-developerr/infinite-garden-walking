@@ -6,6 +6,7 @@ import { Meadow } from './meadow.js';
 import { Tread } from './tread.js';
 import { Post } from './post.js';
 import FILES from './files.js';
+import { walk } from './walk.js';
 
 const calm = matchMedia('(prefers-reduced-motion: reduce)').matches, $ = (s) => document.querySelector(s), stage = $('#stage'), hero = $('#hero'), scenery = $('#scene');
 const renderer = new THREE.WebGLRenderer({ canvas: stage, antialias: false, alpha: false, powerPreference: 'high-performance' }); renderer.toneMapping = THREE.NoToneMapping; renderer.outputColorSpace = THREE.LinearSRGBColorSpace; renderer.autoClear = false; renderer.setClearColor(0x000000, 1);
@@ -28,7 +29,7 @@ function aim() {
   // the lens is shifted, not tilted, so uprights stay upright, and slides back against each move so that he keeps his place while near and far slip past him
   camera.updateProjectionMatrix(); const e = camera.projectionMatrix.elements; if (!window.intro?.eye) { e[9] += LENS - dy / (TAN * FAR) * 0.7; e[8] -= dx / (TAN * camera.aspect * FAR) * 0.82; } camera.projectionMatrixInverse.copy(camera.projectionMatrix).invert(); shared.uPixel.value = 2 / (e[5] * post.h);
 }
-function advance(dt) { shared.uTime.value += dt; const l = 1 - Math.exp(-dt * 2.4), t = shared.uTime.value; look.x += (lean.x * 0.85 + 0.42 * Math.sin(t * 0.21) - look.x) * l; look.y += (lean.y * 0.85 + 0.25 * Math.sin(t * 0.16) - look.y) * l; look.s += (Math.min(1, scrollY / size.h) - look.s) * (1 - Math.exp(-dt * 9)); dist += suit.speed * dt; suit.update(dt); }
+function advance(dt) { shared.uTime.value += dt; const l = 1 - Math.exp(-dt * 2.4), t = shared.uTime.value; look.x += (lean.x * 0.85 + 0.42 * Math.sin(t * 0.21) - look.x) * l; look.y += (lean.y * 0.85 + 0.25 * Math.sin(t * 0.16) - look.y) * l; look.s += (Math.min(1, scrollY / size.h) - look.s) * (1 - Math.exp(-dt * 9)); dist += suit.speed * dt * walk.rate; suit.update(dt * walk.rate); }
 let tick = 0; function draw() { aim(); meadow.update(dist, camera); tread.render(renderer, suit, dist, field.u.uLeg.value); field.render(renderer); const t = tick++; if (!low || !(t & 1)) castShadow(); if (!low || t % 3 === 1 || t < 3) meadow.castLeaves(renderer); if (!low || t % 3 === 2 || t < 3) meadow.reflect(renderer, scene, camera); post.crop(meadow.skyline(camera)); post.render(scene, camera); }
 if (!calm) { // parallax: pointer, or a tilted phone, on top of the slow drift
   addEventListener('pointermove', (e) => { if (e.pointerType !== 'touch') { lean.x = e.clientX / innerWidth * 2 - 1; lean.y = 1 - e.clientY / innerHeight * 2; } }, { passive: true }); document.documentElement.addEventListener('pointerleave', () => { lean.x = lean.y = 0; });
@@ -36,10 +37,12 @@ if (!calm) { // parallax: pointer, or a tilted phone, on top of the slow drift
   if (!css) addEventListener('scroll', () => { scenery.style.transform = `translate3d(0, ${Math.min(scrollY, size.h) * 0.16}px, 0)`; }, { passive: true });       // browsers without scroll-driven CSS
 }
 
-let last = 0, slow = 16, warm = 0, ceiling = 1, seen = true, ready = false;
+let last = 0, slow = 16, warm = 0, ceiling = 1, seen = true, ready = false, spot = 0, moved = 0;
 function frame(now) {
-  const raw = now - last; last = now; advance(Math.min(raw / 1000, 0.05)); draw();
-  if (raw < 300 && ++warm > 30) { slow = slow * 0.95 + raw * 0.05; if (slow > 21 && scale > 0.5) { scale *= 0.89; ceiling = scale; slow = 16; warm = 0; resize(); } else if (warm > 240 && slow < 17.4 && scale < ceiling - 0.01) { scale = Math.min(ceiling, scale * 1.1); warm = 0; resize(); } }       // too heavy: settle one step lower
+  const raw = now - last; last = now; advance(Math.min(raw / 1000, 0.05));
+  if (scrollY !== spot) { spot = scrollY; moved = now; }       // a new size costs a moment, so it is only ever taken while the page stands still
+  if (raw < 300 && now - moved > 400 && ++warm > 30) { slow = slow * 0.95 + raw * 0.05; if (slow > 21 && scale > 0.5) { scale *= 0.89; ceiling = scale; slow = 16; warm = 0; resize(); } else if (warm > 240 && slow < 17.4 && scale < ceiling - 0.01) { scale = Math.min(ceiling, scale * 1.1); warm = 0; resize(); } }       // too heavy: settle one step lower
+  draw();       // last: a new size empties the canvas, so it has to be filled again in the same frame
 }
 const still = () => { post.fresh = true; for (let i = 0; i < 12; i++) draw(); };       // reduced motion: one finished picture, no walking
 function run() { if (!ready) return; const go = seen && !calm; last = performance.now(); warm = 0; renderer.setAnimationLoop(go ? frame : null); }       // out of sight: the graphics chip rests
@@ -48,10 +51,10 @@ new IntersectionObserver((all) => { const now = all.at(-1).isIntersecting; if (n
 // ------------------------------------------------------------------ loading: small files, unpacked beside the page
 const at = (p) => new URL(p, import.meta.url).href, wait = (ms) => new Promise((r) => setTimeout(r, ms)), again = async (f) => { for (let i = 0; ; i++) { try { return await f(); } catch (e) { if (i === 3) throw e; await wait(600 * 2 ** i); } } };     // a dropped connection is tried again
 const unpacker = new Worker(at('./unpack.js')), jobs = new Map(); let job = 0; unpacker.onmessage = ({ data: { id, out, error } }) => { const [yes, no] = jobs.get(id); jobs.delete(id); error ? no(new Error(error)) : yes(out); };
-const model = (kind) => again(async () => { const r = await fetch(at('../models/' + FILES[kind][0])); if (!r.ok) throw new Error(`${kind} ${r.status}`); const buf = await r.arrayBuffer(), id = ++job; return new Promise((yes, no) => { jobs.set(id, [yes, no]); unpacker.postMessage({ id, kind, buf }, [buf]); }); });
-const tl = new THREE.TextureLoader(), picture = (n) => again(() => tl.loadAsync(at('../textures/' + n))), [noise, flora, walker] = await Promise.all([picture('noise.webp'), picture('flora-5.webp'), model('walker')]); suit.build(walker, low);
+const model = (kind) => again(async () => { const r = await fetch(at('../models/' + FILES[kind][0])); if (!r.ok) throw new Error(`${kind} ${r.status}`); const parts = [], from = r.body.getReader(); for (let n = 0, c; !(c = await from.read()).done;) { parts.push(c.value); n += c.value.length; if (kind === 'walker') walk.loaded = Math.max(walk.loaded, 0.08 + 0.66 * Math.min(1, n / FILES[kind][1])); } const buf = await new Blob(parts).arrayBuffer(), id = ++job; return new Promise((yes, no) => { jobs.set(id, [yes, no]); unpacker.postMessage({ id, kind, buf }, [buf]); }); });
+const tl = new THREE.TextureLoader(), picture = (n) => again(() => tl.loadAsync(at('../textures/' + n))), [noise, flora, walker] = await Promise.all([picture('noise.webp'), picture('flora-5.webp'), model('walker')]); walk.loaded = 0.8; suit.build(walker, low);
 shared.tNoise.value = canvasTex(noise); shared.tNoise.value.anisotropy = 4; shared.tFlora.value = canvasTex(flora, THREE.ClampToEdgeWrapping); shared.tFlora.value.anisotropy = low ? 4 : 8;
-scene.add(suit.group, meadow.group); resize(); aim(); suit.update(1 / 60); await renderer.compileAsync(scene, camera); still();
+scene.add(suit.group, meadow.group); resize(); aim(); suit.update(1 / 60); walk.loaded = 0.86; await renderer.compileAsync(scene, camera); walk.loaded = 0.92; if (calm) still(); else for (let i = 0; i < 4; i++) { draw(); walk.loaded += 0.02; await wait(16); } walk.loaded = 1;       // the first pictures are the slow ones: drawn one by one, so the loading keeps moving
 new ResizeObserver(() => { if (hero.clientWidth === size.w && hero.clientHeight === size.h) return; resize(); if (calm) still(); else if (seen) draw(); }).observe(hero);
 ready = true; document.documentElement.dataset.scene = 'ready'; run();
 if (!low) model('gear').then((g) => { suit.refine(g); if (calm) still(); unpacker.terminate(); }).catch(() => {}); else unpacker.terminate();     // strong graphics: finer gear follows while he already walks

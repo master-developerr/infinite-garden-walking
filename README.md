@@ -17,20 +17,26 @@ Then open http://localhost:5174. Opening `index.html` by double-click does not w
 
 ## The page, from top to bottom
 
-Name and walker · numbers · services, each with its picture · the people (black and white, then orange takes the screen) · work ·
-three film windows · from idea to launch, round a small planet · in their words · brands · questions · send a brief · footer.
+Loading: the name fills up, three colours rise and lift like a curtain · name and walker, the name shrinks into the header · numbers as bands of colour, one for each year, brand and event · services, five rows with small pictures ·
+the people in black and white in front of a huge title, until coral takes the screen and they dissolve into it · work ·
+three full-screen films in parallax, each drifting far behind its moving window · from idea to launch, round a small green planet · in their words, on navy · brands · questions · a low footer.
 
-The look follows one system, written down in `DESIGN.md`: white, ink, the orange of his suit, one typeface.
+The look follows one system, written down in `DESIGN.md`: white, one typeface and three colours from the logo, 80 parts navy, 15 coral, 5 peach.
 
-- All words are in `index.html`, `privacy.html` and `terms.html`. Look and sizes: `css/site.css`. Header glass, scroll stories, rolling numbers, films and pop-ups: `js/site.js`.
-- **Own films:** replace `media/<name>-1920.mp4`, `media/<name>-960.mp4` and the still `media/<name>.webp`. The ones here are from Mixkit under its Stock Video Free License (items 50639, 4188 and 52427), which allows commercial use.
+- All words are in `index.html`, `privacy.html` and `terms.html`. Look and sizes: `css/site.css`. Header glass, scroll stories, films and pop-ups: `js/site.js`.
+- **Own films:** replace `media/<name>-1920.mp4` (large screens), `-960.mp4` (small ones), `-tall.mp4` (upright phones, 760 x 1080) and the stills `<name>.webp` and `<name>-tall.webp`. The ones here are from Mixkit under its Stock Video Free License (items 50639, 4188 and 52427), which allows commercial use.
 - **The brief** opens the visitor's own mail program, addressed to hello@mediahues.com. To send it straight from the page, post the form to a form service in the `submit` handler of `js/site.js`.
-- **The planet** (`js/globe.js`) is a real three-dimensional ball: `SIXTH` is the turn for one step, `CYCLES` the walk cycles he makes meanwhile, `MAKE` builds the six objects. `images/walk.webp` holds 48 pictures of one walk cycle, taken from the model of the opening scene.
-- Font: Mona Sans, SIL Open Font License, served from `fonts/`.
+- **The planet** (`js/globe.js`) is a real three-dimensional ball: it follows the scrollbar directly; `SIXTH` is the turn for one step, `CYCLES` the walk cycles he makes meanwhile, `MAKE` builds the six objects. `images/walk.webp` holds 48 pictures of one walk cycle, taken from the model of the opening scene.
+- **The wordmark** is our own lettering, drawn by `tools/mark.py` and pasted as a small drawing into the three pages. The dot of the i carries the hue.
+- **Numbers:** change the text and `data-bands` in `index.html`; the page draws as many bands.
+- **The quick start of the walk:** `walk.rate` in `js/site.js` (4.6 times the normal pace, easing to 1 over 6.5 seconds). The gravity of the walk itself does not change.
+- Scroll animation: GSAP 3.15 with ScrollTrigger and SplitText, served from `vendor/gsap/`.
+- Font: Red Hat Display, SIL Open Font License, served from `fonts/`.
 
 ## Loading and speed
 
-The page shows `textures/first-7.webp`, the opening frame, at once, and fades to the live scene when the model is there
+The page shows its loading screen until the scene is ready to walk, at most 9 seconds; after that, or where the scene cannot run,
+`textures/first-7.webp`, the opening frame, stands in
 (about 4 MB in all; strong graphics cards fetch 1 MB of finer gear afterwards). Drawing stops while the scene is out of
 sight, and the resolution steps down by itself if a device cannot keep up. `vercel.json` lets browsers keep models, textures, fonts
 and three.js for a year, so a changed texture or three.js version needs a new file name. Models get one by themselves.
@@ -40,6 +46,7 @@ and three.js for a year, so a changed texture or three.js version needs a new fi
 | File | What it does |
 | --- | --- |
 | `js/main.js` | loading, camera, parallax, automatic resolution |
+| `js/walk.js` | the two numbers shared by the page and the scene: how much is loaded, how fast he walks |
 | `js/common.js` | sun, white studio light, soft shadows, light shining through leaves, light patterns off water, ground; the wind: gusts carried across the field, every spot a damped spring |
 | `js/suit.js` | simulated cloth and gear, colours of the suit; `STEP` at the top is the time one step takes, in seconds |
 | `js/meadow.js` | soil, grass, the ponds with their mirror picture and ripples |
