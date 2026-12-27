@@ -5,7 +5,7 @@ import * as THREE from 'three';
 const R = 1.8, SIXTH = Math.PI / 3, PHI = 25 * Math.PI / 180;       // PHI: he walks towards us and a little to the right
 const UP = new THREE.Vector3(0, 1, 0), AHEAD = new THREE.Vector3(Math.sin(PHI), 0, Math.cos(PHI)), AXIS = new THREE.Vector3(-Math.cos(PHI), 0, Math.sin(PHI));       // turning about AXIS brings what lies ahead of him up to his feet
 const COLS = 8, ROWS = 6, FRAMES = COLS * ROWS, CYCLES = 1.5, REST = 14 / 48;       // CYCLES: walk cycles for one sixth of the way round
-const INK = '#2a2e66', PAPER = '#ffffff', HUE = '#ee7466', STEEL = '#f8c69a';
+const INK = '#14213a', PAPER = '#ffffff', HUE = '#f36c4c', STEEL = '#fbb97c';
 const rnd = (() => { let s = 90210; return (a = 0, b = 1) => { s = (s * 16807) % 2147483647; return a + (b - a) * s / 2147483647; }; })();
 
 const GLSL = `precision highp float; uniform vec3 uSun, uAxis; uniform float uTime;

@@ -17,11 +17,11 @@ Then open http://localhost:5174. Opening `index.html` by double-click does not w
 
 ## The page, from top to bottom
 
-Loading: the name fills up, three colours rise and lift like a curtain · name and walker, the name shrinks into the header · numbers as bands of colour, one for each year, brand and event · services, five rows with small pictures ·
+Loading: the dot of the i hops, floods the screen and draws back · name and walker, the name shrinks into the header · three plain numbers · services, five rows with small pictures ·
 the people in black and white in front of a huge title, until coral takes the screen and they dissolve into it · work ·
-three full-screen films in parallax, each drifting far behind its moving window · from idea to launch, round a small green planet · in their words, on navy · brands · questions · a low footer.
+three full-screen films in parallax, each drifting far behind its moving window · from idea to launch, round a small green planet · in their words · brands · questions · a low footer.
 
-The look follows one system, written down in `DESIGN.md`: white, one typeface and three colours from the logo, 80 parts navy, 15 coral, 5 peach.
+The look follows one system, written down in `DESIGN.md`: white, one typeface and three colours, 80 parts coral, 15 apricot, 5 blue ink.
 
 - All words are in `index.html`, `privacy.html` and `terms.html`. Look and sizes: `css/site.css`. Header glass, scroll stories, films and pop-ups: `js/site.js`.
 - **Own films:** replace `media/<name>-1920.mp4` (large screens), `-960.mp4` (small ones), `-tall.mp4` (upright phones, 760 x 1080) and the stills `<name>.webp` and `<name>-tall.webp`. The ones here are from Mixkit under its Stock Video Free License (items 50639, 4188 and 52427), which allows commercial use.
