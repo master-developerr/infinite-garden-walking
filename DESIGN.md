@@ -33,3 +33,8 @@
 **Glass.** Only the header, which appears as the wordmark arrives in it.
 
 **Writing.** Plain and short, sentence case: "10+ years in business". One line for a service. No labels above headings, no figures we cannot support.
+
+## Phones: no empty band
+The screen of a phone grows when the browser's bars slide away. Every pinned screen (opening, people, planet) is `100lvh` tall, and what stands at its foot is lifted by `--bars`, the part still hidden. The opening keeps its framing (`fit` in `js/main.js`) and shows more meadow below. On phones nothing is stretched to a screen height: the client pages are as tall as their words, and the films follow the work at once. Test both states: `SV=.83 node tools/_site.mjs w412x862 …` (bars away) and `SV=.83 DV=.83 LV=1.206 … w412x715` (bars shown).
+
+Robin's ink picture has its own treatment in `tools/ink.py` (`robin`), because the photograph is burnt out: solid hair, clean lenses, shade on the face.

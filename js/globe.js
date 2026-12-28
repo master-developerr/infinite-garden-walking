@@ -64,7 +64,8 @@ export async function planet(canvas, { calm = false, base = './' } = {}) {
   const draw = () => renderer.render(scene, camera);
   function frame(ms) { const dt = Math.min(0.05, last ? (ms - last) / 1000 : 0); last = ms; now += dt; pose(dt); draw(); }
   let ready = false; const breath = () => new Promise((done) => setTimeout(done, 40));       // built in small pieces, so that scrolling never stumbles over it
-  function resize() { const w = canvas.clientWidth, h = canvas.clientHeight; if (!w || !h) return; renderer.setPixelRatio(Math.min(devicePixelRatio, 2)); renderer.setSize(w, h, false); camera.aspect = w / h; const tall = 6.15, wide = 5.15, half = Math.tan(11 * Math.PI / 180), d = Math.max(tall / 2 / half, wide / 2 / half / camera.aspect), tilt = 11 * Math.PI / 180; camera.position.set(0, 0.93 + Math.sin(tilt) * d, Math.cos(tilt) * d); camera.lookAt(0, 0.93, 0); camera.updateProjectionMatrix(); if (ready && !on) draw(); }
+  const touch = matchMedia('(pointer: coarse)').matches; let wide0 = 0, tall0 = 0;
+  function resize() { const w = canvas.clientWidth, h = canvas.clientHeight; if (!w || !h || (touch && w === wide0 && h <= tall0)) return; wide0 = w; tall0 = h; renderer.setPixelRatio(Math.min(devicePixelRatio, 2)); renderer.setSize(w, h, false); camera.aspect = w / h; const tall = 6.15, wide = 5.15, half = Math.tan(11 * Math.PI / 180), d = Math.max(tall / 2 / half, wide / 2 / half / camera.aspect), tilt = 11 * Math.PI / 180; camera.position.set(0, 0.93 + Math.sin(tilt) * d, Math.cos(tilt) * d); camera.lookAt(0, 0.93, 0); camera.updateProjectionMatrix(); if (ready && !on) draw(); }
   new ResizeObserver(resize).observe(canvas); resize(); pose(1); await breath(); await renderer.compileAsync(scene, camera); await breath(); renderer.initTexture(walk);
   const parts = [...ball.children, him]; for (const o of parts) o.visible = false; for (const o of parts) { o.visible = true; await breath(); draw(); } ready = true;
   return {

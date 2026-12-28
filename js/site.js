@@ -77,6 +77,8 @@ if (!calm) {
 }
 
 // ---------------------------------------------------------------- the dot: numbers, print screen, brands, buttons
+// the first client's page is read to its end before the second slides over it
+new ResizeObserver(([e]) => e.target.style.setProperty('--own', `${e.target.offsetHeight}px`)).observe($('#words figure'));
 const tally = numbers($('.count'), { calm }), screen = print($('.print'));
 if (!calm) {
   // the brands roll on two rows, against each other, and pick up the pace of the page. Under the pointer a row slows down
