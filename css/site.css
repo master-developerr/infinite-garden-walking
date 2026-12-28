@@ -90,7 +90,7 @@ p { text-wrap: pretty; } ::selection { background: #fbd9cf; color: var(--ink); }
 
 /* ---------- films: three depths. The window moves with the page, the film far behind it at a quarter of that pace, the title a little ahead of it. The browser itself ties them to the scrollbar, so they never lag; js/site.js does it where it cannot */
 @media (min-width: 601px) and (max-aspect-ratio: 1) { .frames { aspect-ratio: 4 / 5; } }
-@media (min-height: 700px) and (min-aspect-ratio: 3/4) and (prefers-reduced-motion: no-preference) { #hold::after { content: ""; display: block; height: 45svh; } #work { position: sticky; top: 0; min-height: 100svh; display: flex; flex-direction: column; justify-content: center; padding-top: 72px; padding-bottom: 12px; } #hold + #films { margin-top: 0; } }
+@media (min-height: 700px) and (min-aspect-ratio: 1) and (prefers-reduced-motion: no-preference) { #hold::after { content: ""; display: block; height: 45svh; } #work { position: sticky; top: 0; min-height: 100svh; display: flex; flex-direction: column; justify-content: center; padding-top: 72px; padding-bottom: 12px; } #hold + #films { margin-top: 0; } }
 #films { margin-top: var(--pad); } .window { position: relative; height: 100vh; height: 100svh; overflow: hidden; overflow: clip; background: var(--ink); color: #fff; } .pane { position: absolute; inset: -120% 0; } .pane video { position: sticky; top: 0; width: 100%; height: 100vh; height: 100lvh; object-fit: cover; }
 .window::after { content: ""; position: absolute; inset: 12% 0 0; background: linear-gradient(#0000, rgb(12 11 15 / .34) 45%, rgb(12 11 15 / .66)); } .window-t { position: absolute; z-index: 1; inset: auto var(--edge) clamp(32px, 7svh, 72px); display: grid; grid-template-columns: 7fr 5fr; align-items: end; gap: 10px 32px; } .window h2 { font-size: clamp(2.5rem, 5.8vw, 6rem); line-height: 1; } .window p { max-width: 30ch; font-size: var(--mid); font-weight: 550; line-height: 1.35; text-wrap: balance; }
 
@@ -181,6 +181,8 @@ details p { max-width: 58ch; padding: 0 clamp(16px, 1.9vw, 30px) clamp(22px, 2.2
 
 @media (max-height: 520px) and (min-width: 600px) { .field { --tall: 80svh; --w: 27vw; } .crew p, .crew li:nth-child(n) p { bottom: 12px; padding: 6px 11px 7px; width: max-content; max-width: calc(var(--w) - 8px); min-height: 0; font-size: .75rem; line-height: 1.2; } .crew li:nth-child(2) p { bottom: 20px; } .crew b { font-size: .8125rem; } }
 @media (min-width: 821px) { #work { padding-top: clamp(100px, 13svh, 132px); } }
+@media (max-aspect-ratio: 1) { #hold + #films { margin-top: 0; } #work { padding-bottom: 36px; } } @media (max-aspect-ratio: 1) and (min-width: 601px) { #work { padding-top: 100px; } }
+@media (min-width: 601px) { .shot { align-self: stretch; } .cap { flex: 1; display: flex; flex-direction: column; } .cap u { margin-top: auto; padding-top: 8px; } }
 
 /* ---------- a page that does not exist */
 .lost { min-height: 100vh; min-height: 100svh; display: grid; grid-template-rows: auto 1fr; background: radial-gradient(circle at 50% 50%, var(--coral) 5.2px, transparent 5.8px) 0 0 / 26px 26px, radial-gradient(circle at 50% 50%, var(--coral) 5.2px, transparent 5.8px) 13px 13px / 26px 26px, var(--apricot); } .lost > .logo { justify-self: start; margin: 24px var(--edge); padding: 14px 18px; background: #fff; border-radius: 29px; }
