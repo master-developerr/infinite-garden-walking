@@ -40,7 +40,7 @@ gsap.ticker.add((_, ms) => {
   for (const [key, o] of stories) { if (!o || y < o.at.start) continue; o.p = Math.max(o.p + s * rate / o.tl.duration(), (y - o.at.start) / Math.max(1, Math.min(o.at.end, foot) - o.at.start)); o.tl.progress(Math.min(1, o.p)); if (o.p >= 1) { o.at.kill(); stories.set(key, null); } }
 });
 // the opening: the name shrinks into the glass, the glass opens, the letters of the line rise into the empty place and fill with colour. Back at the top it all runs back
-const line = calm ? null : SplitText.create('#say .big', { type: 'words,chars', mask: 'words', wordsClass: 'wd' }); dock.k = 0; const rim = $('.rim');
+const line = calm ? null : SplitText.create('#say .big', { type: 'words,chars', mask: 'words', wordsClass: 'wd' }); dock.k = 0; const rim = $('.rim') || bar;
 function dress() { const docked = calm || dock.k > 0.995, on = calm ? scrollY > innerHeight * 0.3 : dock.k > 0.4; if (dock.on !== docked) { dock.on = docked; bar.classList.toggle('docked', docked); mark.classList.toggle('docked', docked && !calm); } if (on !== bar.classList.contains('on')) { bar.classList.toggle('on', on); bar.inert = !on; if (!on) menu(false); } }
 const tale = calm ? null : gsap.timeline({ paused: true, onUpdate() { mark.style.setProperty('--k', dock.k.toFixed(4)); dress(); } })
   .to(dock, { k: 1, duration: 0.56, ease: 'power3.inOut' }, 0).fromTo(bar, { '--glass': 0 }, { '--glass': 1, duration: 0.18, ease: 'none' }, 0.46)
