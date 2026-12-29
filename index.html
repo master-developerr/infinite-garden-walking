@@ -13,7 +13,7 @@
 <meta property="og:description" content="Ad films, social media, websites and events, made by one team in Dubai.">
 <meta property="og:image" content="https://infinite-garden-walking.vercel.app/images/share.jpg">
 <meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">
-<meta property="og:image:alt" content="An astronaut walks through a meadow of blossom under the words: Your brand in full colour">
+<meta property="og:image:alt" content="An astronaut walks through a meadow of wild flowers beside the words: Your brand in full colour">
 <meta name="twitter:card" content="summary_large_image">
 <script type="application/ld+json">{"@context": "https://schema.org", "@graph": [{"@type": "ProfessionalService", "@id": "https://infinite-garden-walking.vercel.app/#agency", "name": "Media Hues", "url": "https://infinite-garden-walking.vercel.app/", "image": "https://infinite-garden-walking.vercel.app/images/share.jpg", "logo": "https://infinite-garden-walking.vercel.app/images/icon-180.png", "email": "hello@mediahues.com", "description": "A marketing agency in Dubai with a production studio inside: ad films, reels, photography, posters and performance ads.", "address": {"@type": "PostalAddress", "addressLocality": "Dubai", "addressCountry": "AE"}, "areaServed": ["United Arab Emirates", "Gulf Cooperation Council"], "knowsLanguage": ["en", "ar"], "founder": [{"@type": "Person", "name": "Robin Philip"}, {"@type": "Person", "name": "Shuhaib P"}, {"@type": "Person", "name": "Asif Shan"}]}, {"@type": "WebSite", "@id": "https://infinite-garden-walking.vercel.app/#site", "name": "Media Hues", "url": "https://infinite-garden-walking.vercel.app/", "inLanguage": "en", "publisher": {"@id": "https://infinite-garden-walking.vercel.app/#agency"}}, {"@type": "FAQPage", "@id": "https://infinite-garden-walking.vercel.app/#faq", "mainEntity": [{"@type": "Question", "name": "What does Media Hues do?", "acceptedAnswer": {"@type": "Answer", "text": "We are a marketing agency with a production studio inside. We make ad films, reels, photography and posters, and we run the performance ads, SEO and email that carry them, all measured in results."}}, {"@type": "Question", "name": "Where are you based and who do you work with?", "acceptedAnswer": {"@type": "Answer", "text": "We work from Dubai with brands across the UAE and the wider Gulf, in English and Arabic. We film on location around the emirates."}}, {"@type": "Question", "name": "How long does production take?", "acceptedAnswer": {"@type": "Answer", "text": "A reel batch can be ready in about ten days. An ad film usually takes two to four weeks from signed brief to final files."}}, {"@type": "Question", "name": "Who owns the files and the ad accounts?", "acceptedAnswer": {"@type": "Answer", "text": "You do. Files are yours once the invoice is paid, and we work inside ad accounts that belong to you, so you can remove our access at any time."}}, {"@type": "Question", "name": "How soon will I see results from ads?", "acceptedAnswer": {"@type": "Answer", "text": "You will see data in the first week and a clear picture within 30 to 45 days. We report against your target from day 14."}}, {"@type": "Question", "name": "Is there a long contract?", "acceptedAnswer": {"@type": "Answer", "text": "No. Retainers run month to month after an initial 90 day period, and production is quoted per project."}}]}]}</script>
 <meta name="theme-color" content="#ffffff">
@@ -25,17 +25,9 @@
 <script type="importmap">{ "imports": { "three": "./vendor/three/build/three.module.min.js" } }</script>
 <link rel="modulepreload" href="./vendor/three/build/three.module.min.js">
 <link rel="modulepreload" href="./js/main.js">
-<link rel="modulepreload" href="./js/common.js">
-<link rel="modulepreload" href="./js/suit.js">
-<link rel="modulepreload" href="./js/meadow.js">
-<link rel="modulepreload" href="./js/flowers.js">
-<link rel="modulepreload" href="./js/tread.js">
-<link rel="modulepreload" href="./js/post.js">
-<link rel="modulepreload" href="./js/files.js">
-<link rel="preload" as="fetch" crossorigin href="./models/walker-26536cc3.bin">
-<link rel="preload" as="image" crossorigin href="./textures/noise.webp">
-<link rel="preload" as="image" crossorigin href="./textures/flora-5.webp">
 <link rel="modulepreload" href="./js/walk.js">
+<link rel="preload" as="image" crossorigin href="./images/scene/walk.webp" media="(min-aspect-ratio: 4/5)">
+<link rel="preload" as="image" crossorigin href="./images/scene/walk-tall.webp" media="not all and (min-aspect-ratio: 4/5)">
 <script defer src="./vendor/gsap/gsap.min.js"></script>
 <script defer src="./vendor/gsap/ScrollTrigger.min.js"></script>
 <script defer src="./vendor/gsap/SplitText.min.js"></script>
@@ -45,7 +37,7 @@
 </script>
 </head>
 <body>
-<a class="skip" href="#numbers">Skip to content</a>
+<a class="skip" href="#start">Skip to content</a>
 <header id="bar" inert><i class="rim" aria-hidden="true"></i>
   <a class="logo" href="#home" aria-label="Media Hues, back to the top"><svg class="wm" viewBox="0 -144 990 144" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="19.5" stroke-linecap="butt" stroke-linejoin="miter"><path transform="translate(9.75)" d="M0,0V-100M0,-59.25A31,31 0 0 1 62,-59.25V0M62,-59.25A31,31 0 0 1 124,-59.25V0"/><path transform="translate(174.25)" d="M0,-50H80.5A40.25,40.25 0 1 0 70.16,-23.07"/><path transform="translate(286.75)" d="M80.5,-50A40.25,40.25 0 1 1 0,-50A40.25,40.25 0 1 1 80.5,-50ZM80.5,0V-144"/><path transform="translate(415.75)" d="M0,0V-100"/><path transform="translate(456.25)" d="M80.5,-50A40.25,40.25 0 1 1 0,-50A40.25,40.25 0 1 1 80.5,-50ZM80.5,0V-100"/><path transform="translate(585.25)" d="M0,0V-144M0,-56.75A33.5,33.5 0 0 1 67,-56.75V0"/><path transform="translate(700.75)" d="M0,-100V-43.25A33.5,33.5 0 0 0 67,-43.25V-100M67,0V-100"/><path transform="translate(808.25)" d="M0,-50H80.5A40.25,40.25 0 1 0 70.16,-23.07"/><path transform="translate(920.75)" d="M57,-72C53.5,-83.5 44,-90.25 30.5,-90.25C14,-90.25 3.5,-82.5 3.5,-71C3.5,-58.5 14.5,-54.5 30.5,-50.8C47.5,-46.8 59.5,-42 59.5,-29C59.5,-16.5 48,-9.75 30.5,-9.75C15,-9.75 4,-17 0,-30"/></g><circle class="dot" cx="415.75" cy="-128.5" r="15.5"/></svg></a>
   <nav id="nav" aria-label="Main"><a href="#services">Services</a><a href="#work">Work</a><a href="#process">Process</a><a href="#words">Clients</a></nav>
@@ -56,25 +48,26 @@
 <main>
   <div id="home"><section id="hero">
     <div id="scene">
-      <canvas id="stage" role="img" aria-label="An astronaut walking through a meadow of magenta and gold blossom"></canvas>
-      <img id="first" data-src="./textures/first-7.webp" alt="">
-      <noscript><img src="./textures/first-7.webp" alt=""></noscript>
+      <canvas id="stage" role="img" aria-label="An astronaut in a white suit walks through a meadow of wild flowers, then stands beside the numbers with the name mediahues on the arm"></canvas>
+      <img id="first" data-src="./images/scene/first.webp" data-tall="./images/scene/first-tall.webp" alt="">
+      <noscript><picture><source media="(max-aspect-ratio: 4/5)" srcset="./images/scene/first-tall.webp"><img src="./images/scene/first.webp" alt="An astronaut in a white suit walks through a meadow of wild flowers"></picture></noscript>
     </div>
     <h1 id="mark"><svg class="wm" viewBox="0 -144 990 144" role="img" aria-label="Media Hues"><g fill="none" stroke="currentColor" stroke-width="19.5" stroke-linecap="butt" stroke-linejoin="miter"><path transform="translate(9.75)" d="M0,0V-100M0,-59.25A31,31 0 0 1 62,-59.25V0M62,-59.25A31,31 0 0 1 124,-59.25V0"/><path transform="translate(174.25)" d="M0,-50H80.5A40.25,40.25 0 1 0 70.16,-23.07"/><path transform="translate(286.75)" d="M80.5,-50A40.25,40.25 0 1 1 0,-50A40.25,40.25 0 1 1 80.5,-50ZM80.5,0V-144"/><path transform="translate(415.75)" d="M0,0V-100"/><path transform="translate(456.25)" d="M80.5,-50A40.25,40.25 0 1 1 0,-50A40.25,40.25 0 1 1 80.5,-50ZM80.5,0V-100"/><path transform="translate(585.25)" d="M0,0V-144M0,-56.75A33.5,33.5 0 0 1 67,-56.75V0"/><path transform="translate(700.75)" d="M0,-100V-43.25A33.5,33.5 0 0 0 67,-43.25V-100M67,0V-100"/><path transform="translate(808.25)" d="M0,-50H80.5A40.25,40.25 0 1 0 70.16,-23.07"/><path transform="translate(920.75)" d="M57,-72C53.5,-83.5 44,-90.25 30.5,-90.25C14,-90.25 3.5,-82.5 3.5,-71C3.5,-58.5 14.5,-54.5 30.5,-50.8C47.5,-46.8 59.5,-42 59.5,-29C59.5,-16.5 48,-9.75 30.5,-9.75C15,-9.75 4,-17 0,-30"/></g><circle class="dot" cx="415.75" cy="-128.5" r="15.5"/></svg><i id="ball" aria-hidden="true" style="left:40.429%;width:3.131%"></i></h1>
     <p id="wait" role="status"><span>Loading</span><i aria-hidden="true"></i></p>
-    <div id="say"><p class="big">Your brand <br class="m"><b>in full colour</b></p><p>Ad films, social media, websites and events.</p><p>Made by one team in Dubai.</p></div>
-  </section></div>
-
-  <section id="numbers" class="wrap">
-    <div class="head"><h2>Our work in numbers</h2><p>Every dot stands for one year, one brand or one event.</p></div>
-    <div class="count"><canvas aria-hidden="true"></canvas>
-      <dl>
-        <div><dt>years in business</dt><dd data-n="10">10+</dd><i class="dots" data-n="10" aria-hidden="true"></i></div>
-        <div><dt>brands served</dt><dd data-n="28">28+</dd><i class="dots" data-n="28" aria-hidden="true"></i></div>
-        <div><dt>events produced</dt><dd data-n="300">300+</dd><i class="dots" data-n="300" aria-hidden="true"></i></div>
-      </dl>
-    </div>
-  </section>
+    <div id="say"><p class="big">Your brand<br>in <b>full colour</b></p><p>Ad films, social media, websites and events.</p><p class="note">Made by one team in&nbsp;Dubai.</p></div>
+    <section id="numbers" aria-labelledby="in-numbers">
+      <div class="there" aria-hidden="true"><picture><source media="(max-width: 700px)" srcset="./images/scene/astronaut-s.webp"><img src="./images/scene/astronaut.webp" alt="" loading="lazy" width="1070" height="2042"></picture></div>
+      <div class="head"><h2 id="in-numbers">Our work in&nbsp;numbers</h2><p>Every dot stands for one year, one brand or one event.</p></div>
+      <p class="note" aria-hidden="true">Made by one team in&nbsp;Dubai.</p>
+      <div class="count">
+        <dl>
+          <div><dt>years in business</dt><dd data-n="10">10+</dd><i class="dots" data-n="10" aria-hidden="true"></i></div>
+          <div><dt>brands served</dt><dd data-n="28">28+</dd><i class="dots" data-n="28" aria-hidden="true"></i></div>
+          <div><dt>events produced</dt><dd data-n="300">300+</dd><i class="dots" data-n="300" aria-hidden="true"></i></div>
+        </dl><canvas aria-hidden="true"></canvas>
+      </div>
+    </section>
+  </section><span id="start" tabindex="-1"></span></div>
 
   <section id="services" class="wrap">
     <h2>One team for everything</h2>
@@ -151,9 +144,17 @@
     </div>
   </section>
 
-  <section id="words">
-    <figure><h2>In their words</h2><blockquote><p>Beyond their technical expertise and professional setup, what makes Media Hues special is their genuine passion for what they do.</p><p>Having worked with the Media Hues team on multiple projects across different industries, I can confidently say their passion, creativity and professionalism truly stand out. They understand client requirements, pay attention to every detail and are committed to delivering quality work every time.</p></blockquote><figcaption><b>Shamnas MT</b>Entrepreneur and Growth Consultant, Loudism Creatives</figcaption></figure>
-    <figure><blockquote><p>Across projects in several industries, they have never missed the mark, and their passion shows in everything they create.</p><p>Working with Media Hues is always a pleasure. The team pairs real creativity with sharp professionalism, understands exactly what a brand needs and delivers standout work down to the smallest detail. Highly recommended for anyone who wants content that makes an impact!</p></blockquote><figcaption><b>Jithin</b>CEO, Motorhouse</figcaption></figure>
+  <section id="words" aria-labelledby="their-words">
+    <article class="band">
+      <div class="lead"><blockquote><p class="aloud">Across projects in several industries, they have never missed the mark, and their passion shows in everything they create.</p></blockquote><p class="by"><b>Jithin</b>CEO, Motorhouse</p></div>
+      <blockquote class="more"><p>Working with Media Hues is always a pleasure. The team pairs real creativity with sharp professionalism, understands exactly what a brand needs and delivers standout work down to the smallest detail. Highly recommended for anyone who wants content that makes an impact!</p></blockquote>
+      <img class="helmet" src="./images/scene/helmet.webp" alt="A black motorcycle helmet in evening light in front of a city" width="1200" height="905" loading="lazy">
+    </article>
+    <article class="theirs">
+      <div class="lead"><h2 id="their-words">In their words</h2><blockquote><p>Beyond their technical expertise and professional setup, what makes Media Hues special is their genuine passion for what they do.</p></blockquote></div>
+      <div class="card"><div><blockquote><p class="aloud">Having worked with the Media Hues team on multiple projects across different industries, I can confidently say their passion, creativity and professionalism truly stand out. They understand client requirements, pay attention to every detail and are committed to delivering quality work every time.</p></blockquote><p class="by"><b>Shamnas MT</b>Entrepreneur and Growth Consultant, Loudism Creatives</p></div>
+      <img src="./images/scene/laptop.webp" alt="A laptop on a wooden desk with the name mediahues on its screen" width="1100" height="943" loading="lazy"></div>
+    </article>
   </section>
 
   <section id="brands" class="wrap">
@@ -162,8 +163,8 @@
   </section>
 
   <section id="faq" class="wrap split">
-    <div class="aside"><h2>Good to know</h2><p>Is your question not here? Send it with your brief, and a strategist will answer it within one working day.</p><button class="pill large" type="button" data-open="brief">Ask us</button></div>
-    <div>
+    <div class="aside"><img src="./images/scene/seated.webp" alt="An astronaut sits on a rock among flowers and looks at the sunset over the hills" width="1100" height="1294" loading="lazy"><p class="tag">FAQ</p><h2>Good <b>to&nbsp;know</b></h2><p>Is your question not here? Send it with your brief, and a strategist will answer it within one working day.</p><button class="pill large" type="button" data-open="brief">Ask us <svg viewBox="0 0 22 12" width="22" height="12" aria-hidden="true"><path d="M1 6h19M15.5 1.5 20 6l-4.5 4.5"/></svg></button></div>
+    <div class="asked">
       <details name="faq" open><summary>What does Media Hues do?</summary><p>We are a marketing agency with a production studio inside. We make ad films, reels, photography and posters, and we run the performance ads, SEO and email that carry them, all measured in results.</p></details>
       <details name="faq"><summary>Where are you based and who do you work with?</summary><p>We work from Dubai with brands across the UAE and the wider Gulf, in English and Arabic. We film on location around the emirates.</p></details>
       <details name="faq"><summary>How long does production take?</summary><p>A reel batch can be ready in about ten days. An ad film usually takes two to four weeks from signed brief to final files.</p></details>
