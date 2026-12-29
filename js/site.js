@@ -1,56 +1,51 @@
-// Everything on the page but the walking scene (js/main.js): loading, the name that becomes the header, bands of hue, scroll stories, planet, pop-ups. Motion runs on GSAP.
+// Everything on the page but the opening scene (js/main.js): loading, the name that becomes the header, bands of hue, scroll stories, planet, pop-ups. Motion runs on GSAP.
 import { walk } from './walk.js';
 import { numbers, print } from './dots.js';
 const { gsap, ScrollTrigger, SplitText } = window; gsap.registerPlugin(ScrollTrigger, SplitText); gsap.defaults({ ease: 'power3.out', duration: 1 });
 const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)], calm = matchMedia('(prefers-reduced-motion: reduce)').matches, clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
 const root = document.documentElement, bar = $('#bar'), nav = $('#nav'), burger = $('.burger'), people = $('#people'), process = $('#process');
 
-// ---------------------------------------------------------------- loading: the dot of the i hops, floods the screen and draws back into its place. He sets off at the pace of half gravity and slows into his floating walk
-const scene = calm ? Promise.resolve(false) : import('./main.js').then(() => true, (e) => { console.info('No scene here:', e.message); return false; }), still = () => { const i = $('#first'); if (!i.src) i.src = innerWidth / innerHeight < 0.8 ? i.dataset.tall : i.dataset.src; };       // a finished picture stands in where the scene cannot
-if (root.classList.contains('loading')) open(); else { $('#load').remove(); $('#wait').remove(); scene.then((ok) => ok || still()); }
+// ---------------------------------------------------------------- loading: the three bars of the E fill up while the desert is prepared. Then the name glides into the header and the astronaut sets off
+const LANDED = 4.55, scene = import('./main.js').then(() => true, (e) => { console.info('No scene here:', e.message); return false; }), still = () => { const n = $('#scene noscript'); if (n) n.outerHTML = n.textContent; };       // a finished picture stands in where the scene cannot
+let begun = false, seated = false;
+if (root.classList.contains('loading')) open(); else { $('#mark').remove(); $('#wait').remove(); walk.skip = walk.go = begun = seated = true; scene.then((ok) => ok || still()); }
 async function open() {
-  const line = $('#wait i'), ball = $('#ball'), flood = $('#load i'), cover = $('#load'), pause = (ms) => new Promise((r) => setTimeout(r, ms)); let p = 0, full; const filled = new Promise((r) => { full = r; }); walk.rate = 4.6;
-  const tick = (_, ms) => { p += (walk.loaded - p) * (1 - Math.exp(-ms / 170)); if (p > 0.992) p = 1; line.style.transform = `translateX(${(p * 100 - 100).toFixed(1)}%)`; if (p === 1) full(); }; gsap.ticker.add(tick);
-  const ok = await Promise.race([scene, new Promise((r) => setTimeout(r, 9000))]); if (!ok) still(); walk.loaded = 1; await filled; gsap.ticker.remove(tick);       // a very slow line: the page opens after 9 seconds with the still picture, the walk joins in when it is there
-  await Promise.race([new Promise((r) => ball.addEventListener('animationiteration', r, { once: true })), pause(1800)]);       // the dot lands first
-  // the dot grows until it covers the screen, and back again into the place it has in the opening. Both are plain scalings, which the browser draws without the help of the busy page
-  const place = () => { const b = ball.getBoundingClientRect(), x = b.left + b.width / 2, y = b.top + b.height / 2, far = 2.06 * Math.max(...[[0, 0], [innerWidth, 0], [0, innerHeight], [innerWidth, innerHeight]].map(([a, c]) => Math.hypot(a - x, c - y))), size = far / 3; flood.style.cssText = `left:${x - size / 2}px;top:${y - size / 2}px;width:${size}px;height:${size}px;visibility:visible`; return [`scale(${(b.width / size).toFixed(5)})`, 'scale(3)']; };
-  const slow = () => gsap.to(walk, { rate: 1, duration: 6.5, delay: 0.5, ease: 'power2.inOut' }), move = (from, to, duration, easing) => flood.animate([{ transform: from }, { transform: to }], { duration, easing, fill: 'both' }).finished;
-  ball.style.animation = 'none'; cover.classList.add('on'); let [dot, all] = place(); ball.style.opacity = 0; await move(dot, all, 620, 'cubic-bezier(.65, 0, .35, 1)');
-  root.classList.remove('loading'); history.scrollRestoration = 'auto'; cool(); ball.style.cssText += ';display:block;opacity:0'; [dot, all] = place(); flood.getAnimations().forEach((a) => a.cancel()); flood.style.transform = all; measure(); read(); ScrollTrigger.refresh(); ok ? slow() : scene.then(slow); await pause(120);
-  await move(all, dot, 900, 'cubic-bezier(.7, 0, .2, 1)'); cover.remove(); $('#wait').remove(); ball.remove();
+  const bars = $$('#mark .bar'); let p = 0, full; const filled = new Promise((r) => { full = r; });
+  const tick = (_, ms) => { p += (walk.loaded - p) * (1 - Math.exp(-ms / 170)); if (p > 0.992) p = 1; bars.forEach((b, i) => { b.style.transform = `scaleX(${clamp(p * 3 - i).toFixed(3)})`; }); if (p === 1) full(); }; gsap.ticker.add(tick);
+  const ok = await Promise.race([scene, new Promise((r) => setTimeout(r, 9000))]); if (!ok) still(); walk.loaded = 1; await filled; gsap.ticker.remove(tick);       // a very slow line: the page opens after 9 seconds with the still picture
+  root.classList.replace('loading', 'glide'); history.scrollRestoration = 'auto'; cool(); measure(); read(); ScrollTrigger.refresh(); $('#wait').remove(); begun = walk.go = true; if (!ok) { seated = true; scene.then((late) => { if (late) walk.skip = true; }); }
 }
+const share = (el) => { const r = el.getBoundingClientRect(); return clamp(-r.top / Math.max(1, r.height - innerHeight)); };       // 0 when a pinned section arrives, 1 when it lets go
+// the name shrinks straight up into a small glass pill, and the pill opens into the header
 
 // ---------------------------------------------------------------- scrolling: one reading of the page for each picture drawn
 const STEPS = $$('.steps li'), bars = $$('.bars i'); const dim = $$('.window'); let step = -1, turn = 0, asked = false, planet = null;
-const share = (el) => { const r = el.getBoundingClientRect(); return clamp(-r.top / Math.max(1, r.height - innerHeight)); };       // 0 when a pinned section arrives, 1 when it lets go
-// the name shrinks straight up into a small glass pill, and the pill opens into the header
 const mark = $('#mark'), logo = $('.logo .wm'), dock = {};
-function measure() { const w = mark.offsetWidth, l = logo.getBoundingClientRect(), b = bar.getBoundingClientRect(), home = logo.parentElement; bar.style.setProperty('--shift', `${bar.offsetWidth / 2 - home.offsetLeft - l.width / 2}px`); mark.style.setProperty('--s', (l.width / w).toFixed(5)); mark.style.setProperty('--x', `${b.left + b.width / 2 - l.width / 2 - mark.offsetLeft}px`); mark.style.setProperty('--y', `${parseFloat(getComputedStyle(bar).top) + l.top - b.top - mark.offsetTop}px`); }
+function measure() { const l = logo.getBoundingClientRect(), b = bar.getBoundingClientRect(), home = logo.parentElement; bar.style.setProperty('--shift', `${bar.offsetWidth / 2 - home.offsetLeft - l.width / 2}px`); if (!mark?.isConnected) return; mark.style.setProperty('--s', (l.width / mark.offsetWidth).toFixed(5)); mark.style.setProperty('--x', `${b.left + b.width / 2 - l.width / 2 - mark.offsetLeft}px`); mark.style.setProperty('--y', `${parseFloat(getComputedStyle(bar).top) + l.top - b.top - mark.offsetTop}px`); }
 // every arrival on the page is told by the scrollbar. A story starts when its section comes in, plays on by itself at an easy pace, runs faster the faster the page is scrolled,
 // and is never behind: by the time its section has reached the reading height it is finished, whatever the speed. Nobody scrolls past something that is still on its way
-const stories = new Map(); let flight = null, flown = 0, pace = 0, spot = scrollY, told = false, way = 0, foot = Infinity; ScrollTrigger.addEventListener('refresh', () => { foot = ScrollTrigger.maxScroll(window); });       // foot: as far as the page scrolls
+const stories = new Map(); let flight = null, flown = 0, pace = 0, spot = scrollY, way = 0, said = 0, foot = Infinity; ScrollTrigger.addEventListener('refresh', () => { foot = ScrollTrigger.maxScroll(window); });       // foot: as far as the page scrolls
 function tell(key, make, { trigger = key, from = 98, to = 66 } = {}) {
   if (stories.get(key) === null) return; stories.get(key)?.at.kill(); const tl = make(gsap.timeline({ paused: true })); stories.set(key, { tl, p: 0, at: ScrollTrigger.create({ trigger, start: `top ${from}%`, end: `top ${to}%` }) });       // null: told already
 }
 gsap.ticker.add((_, ms) => {
   const y = scrollY, s = Math.min(ms, 60) / 1000; if (calm) return; const v = Math.abs(y - spot) / innerHeight / Math.max(ms / 1000, 0.008); pace += (v - pace) * (1 - Math.exp(-s / (v > pace ? 0.07 : 0.25))); spot = y; const rate = 1 + Math.min(pace, 8) * 0.8;       // pace: screens a second
-  const goal = told ? Math.min(1, Math.max(way + s * rate / tale.duration(), y / (innerHeight * 0.42))) : Math.max(0, way - s * rate * 1.6 / tale.duration()); if (goal !== way) tale.progress(way = goal);
+  if (begun && way < 1) tale.progress(way = seated ? 1 : Math.min(1, way + s * rate / tale.duration()));
+  walk.rate = rate + (y > innerHeight * 0.1 ? 1.5 : 0) + (y > innerHeight * 0.4 ? 4 : 0); if (begun && said < 1 && (seated || walk.time > LANDED)) say.progress(said = seated ? 1 : Math.min(1, said + s * walk.rate / say.duration()));       // whoever scrolls on sees the rope being pulled faster
   if (flight) { const to = clamp((y / innerHeight - 0.55) / 1.05), was = flown; flown += (to - flown) * (1 - Math.exp(-s * 9)); if (Math.abs(to - flown) < 0.0004) flown = to; if (flown !== was) flight.progress(flown); }       // the flight to the numbers hangs on the scrollbar, on a soft spring
   const sun = Math.round(-70 + 62 * Math.sin(y / innerHeight * 1.3)); if (sun !== dock.sun) { dock.sun = sun; rim.style.setProperty('--sun', `${sun}deg`); }       // the light on the glass wanders with the page
   for (const [key, o] of stories) { if (!o || y < o.at.start) continue; o.p = Math.max(o.p + s * rate / o.tl.duration(), (y - o.at.start) / Math.max(1, Math.min(o.at.end, foot) - o.at.start)); o.tl.progress(Math.min(1, o.p)); if (o.p >= 1) { o.at.kill(); stories.set(key, null); } }
 });
-// the opening: the name shrinks into the glass, the glass opens, the letters of the line rise into the empty place and fill with colour. Back at the top it all runs back
-const line = calm ? null : SplitText.create('#say .big', { type: 'words,chars', mask: 'words', wordsClass: 'wd' }); dock.k = 0; const rim = $('.rim') || bar;
-function dress() { const docked = calm || dock.k > 0.995, on = calm ? scrollY > innerHeight * 0.3 : dock.k > 0.4; if (dock.on !== docked) { dock.on = docked; bar.classList.toggle('docked', docked); mark.classList.toggle('docked', docked && !calm); } if (on !== bar.classList.contains('on')) { bar.classList.toggle('on', on); bar.inert = !on; if (!on) menu(false); } }
-const tale = calm ? null : gsap.timeline({ paused: true, onUpdate() { mark.style.setProperty('--k', dock.k.toFixed(4)); walk.open = clamp((this.progress() - 0.12) / 0.7); dress(); } })
-  .to(dock, { k: 1, duration: 0.56, ease: 'power3.inOut' }, 0).fromTo(bar, { '--glass': 0 }, { '--glass': 1, duration: 0.18, ease: 'none' }, 0.46)
-  .fromTo(bar, { '--open': 0 }, { '--open': 1, duration: 0.6, ease: 'power3.inOut' }, 0.54).fromTo('#nav a', { opacity: 0, x: (i) => (1.5 - i) * 22 }, { opacity: 1, x: 0, duration: 0.3, stagger: { each: 0.03, from: 'center' } }, 0.82).fromTo('#bar .pill, .burger', { opacity: 0 }, { opacity: 1, duration: 0.24 }, 0.86)
-  .set('#say', { visibility: 'visible' }, 0.24).fromTo(line.chars, { yPercent: 112 }, { yPercent: 0, duration: 0.55, ease: 'power3.out', stagger: 0.016 }, 0.26)
-  .fromTo(line.chars.filter((c) => c.closest('b')), { color: '#14213a' }, { color: '#e24a20', duration: 0.18, ease: 'none', stagger: 0.024 }, 0.66)
-  .fromTo('#say p:not(.big)', { opacity: 0, y: 14 }, { opacity: 1, y: 0, duration: 0.36, stagger: 0.08 }, 0.8);
+// the opening: the name glides into the glass and the glass opens. When the line has been pulled down, the words and buttons around it follow
+dock.k = 0; const rim = $('.rim') || bar;
+function dress() { const docked = dock.k > 0.995, on = dock.k > 0.5; if (dock.on !== docked) { dock.on = docked; bar.classList.toggle('docked', docked); if (docked) { mark?.remove(); root.classList.remove('glide'); } } if (on !== bar.classList.contains('on')) { bar.classList.toggle('on', on); bar.inert = !on; } }
+const tale = calm ? null : gsap.timeline({ paused: true, onUpdate() { mark?.style.setProperty('--k', dock.k.toFixed(4)); dress(); } })
+  .to(dock, { k: 1, duration: 0.9, ease: 'power3.inOut' }, 0.05).fromTo(bar, { '--glass': 0 }, { '--glass': 1, duration: 0.3, ease: 'none' }, 0.72)
+  .fromTo(bar, { '--open': 0 }, { '--open': 1, duration: 0.8, ease: 'power3.inOut' }, 0.92).fromTo('#nav a', { opacity: 0, x: (i) => (1.5 - i) * 22 }, { opacity: 1, x: 0, duration: 0.36, stagger: { each: 0.04, from: 'center' } }, 1.34).fromTo('#bar .pill, .burger', { opacity: 0 }, { opacity: 1, duration: 0.3 }, 1.4);
+const say = calm ? null : gsap.timeline({ paused: true }).fromTo('#say .lead > *', { autoAlpha: 0, y: 22 }, { autoAlpha: 1, y: 0, duration: 0.7, stagger: 0.09 }, 0.1).fromTo('#say .tie path', { strokeDashoffset: 1 }, { strokeDashoffset: 0, duration: 0.7, ease: 'power2.inOut' }, 0.35).fromTo('#say .made', { autoAlpha: 0, x: -10 }, { autoAlpha: 1, x: 0, duration: 0.6 }, 0.7).fromTo('#say .from, #say .down, #say .spot', { autoAlpha: 0 }, { autoAlpha: 1, duration: 0.7, stagger: 0.08 }, 0.8);
+if (calm) { dock.k = 1; dress(); }
 function read() {
-  asked = false; if (calm) dress(); told = scrollY > (told ? 2 : 10);
+  asked = false;
   const at = people.getBoundingClientRect(); bar.classList.toggle('hued', !calm && at.top <= 42 && at.bottom > 42 && share(people) > 0.19); bar.classList.toggle('dark', dim.some((d) => { const r = d.getBoundingClientRect(); return r.top <= 24 && r.bottom > 42; })); if (calm) return;
   // the planet hangs on the scrollbar: it rests around the middle of each step and turns by a sixth in between
   const u = clamp(share(process) * 6 - 0.5, 0, 5), i = Math.floor(u), f = clamp((u - i - 0.2) / 0.6); turn = i + f * f * (3 - 2 * f); planet?.turn(turn); show(Math.round(u));
@@ -80,8 +75,8 @@ if (!calm) {
 
 // ---------------------------------------------------------------- the dot: numbers, print screen, brands, buttons
 const tally = numbers($('.count'), { calm }), screen = print($('.print'));
-// from the walk to the numbers: the writing goes, the camera flies through the flowers (js/main.js draws it), the title and the cards come up beside the astronaut, and the dots pour in
-if (!calm) flight = gsap.timeline({ paused: true, defaults: { ease: 'none' } }).to(walk, { fly: 1, duration: 0.74, ease: 'sine.inOut' }, 0).to('#say', { opacity: 0, y: () => -innerHeight * 0.09, duration: 0.17, ease: 'power1.in' }, 0.02)
+// from the desert to the numbers: the writing goes, the camera flies to the planet and through flowers (js/main.js draws it), the title and the cards come up beside the astronaut, and the dots pour in
+if (!calm) flight = gsap.timeline({ paused: true, defaults: { ease: 'none' } }).to(walk, { fly: 1, duration: 0.74, ease: 'sine.inOut' }, 0).to('#say', { autoAlpha: 0, duration: 0.12, ease: 'power1.in' }, 0)
   .set('#numbers', { visibility: 'visible' }, 0.4).fromTo('#numbers .head > *, #numbers .note', { opacity: 0, y: 44 }, { opacity: 1, y: 0, duration: 0.17, stagger: 0.035, ease: 'power2.out' }, 0.44).fromTo('#numbers dl > div', { opacity: 0, y: () => innerHeight * 0.34 }, { opacity: 1, y: 0, duration: 0.24, stagger: 0.035, ease: 'power3.out' }, 0.42)
   .to(tally, { p: 1, duration: 0.28, ease: 'power1.inOut' }, 0.72);
 if (!calm) {
