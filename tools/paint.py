@@ -1,117 +1,76 @@
-"""Paints the sheet made by skin.py. Side photograph -> evened out -> onto every dot it sees; elsewhere cloth grown from pieces of the same photograph, seams, hems, dust and shade in the folds.
-python tools/paint.py -> reference/lab/skin.png (and reference/lab/cloth.png, the grown cloth)"""
+"""Paints the sheet made by skin.py: the evened light of the character sheet from every side, seams with stitches, straps, dust, shade in the folds. The weave itself is made in the browser (js/bake.js), so it is sharp at any size.
+python tools/paint.py -> reference/lab/skin.png (colour), reference/lab/high.png (relief, -3 to 3 mm)"""
 import os, sys, time; os.environ['OPENBLAS_NUM_THREADS'] = '4'
 import numpy as np
 from PIL import Image
 from concurrent.futures import ThreadPoolExecutor
-sys.path.insert(0, os.path.dirname(__file__)); import man as M; from sdf import F
-t0 = time.time(); say = lambda *a: print(f'{time.time()-t0:5.1f}s', *a, flush=True); CLOTH, SHELL, DARK, GOLD, GREY, RED, METAL, PANEL = range(8); NAMES = [p[0] for p in M.PARTS]; pi = NAMES.index; KIND = np.array([p[5] for p in M.PARTS]+[0])
-def st(x, a, b): t = np.clip((x-a)/(b-a), 0, 1); return t*t*(3-2*t)
-def blur(a, r, n=3):                                            # three passes of a box, quick for any size
-    a = a.astype(np.float64)
-    for ax in (0, 1):
-        for _ in range(n):
-            p = [(0, 0)]*a.ndim; p[ax] = (r+1, r); c = np.cumsum(np.pad(a, p, mode='edge'), ax); n_ = a.shape[ax]; a = (np.take(c, np.arange(2*r+1, 2*r+1+n_), ax)-np.take(c, np.arange(n_), ax))/(2*r+1)
-    return a.astype(F)
-def near(im, x, y):                                              # between the dots of a picture
-    h, w = im.shape[:2]; x = np.clip(x, 0, w-1.001); y = np.clip(y, 0, h-1.001); i, j = x.astype(int), y.astype(int); u, v = (x-i)[..., None], (y-j)[..., None]; return im[j, i]*(1-u)*(1-v)+im[j, i+1]*u*(1-v)+im[j+1, i]*(1-u)*v+im[j+1, i+1]*u*v
-# ---------------------------------------------------------------- the photograph, its light evened out
-ph = np.asarray(Image.open('tools/side.webp').convert('RGBA')).astype(F)/255; al = ph[..., 3]; raw = ph[..., :3]; raw = np.where(al[..., None] > .02, raw, 0); inside = (al > .98).astype(F); H, W = al.shape; lin = raw**2.2; L = lin@np.array([.3, .59, .11], F)
-special = np.zeros((H, W), F); special[655:795, 395:622] = 1; special[720:1020, 838:1030] = 1; special[1015:1125, 832:930] = 1; special[1470:1575, 545:755] = 0                  # sign, box, connector keep their own colours
-soft = inside*(1-special); w = soft*st(L, .012, .05)+1e-4; low = blur(L*w, 60)/blur(w, 60)
-for _ in range(3): c_ = np.minimum(L, low*1.12); low = blur(c_*w, 46)/blur(w, 46)                  # the light of the shaded side; patches of sun do not count
-r = L/np.maximum(low, .02); r = np.where(r > 1.06, 1.06+.17*(1-np.exp(-(r-1.06)/.55)), np.where(r < .74, .74-.34*(1-np.exp(-(.74-r)/.30)), r)); base = .70; mean = (lin*w[..., None]).sum((0, 1))/(L*w).sum(); chroma = lin/np.maximum(L, .004)[..., None]/mean; chroma = 1+(np.clip(chroma, .7, 1.35)-1)*.22
-even = base*r[..., None]*chroma*np.array([1.02, .985, .925], F); own = np.clip(lin*2.1, 0, .9); photo = even*(1-special[..., None])+own*special[..., None]; metal = lin/np.maximum(low, .05)[..., None]*.42
-# ---------------------------------------------------------------- cloth grown from quiet pieces of it
-def grow(size=1024, b=150, lap=54, seed=7):
-    rng = np.random.default_rng(seed); areas = [(52, 640, 215, 540), (52, 300, 170, 210), (330, 1430, 165, 330), (330, 1700, 150, 300), (500, 930, 160, 190), (350, 1010, 165, 210), (430, 1200, 160, 180), (330, 560, 210, 160)]
-    src = photo.copy(); g = blur(src.mean(-1), 24); src *= (base/np.maximum(g, .2))[..., None]**.6; src = np.clip(src, base*.45, base*1.2); out = np.zeros((size, size, 3), F); step = b-lap; n = size//step; step = size/n; ar = np.array([max(0, a[2]-b+1)*max(0, a[3]-b+1)+1 for a in areas], float); ar **= .6; ar /= ar.sum()
-    def pick(): x, y, w_, h_ = areas[rng.choice(len(areas), p=ar)]; x += rng.integers(0, max(1, w_-b+1)); y += rng.integers(0, max(1, h_-b+1)); p = src[y:y+b, x:x+b]; p = p[:, ::-1] if rng.random() < .5 else p; return p[::-1] if rng.random() < .3 else p
-    full = np.zeros((size, size), bool)
-    for j in range(n):
-        for i in range(n):
-            Y, X = (np.arange(b)+round(j*step)) % size, (np.arange(b)+round(i*step)) % size; ix = np.ix_(Y, X); old, m = out[ix], full[ix]; cand = []; tries = 0
-            while len(cand) < 40 and tries < 400:
-                p = pick(); tries += 1
-                if p.shape[:2] != (b, b) or p.min() < .30 or p[..., 2].max() > .86: continue
-                e = (((p-old)**2).sum(-1)*m).sum()
-                cand.append((e, p))
-            cand.sort(key=lambda k: k[0] if m.any() else k[1].std()); p = cand[rng.integers(0, 5) if m.any() else 0][1]; E = ((p-old)**2).sum(-1); a = np.ones((b, b), F)
-            def seam(E_):                                      # the least visible cut through the overlap
-                D_ = E_.copy()
-                for y in range(1, len(D_)): q = np.pad(D_[y-1], 1, constant_values=9e9); D_[y] += np.minimum(np.minimum(q[:-2], q[1:-1]), q[2:])
-                k = np.zeros(len(D_), int); k[-1] = D_[-1].argmin()
-                for y in range(len(D_)-2, -1, -1): c0 = max(0, k[y+1]-1); k[y] = c0+D_[y, c0:k[y+1]+2].argmin()
-                return k
-            col = np.arange(b)
-            if m[b//2, :lap//2].all(): a *= st(col[None]-seam(E[:, :lap])[:, None], -5, 5)
-            if m[b//2, -lap//2:].all(): a *= st((b-1-col)[None]-seam(E[:, ::-1][:, :lap])[:, None], -5, 5)
-            if m[:lap//2, b//2].all(): a *= st(col[None]-seam(E.T[:, :lap])[:, None], -5, 5).T
-            if m[-lap//2:, b//2].all(): a *= st((b-1-col)[None]-seam(E.T[:, ::-1][:, :lap])[:, None], -5, 5).T
-            a = np.where(m & (old.sum(-1) > .3), a, 1)[..., None]; out[ix] = old*(1-a)+p*a; full[ix] = True
-    big = np.pad(out, ((128, 128), (128, 128), (0, 0)), mode='wrap'); return out*(base/blur(big.mean(-1), 40)[128:-128, 128:-128, None])**.7
-fab = grow(); fab = np.where((fab.min(-1) < .22)[..., None], base, fab); say('cloth grown'); Image.fromarray((np.clip(fab, 0, 1)**(1/2.2)*255).astype(np.uint8)).save('reference/lab/cloth.png'); FAB = np.pad(fab, ((0, 1), (0, 1), (0, 0)), mode='wrap')
-def tile(u, v, s=1400): return near(FAB, (u*s) % 1024, (v*s) % 1024)
-if '-c' in sys.argv: sys.exit()
-# ---------------------------------------------------------------- what the camera at his right saw
-d = np.load('reference/lab/sheet.npz'); who = d['who']; on = who >= 0; P, N, A = d['pos'][on], d['nor'][on], who[on]; K = KIND[A]; x, y = 560-P[:, 2]*1400, (1.98-P[:, 1])*1400; say(len(P), 'dots')
-g = 2; gw, gh = 1100//g, 2900//g; ix = np.clip((x/g).round().astype(int), 0, gw-1); iy = np.clip((y/g).round().astype(int), 0, gh-1); z = np.full(gw*gh, -9., F); flat = iy*gw+ix; np.maximum.at(z, flat, P[:, 0]); z = z.reshape(gh, gw); zz = z.copy()
-for sy in (-1, 0, 1):
-    for sx in (-1, 0, 1): zz = np.maximum(zz, np.roll(z, (sy, sx), (0, 1)))
-top = P[:, 0] > zz[iy, ix]-.010-.02*np.sqrt(np.clip(1/np.maximum(N[:, 0], .1)**2-1, 0, 9)); wmap = np.full(gw*gh, -1); wmap[flat[top]] = A[top]; wmap = wmap.reshape(gh, gw)       # edges between parts are not trusted: the photograph bleeds there
-edge = np.zeros((gh, gw), F); e = (wmap[1:] != wmap[:-1]); edge[1:] += e; edge[:-1] += e; e = (wmap[:, 1:] != wmap[:, :-1]); edge[:, 1:] += e; edge[:, :-1] += e; jump = np.abs(np.diff(z, axis=0)) > .03; edge[1:] += jump; jump = np.abs(np.diff(z, axis=1)) > .03; edge[:, 1:] += jump; edge = blur((edge > 0).astype(F), 3, 2)
-solid = blur(inside, 6, 2); isolid = np.clip((solid-.93)/.07, 0, 1); py, px = np.clip(y, 0, H-1).astype(int), np.clip(x, 0, W-1).astype(int); ok = (x > 4) & (x < W-5) & (y > 4) & (y < H-25)
-see = top*ok*st(N[:, 0], .16, .42)*isolid[py, px]*(1-st(edge[iy, ix], .04, .22)); say('seen by the photograph', f'{(see > .5).mean():.0%}')
-# ---------------------------------------------------------------- cloth from all three sides, so no border shows
-def cloth(P, N):
-    w = np.abs(N)**5; w /= w.sum(1, keepdims=True); f = np.where((N[:, 0] > 0), 1, -1); return tile(P[:, 2]*-1+.11, -P[:, 1])*w[:, :1]+tile(P[:, 0]+.37, P[:, 2]+.2)*w[:, 1:2]+tile(P[:, 0]+.05, -P[:, 1]+.31)*w[:, 2:]
-grown = cloth(P, N); noise = lambda f, s=0: M.wob(P, f, s)
-def line(v, width=.0011, stitch=None, gap=.0042):                  # a seam: a dark cut, a soft swelling, a row of stitches beside it
-    k = 1-.42*np.exp(-(v/width)**2)-.10*np.exp(-(v/(width*5))**2)
-    if stitch is not None:
-        for s in (-1, 1): k -= .20*np.exp(-((v-s*gap)/.00075)**2)*(np.sin(stitch*6.283/.0042) > -.25)
-    return k
-X, Y, Z = P.T; tone = np.ones(len(P), F); slv = A == pi('sleeve'); c = (A == pi('cloth')) | slv; arm = M.arm(P)-M.torso(P) < 0; body = c & ~slv & ~(arm & (Y > .86)); u, L_ = M.seg(P, M.J['Shoulder'], M.J['Elbow']); v, M_ = M.seg(P, M.J['Elbow'], M.J['Wrist'])
-def put(m, val):
-    global tone; tone = np.where(m, tone*val, tone)
-front = N[:, 2] < 0
-put(body & (Y > .80) & front, line(X-.028, stitch=Y)); put(body & (Y > .80) & front & (X < .028), 1.03)                                          # the covered zip
-put(body & (Y > .8), line(Y-1.022+.01*np.sin(X*9), stitch=X)); put(body & (Y > 1.36) & front, line(Y-1.445+.25*(X-.1)*0-.02*np.cos(X*14), stitch=X)); put(body & (Y < 1.0) & (Y > .6), line(np.where(front, 1, -1)*0+X-.150-.02*(1-Y), stitch=Y)*0+line((X-.155)*1.0, stitch=Y))
-put(body & (Y < .60), line(Y-.455, stitch=X+Z)); put(body & (Y < .60), line(Y-.315, stitch=X+Z)); put(body & (Y < .2), line(Y-.193, stitch=X+Z)); ins = c & ~body
-put(ins & (see < .5) & (u < 1) , line(u*L_-.226, stitch=X+Z)); put(ins & (v > 0), line(v*M_-.178, stitch=X+Z*2)); put(ins & (see < .5), line(Z-np.interp(Y, [.9, 1.17, 1.48], [-.05, .07, .05]), stitch=Y))
-k = A == pi('pack'); zs = Z-.268; put(k & (np.abs(N[:, 1]) < .9), np.maximum(line(np.abs(zs)-.0905), .55)*0+1); put(k & (N[:, 2] > .3), line(X-.206, stitch=Y)); put(k & (N[:, 2] > .3) & (Y < 1.5), line(Y-1.02, stitch=X)); put(k & (N[:, 2] > .3) & (Y < 1.5), line(Y-1.33, stitch=X)); put(k & (N[:, 1] > .5), line(Z-.24, stitch=X))
-k = A == pi('strap'); put(k, .97+.05*np.sin((X+Y+Z)*6.283/.0024)); k = A == pi('hose'); 
-# hard and coloured parts
-col = grown*tone[:, None]; n1, n2 = noise(9)[:, None], noise(38, 2)[:, None]; fine = tile(P[:, 0]+P[:, 2], P[:, 1]+P[:, 2]*.5)/base; one = lambda *v: np.array(v, F)[None]
-def solid_(m, c_, rough=.25, dirt=.05): col[m] = (one(*c_)*(1-rough+rough*fine)*(1+dirt*n1+dirt*.6*n2))[m]
-hel = A == pi('shell'); q = tile(P[:, 0]*.6+.3, P[:, 1]*.6+P[:, 2]*.6)/base; col[hel] = (one(.80, .795, .775)*(.86+.14*q)*(1+.012*n1))[hel]; mth = M.mouth(P)
-put(hel, 1); kk = np.ones(len(P), F); kk *= 1-.30*np.exp(-((mth-.040)/.0011)**2); kk *= np.where(np.abs(X) < .075, 1-.30*np.exp(-((np.abs(X)-.062)/.0011)**2), 1)*1; kk *= 1-.28*np.exp(-(((P-M.NC)@M.NA-.062)/.0011)**2); col[hel] *= kk[hel, None]
-for n, c_ in (('pods', (.80, .795, .775)), ('packd', (.62, .61, .59)), ('chest', (.74, .73, .70))): solid_(A == pi(n), c_, .18, .03)
-solid_(K == DARK, (.020, .021, .024), .3, .2); solid_(K == RED, (.150, .012, .016), .35, .10); solid_(K == METAL, (.40, .41, .43), .12, .08); solid_(K == GREY, (.205, .210, .218), .30, .06); solid_(A == pi('sole'), (.15, .153, .158), .2, .1); solid_(A == pi('band'), (.215, .016, .022), .45, .08); solid_(K == GOLD, (.5, .3, .1), 0, 0)
-# glove: white cloth on the back, grey rubber inside and on the fingertips
-gl = A == pi('glove'); h = M.hand(P); back = st(N@M.HZ, -.15, .10); tip = st((h-np.array([0, M.KN, .004], F))@M.curl(M.FA), .052, .060); tip = np.maximum(tip, st(h[:, 1], .088, .096)*(M.thumb(h) < M.fingers(h))*(h[:, 0] > .055)); g_ = np.where(back[:, None]*(1-tip[:, None]) > .5, grown, one(.20, .205, .213)*(.75+.25*fine)); g_ *= line(h[:, 1]-.030, stitch=h[:, 0])[:, None]; g_ *= (1-.35*np.exp(-((h[:, 1]-M.KN+.004)/.0022)**2)*back)[:, None]; col[gl] = g_[gl]
-# front of the chest box: markings
-b = (A == pi('chest')) & (N[:, 2] < -.6); 
-for x0, y0, w_, h_ in ((.05, 1.412, .030, .0022), (-.052, 1.422, .030, .0022), (.05, 1.352, .036, .0014)): m = b & (np.abs(X-x0) < w_) & (np.abs(Y-y0) < h_) & (np.sin(X*6.283/.0075) > -.35); col[m] *= .22
-cd = (A == pi('chestd')) & (N[:, 2] < -.5); m = cd & (np.abs((Y-1.372) % .0095-.0047) < .0010) & (np.abs(X+.052) < .022); col[m] = one(.85, .32, .16); m = cd & (np.abs(X-.05) < .026) & (np.abs(Y-1.386-.007*np.sin(X*190)) < .0012); col[m] = one(.95, .55, .28)
-# ---------------------------------------------------------------- shade in the folds where the photograph does not bring its own; dust from the ground
-SOL = [f for n, f, *_ in M.PARTS if n in ('cloth', 'pack', 'shell', 'chest', 'glove', 'hose', 'ports', 'boot', 'ringm', 'visor', 'sole', 'band', 'pocket')]
+sys.path.insert(0, os.path.dirname(__file__)); import man as M, views as VW; from views import F, st, blur, near
+t0 = time.time(); say = lambda *a: print(f'{time.time()-t0:5.1f}s', *a, flush=True); NAMES = [p[0] for p in M.PARTS]; pi = NAMES.index; J = M.J
+d = np.load('reference/lab/sheet.npz'); who = d['who']; SZ = len(who); on = who >= 0; P, N, A = d['pos'][on], d['nor'][on], who[on]; n = len(P); del d; say(n, 'dots'); X, Y, Z = P.T
+def is_(*k): return np.isin(A, [pi(i) for i in k])
+def par(f, *a, size=400000):
+    c = [slice(i, i+size) for i in range(0, n, size)]
+    with ThreadPoolExecutor(6) as ex: return np.concatenate(list(ex.map(lambda s: f(*[k[s] for k in a]), c)))
+# ---------------------------------------------------------------- what every view of the sheet sees: nothing that is hidden behind something else
+VIEWS = [(VW.FRONT, (0, 0, -1), ('cloth', 'sleeve', 'pocket', 'boot', 'belt', 'glove')), (VW.SIDE, (1, 0, 0), ('cloth', 'sleeve', 'pocket', 'boot', 'glove', 'pack')), (VW.BACK, (0, 0, 1), ('cloth', 'sleeve', 'pocket', 'boot', 'glove')), (VW.H_F, (0, 0, -1), ('shell', 'collar')), (VW.H_S, (1, 0, 0), ('shell', 'pods', 'collar')), (VW.H_B, (0, 0, 1), ('shell', 'collar')), (VW.PACK, (0, 0, 1), ('pack', 'panel', 'packd'))]
+tone, fine, sumw = np.zeros(n, F), np.zeros(n, F), np.full(n, 1e-4, F)
+for v, to, parts in VIEWS:
+    to = np.array(to, F); x, y = v.at(P); g = 3; w_, h_ = v.light.shape[1]//g+2, v.light.shape[0]//g+2; ok = (x > 2) & (y > 2) & (x < v.light.shape[1]-3) & (y < v.light.shape[0]-3); ix, iy = np.clip(x/g, 0, w_-1).astype(int), np.clip(y/g, 0, h_-1).astype(int); dep = P@to; zb = np.full(w_*h_, -9., F); np.maximum.at(zb, (iy*w_+ix)[ok], dep[ok]); zb = zb.reshape(h_, w_)
+    far = zb.copy(); jump = np.zeros_like(zb)
+    for a in (-1, 0, 1):
+        for b in (-1, 0, 1): r = np.roll(zb, (a, b), (0, 1)); far = np.maximum(far, r)
+    for a, b in ((0, 1), (0, -1), (1, 0), (-1, 0)): jump = np.maximum(jump, np.abs(np.roll(zb, (a, b), (0, 1))-zb) > .035)       # at an edge the picture mixes two things
+    edge = blur(jump.astype(F), 2, 2); c = N@to; see = ok*(dep > far[iy, ix]-.012-.02*np.sqrt(np.clip(1/np.maximum(c, .1)**2-1, 0, 9)))*st(c, .22, .75)**1.5*(1-st(edge[iy, ix], .03, .25))*is_(*parts)*v.get(v.keep, P); see = see**3 if 'shell' in parts else see; tone += see*np.log(v.get(v.light, P)); fine += see*v.get(v.fine, P); sumw += see
+share = np.clip(sumw*2.2, 0, 1); tone = tone/sumw*share; fine = fine/sumw*share; say('seen', f'{(share > .5).mean():.0%}'); n1 = par(lambda p: M.wob(p, 9), P); n2 = par(lambda p: M.wob(p, 38, 2), P); n3 = par(lambda p: M.wob(p, 130, 3), P)
+high = fine*.8+(1-share)*(n2*.00035+n3*.0001); col = np.exp(np.clip(tone, -1.1, .3)*.42)[:, None]*np.array([.690, .682, .660], F)*(1+.018*n1+.014*n2)[:, None]; one = lambda *v: np.array(v, F)[None]
+# ---------------------------------------------------------------- seams: a cut, a swelling beside it, one or two rows of stitches
+def seam(m, v, along=None, rows=(-1, 1), width=.0010, gap=.0042, deep=1.):
+    global col, high; v = np.where(m, v, 9.); c = np.exp(-(v/width)**2); high = high-(.0013*c-.0007*np.exp(-((np.abs(v)-.0045)/.0035)**2))*deep; k = 1-.40*c-.10*np.exp(-(v/.006)**2)
+    if along is not None:
+        for s in rows: q = np.exp(-((v-s*gap)/.00062)**2); on_ = np.sin(along*6.283/.0040) > -.2; k = k-.17*q*on_; high = high+.00035*q*on_-.0003*q*~on_
+    col = col*k[:, None]
+body = is_('cloth'); front, back = N[:, 2] < -.05, N[:, 2] > .05; u, L_ = M.seg(P, J['Shoulder'], J['Elbow']); v, M_ = M.seg(P, J['Elbow'], J['Wrist']); u, v = u*L_, v*M_; armc = body & (Y > 1.30) & (par(lambda p: M.arm(p)-M.torso(p), P) < .004); tr = body & ~armc & (Y > .87); lg = body & (Y < .93)
+seam(tr & front & (Y < 1.40), X-.0225, Y); seam(tr & front & (Y > .885) & (Y < 1.095), X-.125*np.sqrt(np.clip((Y-.875)/.21, 0, 1))-.004, Y); seam(tr & back & (Y < 1.09), X-.0015, Y, rows=(1,)); seam(tr & back, Y-1.045-.02*np.cos(X*12), X); seam(tr & front & (Y > 1.33), Y-1.505+.12*X, X)
+seam(lg & (N[:, 0] > .35), Z+.028-.05*(.8-Y), Y, rows=(1,)); seam(lg & (N[:, 0] < -.35), Z+.02, Y, rows=(1,)); seam(lg & front, Y-.600-.012*np.cos((X-.16)*28), X); seam(lg & front, Y-.452+.022*np.cos((X-.17)*26), X); seam(lg, Y-.178, X+Z, rows=(1,)); seam(lg & back, Y-.560, X, rows=(-1,)); seam(lg & front & (Y > .62), X-.205, Y, rows=(-1,))
+sl = is_('sleeve'); seam(armc, u-.092, X+Z); seam(armc, u-M.HEM+.008, X+Z, rows=(-1,)); seam(sl, v-.183, X+Z*1.3, rows=(-1,)); seam(sl & (N[:, 2] > -.2) & (N[:, 2] < .9), X-.305-.0*Y-.25*(1.28-Y), Y, rows=(1,)); seam(sl, v-.055, X+Z)
+k = is_('pocket'); seam(k, Y-.846, Z, rows=(1,)); seam(k & (Y < .826), np.maximum(np.abs(Z+.080)-.079, np.abs(Y-.789)-.103), Y+Z, rows=(-1,)); k = is_('belt'); seam(k, np.abs(Y-1.110)-.0135, X+Z, rows=()); seam(k, np.abs(Y-1.110)-.0115, X+Z, rows=(-1,), width=.0004, gap=.001, deep=.1)
+k = is_('panel') & (N[:, 2] > .4); seam(k & (Y < 1.69), np.maximum(np.abs(X)-.136, np.abs(Y-1.418)-.242), X+Y, rows=(-1,)); seam(k & (Y > 1.70), np.maximum(np.abs(X)-.137, np.abs(Y-1.752)-.036), X+Y, rows=(-1,)); seam(k, Y-1.442, X); seam(k & (Y < 1.43), np.abs(X)-.118, Y, rows=(1,)); k = is_('pack'); seam(k & (N[:, 2] > .3), X-.150, Y, rows=(1,)); seam(k & (N[:, 0] > .3), Z-.200, Y); seam(k & (N[:, 0] > .3), Y-1.165, Z); seam(k & (N[:, 1] > .4), Z-.19, X); seam(k & (N[:, 2] < -.3), X-.12, Y)
+say('seams')
+# ---------------------------------------------------------------- everything that is not white cloth
+grain = 1+.05*n2+.05*n3
+def solid(m, c, keep=.0, hi=0.): global col, high; col = np.where(m[:, None], one(*c)*grain[:, None]*(np.exp(tone*keep)[:, None]), col); high = np.where(m, hi*n3*.0002, high)
+solid(is_('shell'), (.735, .728, .708), .55, .3); hl = P@M.NA-M.NC@M.NA; seam(is_('shell'), hl-.0175, None)
+solid(is_('pods'), (.72, .715, .70), .12); seam(is_('pods') & (N[:, 0] > .5), np.hypot(Y-1.7945, Z+.0765)-.0205, None); solid(is_('rim'), (.014, .014, .016)); solid(is_('neck'), (.105, .105, .110)); solid(is_('strap'), (.375, .372, .362)); k = is_('strap'); s_ = np.minimum(M.path(np.abs(P)*np.sign(P+1e-9) if False else P, M.STRAP)-.030, M.path(P, M.CROSS)-.026) if k.any() else 0; seam(k, s_+.0055, X+Y+Z, rows=(), width=.0008); seam(k, s_+.010, X+Y+Z, rows=(1,), deep=.4)
+solid(is_('clip', 'knobs'), (.055, .056, .060)); solid(is_('buckle'), (.40, .40, .395)); solid(is_('buckles'), (.150, .148, .146)); k = is_('buckles') & (Y < 1.26) & (X > .16) & (np.abs(Y-1.232) < .011) & (Z < .245); col[k] = one(.150, .075, .045)*grain[k, None]; solid(is_('packv'), (.115, .118, .120)); k = is_('packv'); high = np.where(k, .0005*np.sin(Y*6.283/.004), high); col = np.where(k[:, None], col*(.8+.3*(np.sin(Y*6.283/.004) > 0))[:, None], col)
+solid(is_('ports'), (.017, .017, .019)); solid(is_('couple'), (.30, .30, .31)); k = is_('couple') & (Y < 1.215); col[k] = one(.17, .085, .055)*grain[k, None]; k = is_('hose'); col = np.where(k[:, None], one(.545, .535, .510)*grain[:, None], col); solid(is_('sole'), (.225, .220, .214))
+solid(is_('chest'), (.735, .730, .715)); solid(is_('chestp'), (.33, .335, .34)); w = P-M.BX; bx = is_('chest') & (N[:, 2] < -.6); x_, y_ = w[:, 0], w[:, 1]
+def box_(x0, y0, a, b): return np.maximum(np.abs(x_-x0)-a, np.abs(y_-y0)-b)
+seam(bx, box_(.040, -.028, .036, .050), None); seam(bx, box_(-.0095, .052, .025, .044), None, deep=.5); seam(bx, box_(-.054, -.070, .026, .026), None, deep=.5)
+for a in (-1, 1):
+    for b in (-1, 1): r = np.hypot(x_-a*.080, y_-b*.097); m = bx & (r < .0044); col[m] *= .42; high[m] -= .0006
+for yy, ww in ((.086, .020), (.080, .014), (.074, .017)): m = bx & (np.abs(x_-.055) < ww) & (np.abs(y_-yy) < .0011) & (np.sin(x_*6.283/.0052) > -.5); col[m] *= .30
+for yy in (-.034, -.040): m = bx & (np.abs(x_+.054) < .014) & (np.abs(y_-yy) < .0010) & (np.sin(x_*6.283/.0045) > -.5); col[m] *= .30
+m = is_('chestp') & (x_ > .005+.012); col[m] = one(.62, .615, .60)*grain[m, None]
+# boots, gloves
+bt = is_('boot'); b = P-np.array([J['Ankle'][0]+.006, 0, 0], F); col = np.where(bt[:, None], col*.94, col); seam(bt, b[:, 1]-.046, b[:, 0]+b[:, 2], rows=(1,))
+g = is_('glove'); h = M.hand(P); tip = np.maximum(st((h-np.array([0, M.KN, .003], F))@M.curl(M.FA), .012, .017), st(h[:, 1], .070, .076)*(M.thumb(h) < M.fingers(h))); bk = st(N@M.HZ, -.10, .05); gm = np.maximum(tip, 1-bk); gc = one(.600, .594, .578)*(1-gm[:, None])+one(.215, .213, .212)*gm[:, None]; col = np.where(g[:, None], gc*grain[:, None]*np.exp(tone*.45)[:, None], col); seam(g, h[:, 1]-.012, h[:, 0]+h[:, 2], rows=(1,)); seam(g, h[:, 1]-M.KN+.012, h[:, 0]); seam(g & (h[:, 1] > M.KN), ((h[:, 1]-M.KN) % .034)-.017, None, deep=.6); seam(g & (bk > .5), np.maximum(np.abs(h[:, 0]+.002)-.040, np.abs(h[:, 1]-.046)-.028), h[:, 0]+h[:, 1], rows=(-1,)); say('parts')
+# ---------------------------------------------------------------- shade in the folds and where things touch, measured in the sculpt on every fourth dot
+SOL = [f for n_, f, *_ in M.PARTS if n_ in ('cloth', 'pack', 'panel', 'shell', 'chest', 'glove', 'hose', 'ports', 'boot', 'collar', 'visor', 'sole', 'belt', 'pocket', 'strap', 'pods')]; BOX = [(np.array(lo, F)-.09, np.array(hi, F)+.09) for n_, f, lo, hi, *_ in M.PARTS if n_ in ('cloth', 'pack', 'panel', 'shell', 'chest', 'glove', 'hose', 'ports', 'boot', 'collar', 'visor', 'sole', 'belt', 'pocket', 'strap', 'pods')]
+G = 4; full = np.full(who.shape, -1, np.int64); full[on] = np.arange(n); cj, ci = np.meshgrid(np.arange(G//2, SZ, G), np.arange(G//2, SZ, G), indexing='ij'); small = full[cj, ci]; pick = small[small >= 0]; own = is_('sleeve')[pick]
 def shade(i):
-    p, n, own = P[i], N[i], slv[i]; o = np.zeros(len(p), F)
-    for h_, k_ in ((.006, .55), (.016, .55), (.040, .50), (.095, .40)): q = p+n*h_; dd = np.minimum.reduce([np.clip(f(q), -.05, h_) for f in SOL]); dd[own] = np.minimum(dd[own], M.sleeve(q[own])) if own.any() else 0; o += k_*np.clip((h_-dd)/h_, 0, 1.3)
-    return np.clip(1.06-.50*o, .10, 1)
-near4 = np.arange(0, len(P)); parts = np.array_split(near4, max(1, len(P)//60000))
-import hashlib; tag = hashlib.sha1(P[::997].tobytes()+b'2').hexdigest()[:12]; keep = 'reference/lab/shade.npz'
-if os.path.exists(keep) and str(np.load(keep)['tag']) == tag: ao = np.load(keep)['ao']
-else:
-    with ThreadPoolExecutor(8) as ex: ao = np.concatenate(list(ex.map(shade, parts)))
-    np.savez(keep, ao=ao, tag=tag)
-say('shade'); q = near(photo, x, y); mt = near(metal, x, y); k = A == pi('ringm'); q[k] = np.clip(.16+.30*np.exp(-((mt[k]-.42)/.5)**2)*(.6+.8*np.clip(mt[k], 0, 1)), .05, .5); k = A == pi('cuff'); q[k] = np.clip(mt[k], .03, .8)
-use = see*np.isin(A, [pi(n) for n in ('cloth', 'sleeve', 'pocket', 'strap', 'shell', 'pods', 'ringm', 'pack', 'packd', 'chest', 'ports', 'portr', 'hose', 'glove', 'cuff')]); sg = st(x, 380, 392)*(1-st(x, 625, 637))*st(y, 640, 652)*(1-st(y, 798, 810)); use *= 1-sg*(A == pi('cloth')); use = use*np.where(A == pi('ringm'), .45, 1)
-dust = st(Y, .42, .02)*(.35+.25*n1[:, 0]); col = col*(1-dust[:, None]*.55)+col*one(.92, .74, .53)*dust[:, None]*.62; aoc = ao[:, None]**np.array([.92, .98, 1.06], F)
-col = col*aoc*(1-use[:, None])+q*(.75+.25*np.minimum(ao*1.3, 1))[:, None]*use[:, None]
-# ---------------------------------------------------------------- out, with the colours carried past every border
-SZ = who.shape[0]; im = np.zeros((SZ, SZ, 3), F); im[on] = np.clip(col, 0, 1)**(1/2.2); wgt = on.astype(F)
-fill, wg = im*wgt[..., None], wgt.copy(); res = im.copy(); have = on.copy()
-for r in (1, 2, 4, 8, 24, 80): a_, b_ = blur(fill, r, 1), blur(wg, r, 1); m = ~have & (b_ > 1e-3); res[m] = a_[m]/b_[m][:, None]; have |= m
-res[~have] = .75; Image.fromarray((np.clip(res, 0, 1)*255+.5).astype(np.uint8)).save('reference/lab/skin.png'); say('done')
+    p, q_, o_, oc = P[pick[i]], N[pick[i]], own[i], np.zeros(len(i), F)
+    for h_, k_ in ((.005, .50), (.014, .55), (.036, .50), (.085, .42)):
+        q = p+q_*h_; m_ = np.full(len(p), h_, F)
+        for f, (lo, hi) in zip(SOL, BOX): j = np.where(((q > lo) & (q < hi)).all(1) & ((q[:, 0] > -.05)))[0]; m_[j] = np.minimum(m_[j], np.maximum(f(q[j]), -.05)) if len(j) else m_[j]
+        if o_.any(): j = np.where(o_)[0]; m_[j] = np.minimum(m_[j], M.sleeve(q[j]))
+        oc += k_*np.clip((h_-m_)/h_, 0, 1.3)
+    return np.clip(1.08-.46*oc, .12, 1)
+with ThreadPoolExecutor(7) as ex: s = np.concatenate(list(ex.map(shade, np.array_split(np.arange(len(pick)), max(1, len(pick)//30000)))))
+im = np.zeros(small.shape, F); im[small >= 0] = s; wg = (small >= 0).astype(F); a, b = blur(im, 1, 1), blur(wg, 1, 1); im = np.where(wg > 0, im*.5+.5*a/np.maximum(b, 1e-3), a/np.maximum(b, 1e-3)); yy, xx = np.where(on); ao = near(im, (xx-G//2)/G, (yy-G//2)/G); ao = np.where(ao < .1, 1, ao); say('shade', len(pick))
+dust = st(Y, .36, .0)*(.30+.22*n1)*(~is_('visor')); col = col*(1-dust[:, None]*.35)+one(.62, .50, .37)*(col.mean(1)*1.25)[:, None]*dust[:, None]*.35; col = col*ao[:, None]**one(.80, .83, .88)
+# ---------------------------------------------------------------- out, carried past every border
+def out(v, name):
+    im = np.zeros((SZ, SZ, 3) if v.ndim == 2 else (SZ, SZ), F); im[on] = v; have = on.copy(); fill, wg = np.where(on[..., None] if v.ndim == 2 else on, im, 0), on.astype(F)
+    for r in (1, 3, 8, 40): b_ = blur(wg, r, 1); a_ = blur(fill, r, 1); m = ~have & (b_ > 1e-3); im[m] = a_[m]/(b_[m][:, None] if v.ndim == 2 else b_[m]); have |= m
+    im[~have] = .7 if v.ndim == 2 else .5; Image.fromarray((np.clip(im, 0, 1)*255+.5).astype(np.uint8)).save(name, compress_level=1)
+out(np.clip(col, 0, 1)**(1/2.2), 'reference/lab/skin.png'); out(np.clip(.5+high/.006, 0, 1), 'reference/lab/high.png'); say('done')

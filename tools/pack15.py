@@ -1,5 +1,5 @@
 """reference/lab/skin.npz (made by man.py, then skin.py) -> models/man-<fingerprint>.bin: one half of the astronaut. Every point is stored as the difference from what its neighbours predict; js/unpack.js undoes it and adds the other half.
-reference/lab/skin.png (made by paint.py) -> textures/sheet-<fingerprint>.webp (3072) and textures/sheet-s-<fingerprint>.webp (2048). js/suit.js gets the new names."""
+reference/lab/skin.png (made by paint.py) -> textures/sheet-*.webp (4096, small 2048), reference/lab/high.png -> textures/high-*.webp (3072, small 1536). js/suit.js gets the new names."""
 import glob, hashlib, io, os, re, sys
 import numpy as np
 from PIL import Image
@@ -11,9 +11,9 @@ if '-t' not in sys.argv:
     S = d['S'][o].astype(int); f = File(points=len(o)); skin = np.column_stack([S[:, 0], S[:, 1], S[:, 2], np.round(d['W'][o]*255).astype(int), d['D'][o].astype(int)])
     f.put('codes', codes); f.put('verts', vs); f.put('pos', predict(np.round(d['V'][o]/6e-5), Q).T); f.put('uv', predict(np.round(d['uv'][o]*8192), Q).T); f.put('nor', predict(np.round(q*127), Q).T); f.put('skin', np.diff(skin, axis=0, prepend=0).T); src = name(src, 'man', f.save('man')); print(len(o), 'points', len(d['T']), 'triangles of one half')
 if '-m' not in sys.argv:
-    im = Image.open('reference/lab/skin.png').convert('RGB')
-    for key, size, q in (('sheet', 3072, 80), ('sheet-s', 2048, 78)):
-        b = io.BytesIO(); (im if im.width == size else im.resize((size, size), Image.LANCZOS)).save(b, 'WEBP', quality=q, method=6); b = b.getvalue(); f = f'{key}-{hashlib.sha1(b).hexdigest()[:8]}.webp'
+    src = re.sub(r"SPAN = [\d.]+", f"SPAN = {float(np.load('reference/lab/skin.npz')['span']):.4f}", src)
+    for pic, key, size, q in (('skin', 'sheet', 4096, 82), ('skin', 'sheet-s', 2048, 82), ('high', 'high', 3072, 78), ('high', 'high-s', 1536, 80)):
+        im = Image.open(f'reference/lab/{pic}.png').convert('RGB' if pic == 'skin' else 'L'); b = io.BytesIO(); (im if im.width == size else im.resize((size, size), Image.LANCZOS)).convert('RGB').save(b, 'WEBP', quality=q, method=5); b = b.getvalue(); f = f'{key}-{hashlib.sha1(b).hexdigest()[:8]}.webp'
         for old in glob.glob(f'textures/{key}-????????.webp'): os.remove(old)
         open('textures/'+f, 'wb').write(b); src = name(src, key, f); print(f, f'{len(b)/1e6:.2f} MB')
 open(P, 'w', encoding='utf8', newline='\n').write(src)

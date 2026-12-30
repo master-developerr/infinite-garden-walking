@@ -50,11 +50,14 @@ and three.js for a year, so a changed texture or three.js version needs a new fi
 | `js/dots.js` | the dots of the numbers and the print screen behind the people |
 | `js/main.js` | the picture behind the opening: the canvas, loading, parallax, automatic resolution |
 | `js/desert.js` | dunes, light, planet, the performance and the camera |
-| `js/suit.js` | the astronaut on 21 bones, cloth, visor and badge |
+| `js/suit.js` | the astronaut on 21 bones, woven cloth, gold mirroring visor and badge |
 | `js/rope.js` | the rope |
 | `js/letters.js` | the headline |
-| `js/bake.js` | the map of the sand, made while loading |
-| `js/light.js` | paper colour, mist and glow |
+| `js/bake.js` | sand, cloth weave and the desert that the visor mirrors, made while loading |
+| `js/light.js` | paper colour and mist |
+| `js/mirror.js` | what the visor sees close by |
+| `js/after.js` | ambient occlusion and grain, strong graphics chips only |
+| `js/fx.js`, `js/dev.js` | a switch and a strength for every effect; panel at http://localhost:5174/?dev |
 | `js/walk.js` | what page and scene tell each other |
 | `js/unpack.js` | rebuilds the packed suit in a background thread |
 | `js/globe.js` | the planet of "From idea to launch" |

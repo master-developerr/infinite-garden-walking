@@ -1,4 +1,4 @@
-"""Unfolds the sculpt (reference/lab/man.npz) into one sheet and paints it: real cloth from the side photograph wherever that sees the suit, cloth grown from the same photograph elsewhere.
+"""Unfolds the sculpt (reference/lab/man.npz) into one sheet and paints it: colour, relief and weave come from tools/paint.py.
 python tools/skin.py [size of the sheet] -> reference/lab/skin.npz, reference/lab/skin.png"""
 import os, sys, time; os.environ['OPENBLAS_NUM_THREADS'] = '4'
 import numpy as np
@@ -9,20 +9,22 @@ CLOTH, SHELL, DARK, GOLD, GREY, RED, METAL, PANEL = range(8); NAMES = [p[0] for 
 d = np.load('reference/lab/man.npz'); V, T, N, S, W, D = (d[k] for k in 'VTNSWD')
 def st(x, a, b): t = np.clip((x-a)/(b-a), 0, 1); return t*t*(3-2*t)
 # ---------------------------------------------------------------- leave out what nobody can ever see: faces buried in another part
-SOLID = {n: f for n, f, *_ in M.PARTS if n in ('cloth', 'sleeve', 'pack', 'shell', 'chest', 'glove', 'boot', 'toe', 'sole', 'visor', 'ringm')}; part = S[T[:, 0], 3]; keep = np.ones(len(T), bool); C = V[T].mean(1); Nf = N[T].mean(1)
+SOLID = {n: f for n, f, *_ in M.PARTS if n in ('cloth', 'sleeve', 'pack', 'panel', 'shell', 'chest', 'glove', 'boot', 'sole', 'visor', 'neck', 'collar', 'pocket')}; part = S[T[:, 0], 3]; keep = np.ones(len(T), bool); C = V[T].mean(1); Nf = N[T].mean(1)
 for n, f in SOLID.items():
     q = (part != pi(n)); 
-    if n == 'cloth': q &= ~np.isin(part, [pi('glove'), pi('cuff'), pi('sleeve')]) | ((part == pi('sleeve')) & (C[:, 1] > M.J['Shoulder'][1]-M.HEM+.012))       # the arm moves: what only touches the hip stays
-    if n == 'sleeve': q &= np.isin(part, [pi('glove'), pi('cuff')]) & (((C-M.J['Wrist'])@M.HY) < -.018)
+    if n == 'cloth': q &= ~np.isin(part, [pi('glove'), pi('sleeve')]) | ((part == pi('sleeve')) & (C[:, 1] > M.J['Shoulder'][1]-M.HEM+.012))       # the arm moves: what only touches the hip stays
+    if n == 'sleeve': q &= (part == pi('glove')) & (((C-M.J['Wrist'])@M.HY) < -.022)
     if n == 'visor': q &= part == pi('shell')
+    if n == 'boot': q &= part == pi('sole')                                                            # the ankle bends: trouser and boot keep the faces that touch
+    if n == 'cloth': q &= part != pi('boot')
     i = np.where(q)[0]; keep[i[f(C[i]+Nf[i]*.004) < -.0045]] = False
-if True: i = np.where(part == pi('visor'))[0]; keep[i[(M.mouth(C[i]) > .016)]] = False; i = np.where(part == pi('shell'))[0]; keep[i[(M.helm(C[i]) < -.016)]] = False
+if True: i = np.where(part == pi('visor'))[0]; keep[i[(M.mouth(C[i]) > .012)]] = False; i = np.where(part == pi('shell'))[0]; keep[i[(M.helm(C[i]) < -.012)]] = False
 T, part, Nf, C = T[keep], part[keep], Nf[keep], C[keep]; say('triangles kept', len(T), 'of', len(keep))
 # ---------------------------------------------------------------- charts: which way a face looks, pieces that hang together
 AX = np.array([[1, 0, 0], [-1, 0, 0], [0, 1, 0], [0, -1, 0], [0, 0, 1], [0, 0, -1]], F); bias = np.array([1.25, 1, .92, .92, 1, 1.05], F); Fn = np.cross(V[T[:, 1]]-V[T[:, 0]], V[T[:, 2]]-V[T[:, 0]]); area = np.linalg.norm(Fn, axis=1)/2; Fn /= np.maximum(area[:, None]*2, 1e-12); lab = np.argmax((Nf*.6+Fn*.4)@AX.T*bias, 1)
 grp = part.astype(int)*16; bone = S[T, 0]; w = W[T]; hand = np.isin(part, [pi('glove')]); q = M.hand(C)
-k = part == pi('cloth'); armish = (M.arm(C) < M.torso(C)-.0) & (C[:, 1] > .85) & (M.arm(C) < .02); grp[k & armish] += 1; grp[hand] += 2*(q[hand, 1] > M.KN-.012)*(1+np.clip(np.floor((q[hand, 0]+.066)/.033), 0, 3)).astype(int)+(M.thumb(q[hand]) < M.fingers(q[hand])-.001)*9*(q[hand, 1] <= 9)
-i = hand & (M.thumb(q) < np.minimum(M.fingers(q), 1)-.001) & (M.thumb(q) < .003) & (q[:, 0] > .05); grp[hand] = np.where(i[hand], part[hand]*16+15, grp[hand])
+k = part == pi('cloth'); armish = (M.arm(C) < M.torso(C)-.0) & (C[:, 1] > 1.29) & (M.arm(C) < .02); grp[k & armish] += 1; grp[hand] += 2*(q[hand, 1] > M.KN-.012)*(1+np.clip(np.floor((q[hand, 0]+.054)/.027), 0, 3)).astype(int)+(M.thumb(q[hand]) < M.fingers(q[hand])-.001)*9*(q[hand, 1] <= 9)
+i = hand & (M.thumb(q) < np.minimum(M.fingers(q), 1)-.001) & (M.thumb(q) < .003) & (q[:, 0] > .036); grp[hand] = np.where(i[hand], part[hand]*16+15, grp[hand])
 e = np.concatenate([T[:, [0, 1]], T[:, [1, 2]], T[:, [2, 0]]]); e.sort(1); own = np.tile(np.arange(len(T)), 3); o = np.lexsort((e[:, 1], e[:, 0])); e, own = e[o], own[o]; same = (e[1:] == e[:-1]).all(1); nb = np.stack([own[:-1][same], own[1:][same]], 1)
 for _ in range(14):                                             # calm the borders between the directions
     v = np.zeros((len(T), 6), F); v[np.arange(len(T)), lab] += 1.2; np.add.at(v, nb[:, 0], np.eye(6, dtype=F)[lab[nb[:, 1]]]); np.add.at(v, nb[:, 1], np.eye(6, dtype=F)[lab[nb[:, 0]]]); v[(Nf@AX.T) < .28] = -1; lab = np.argmax(v+.001*(Nf@AX.T), 1)
@@ -40,10 +42,10 @@ for _ in range(5):                                               # crumbs join t
     lab = np.array([best.get(ci, li) for ci, li in zip(c, lab)])
 c = pieces(grp*8+lab); K = c.max()+1; say(K, 'pieces')
 UA = {0: (2, -1, 1, 1), 1: (2, 1, 1, 1), 2: (0, 1, 2, -1), 3: (0, 1, 2, 1), 4: (0, 1, 1, 1), 5: (0, -1, 1, 1)}      # axes of the sheet for every direction
-dens = np.array([{'sole': .45, 'packv': .6, 'rim': .6, 'portr': .7, 'visor': .15, 'latch': .7, 'strap': .9}.get(NAMES[p], 1.) for p in range(len(NAMES))]); inner = {1: .62, 2: .8, 3: .6, 4: .85, 5: 1., 0: 1.}
+dens = np.array([{'sole': .55, 'packv': .6, 'rim': .4, 'visor': .08, 'hose': .8, 'neck': .5, 'chest': 1.35, 'chestp': 1.2, 'glove': 1.1, 'buckles': .7}.get(NAMES[p], 1.) for p in range(len(NAMES))]); inner = {1: .62, 2: .8, 3: .6, 4: .85, 5: 1., 0: 1.}
 P2 = np.zeros((len(T), 3, 2), F); sc = np.zeros(K)
 for l in range(6): m = lab == l; a, sa, b, sb = UA[l]; P2[m, :, 0], P2[m, :, 1] = V[T[m]][..., a]*sa, V[T[m]][..., b]*sb
-lo = np.full((K, 2), 9.); hi = np.full((K, 2), -9.); np.minimum.at(lo, c, P2.min(1)); np.maximum.at(hi, c, P2.max(1)); first = np.unique(c, return_index=True)[1]; sc = np.array([dens[part[i]]*(inner[lab[i]] if NAMES[part[i]] in ('cloth', 'sleeve', 'boot', 'toe') else 1) for i in first])
+lo = np.full((K, 2), 9.); hi = np.full((K, 2), -9.); np.minimum.at(lo, c, P2.min(1)); np.maximum.at(hi, c, P2.max(1)); first = np.unique(c, return_index=True)[1]; sc = np.array([dens[part[i]]*(inner[lab[i]] if NAMES[part[i]] in ('cloth', 'sleeve', 'boot') else 1) for i in first])
 def pack(s, gap, G=8):                                          # every piece as a coarse mask, set into the first free spot from the top
     n = SIZE//G; wh = ((hi-lo)*sc[:, None]*s+2*gap+1)/G; rot = wh[:, 0] > wh[:, 1]; at = np.zeros((K, 2), int); free = np.zeros((n, n), F); o = np.argsort(-(wh.prod(1)))
     from numpy.fft import rfft2, irfft2
@@ -78,4 +80,4 @@ for t in range(len(T2)):
     X, Y, b_ = X[m], Y[m], np.stack([A_[m], B_[m], C_[m]], 1); i = T[t]; bad = np.linalg.norm(pos[Y, X]-b_@V[i], axis=1)*(who[Y, X] >= 0) > .012; twice += bad.sum(); over[part[t]] += bad.sum(); pos[Y, X] = b_@V[i]; nor[Y, X] = b_@N[i]; who[Y, X] = part[t]
 nor /= np.maximum(np.linalg.norm(nor, axis=-1, keepdims=True), 1e-9); on = who >= 0; say('sheet filled', f'{on.mean():.0%}', 'twice', f'{twice/on.sum():.1%}', {NAMES[i]: int(v) for i, v in enumerate(over) if v > 50})
 if '-i' in sys.argv: Image.fromarray(((nor*.5+.5)*255*on[..., None]).astype(np.uint8)).save('reference/_a.png')
-np.savez('reference/lab/sheet.npz', pos=pos, nor=nor, who=who); np.savez('reference/lab/skin.npz', V=V[src], N=N[src], S=S[src], W=W[src], D=D[src], uv=uv/SIZE, T=T2)
+np.savez('reference/lab/sheet.npz', pos=pos, nor=nor, who=who); np.savez('reference/lab/skin.npz', V=V[src], N=N[src], S=S[src], W=W[src], D=D[src], uv=uv/SIZE, T=T2, span=SIZE/a)

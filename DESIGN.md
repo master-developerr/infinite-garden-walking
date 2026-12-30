@@ -47,23 +47,31 @@ Header: clear liquid glass on every size. In Chromium a lens bends and splits th
 
 ## The desert (v14)
 All of it is code; no film, no bought model.
-- The astronaut is made with numpy alone, in five steps: `python tools/man.py 1.3` (sculpt), `python tools/skin.py 3072` (unfold), `python tools/pack15.py -m` (model), `python tools/paint.py` (colour and folds, a minute or two), `python tools/pack15.py -t` (sheets). `tools/side.webp` is the side photograph it was measured and painted from. pack15 gives the files new names and writes them into `js/suit.js`, which puts the suit on 21 bones: hands and feet are told where to be, fingers bend.
-- `js/desert.js`: dunes (`DUNES`), light, planet, sand under the boots, and the performance (`compose`, a GSAP timeline). `js/rope.js`: a rope of 72 points that fall, swing and pull straight. `js/letters.js`: the headline cut from Red Hat Display; each letter follows the planet on its own spring.
+- The astronaut is made with numpy alone, in five steps: `python tools/man.py 1.2` (sculpt), `python tools/skin.py 4096` (unfold), `python tools/pack15.py -m` (model), `python tools/paint.py` (colour, seams and fine folds, about three minutes), `python tools/pack15.py -t` (sheets). `tools/sheet.webp` is the character sheet it follows; `tools/views.py` reads light and folds from its seven views. Broad folds are sculpted, fine ones lie in the relief sheet (`textures/high-*.webp`), the weave comes from the browser. pack15 gives the files new names and writes them into `js/suit.js`, which puts the suit on 21 bones: hands and feet are told where to be, fingers bend.
+- `js/desert.js`: dunes (`DUNES`), light, planet, sand under the boots, and the performance (`compose`, a GSAP timeline). `js/rope.js`: a rope of 72 points that fall, swing and pull straight. `js/letters.js`: the headline as real text (`#says`), so it is sharp at every zoom; each letter follows the planet on its own spring.
 - The layout is worked out in pixels of the page (`resize`), so text and picture fit at every size. On upright screens he stands right above the text.
-- `textures/earth.webp` comes from `tools/earth.py`: coastlines written as coordinates.
+- `textures/earth-*.webp` comes from `tools/earth.py`: coastlines written as coordinates.
 - With reduced motion the finished picture stands still. Without WebGL or scripts `images/scene/first*.webp` stands in (`node tools/_still.mjs`, `python tools/_still.py`).
 
 ## Light and surfaces (v15)
-- `js/bake.js`: noise turned into the normal, height and occlusion map of the sand by the graphics chip while loading. Nothing to download.
-- The dunes are lit once, 3840 wide, and kept as a picture on the grid (`Sand.print`); each frame only adds shadow, footprints, wind and mist. Change their look in `Sand.light`.
-- `js/light.js`: the colour of the page (`PAPER`), mist along the line of sight and the glow. On a white page light cannot be added, so the glow tints instead.
-- Suit: painted sheet with folds, seams and occlusion, matt cloth, gold visor that mirrors sky and dunes, the logo drawn onto both arms from the logo in the page.
+- `js/bake.js`: worked out by the graphics chip while loading, nothing to download: the map of the sand, the weave of the cloth, and the whole desert with sky and clouds as the visor mirrors it (`AROUND`).
+- The dunes are lit once, 3840 wide, and kept as a picture on the grid (`Sand.print`); each frame only adds shadow, footprints, wind and mist. Every dot works out the exact slope of the dunes (`DUNE`, the twin of `dune()`: change both). Change their look in `Sand.light`.
+- `js/light.js`: the colour of the page (`PAPER`), and mist along the line of sight. On a white page light cannot be added, so the glow round the headline is a tint, made with CSS.
+- Suit: painted sheet with seams and occlusion, relief sheet and weave turned into real slopes, matt cloth, gold visor (see v16), the logo drawn onto both arms from the logo in the page.
 - Camera: `views` in `js/desert.js` sets the three positions, `between` joins them. The canvas lies over the page and is transparent; invisible planes in the scene stand where the cards are, so the astronaut can be behind a card with the hands in front. The times are in the timeline `flight` in `js/site.js`, counted in screens of scrolling.
 - Small graphics chips: the show runs at reduced sharpness, at rest it is drawn in full sharpness about 40 times a second. Strong ones draw up to 3840 wide. `?4k` forces that (for pictures; slow on small chips).
 - In shaders only `textureLod` inside an `if`: other lookups make the driver run both sides, everywhere.
 
+## Effects and levels (v16)
+- Every effect has a switch and a strength in `js/fx.js`. http://localhost:5174/?dev opens a panel with all of them, the three levels, three tone curves and the frame rate (`js/dev.js`, this computer only). Rule: an effect that cannot be seen goes out. Tried and taken out: loose rope fibres, heat mirage strip, blur of the far dunes, specks in the air.
+- Levels (`grade` in `js/desert.js`): high, medium, low. A small graphics chip starts low, a strong one high; `frame` in `js/main.js` goes down a level when pictures take longer than 21 ms for a while, and only then draws fewer pixels.
+- Visor: `glass` in `js/suit.js` for the gold, `js/mirror.js` for what stands close (gloves, chest, rope, planet, headline): six small pictures round the helmet, one or two renewed per frame on high, once on the others.
+- `js/after.js`: ambient occlusion, a little grain. Uses the composer of pmndrs "postprocessing" 6.37.8, cut down to 12 KB (packed) by `tools/shake.py`; loaded on strong chips only.
+- Tone curve: Khronos Neutral, applied once, inside the materials. ACES and AgX turned the sand grey.
+- Dunes dissolve into the page towards the skyline (`melt` in `Sand`). No comments with // inside the one-line shaders: they switch off the rest of the line.
+
 ## Still pictures
-`node tools/_still.mjs`, then `python tools/_still.py`, draw the pictures for devices without 3D from the scene itself: `images/scene/first*.webp`, `numbers.webp` and `images/share.jpg`.
+`node tools/_still.mjs`, then `python tools/_still.py`, (with `GPU=--force_high_performance_gpu` on a laptop with two graphics chips) draw the pictures for devices without 3D from the scene itself: `images/scene/first*.webp`, `numbers.webp` and `images/share.jpg`.
 
 Questions: photograph card (radius up to 42px) on the left, stays while the questions scroll; each question its own card, the open one on `--pale`.
 
