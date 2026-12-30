@@ -1,32 +1,55 @@
-"""The Earth in the word growth: coastlines by hand from coordinates, land coloured by climate, clouds from noise. python tools/earth.py -> textures/earth.webp, python tools/earth.py 4k -> textures/earth-4k.webp (colour; alpha = cloud)"""
-import sys
+"""The Earth in the word growth: the true coastlines (tools/land-110m.json, Natural Earth, public domain), land coloured by climate, rain and height, sea by depth, clouds that turn round low pressure as they do.
+python tools/earth.py -> textures/earth-<fingerprint>.webp (colour; alpha = 1 - cloud). js/desert.js gets the new name."""
+import glob, hashlib, io, json, os, re
 import numpy as np
-from PIL import Image, ImageDraw, ImageFilter
-BIG = len(sys.argv) > 1; Q = 2 if BIG else 1; W, H = 2048*Q, 1024*Q
-LAND = ['-17,21 -16,14 -13,9 -8,4.5 -2,5 4,6 9,4 9.5,0 12,-5 13.5,-10 12,-17 15,-25 18,-33.5 20,-35 26,-34 31,-30 33,-26 35.5,-22 38,-17 40.500,-14 39.500,-7 41.500,-2 46,3 51,11 44,11 42,14 38,18 36,23 33.500,28 32.500,31 27,31 21,32 19,30.500 15,32.500 10.500,34 11,37 3,37 -5,35.500 -10,30 -13,27.500',   # Africa
- '32.500,31 35,29 35,32 36,36.500 30,36.500 27,37.500 26.500,40 29,41 35,42 41,41.500 38,45 34,46.500 31,46.500 28,43 26.500,40.500 23.500,40.500 23,37 21.500,37 19.500,41.500 14,45 12.500,45 13.500,43 18.500,40 16,38 15.500,40 11,43 8,44 3,43 0,40 -2,37 -5.500,36 -9,37 -9,43 -1.500,43.500 -2,47.500 2,50.500 5,53 8.500,54 8.500,57 10.500,57.500 11,54 18,54.500 21,56 24,59 30,60 22,60.500 22,64 25,65.500 21,65 17,61 17,57 13,55.500 11,59 6,58.500 5,62 14,67.500 22,70.500 30,70.500 41,67 38,64.500 44,66 54,68.500 68,69 73,72 81,73.500 100,77 113,74 130,71.500 150,71 170,69.500 180,68.500 180,65 171,60 163,60 157,51 156,57 162,62 143,59.500 135,54.500 141,53 140,48 131,43 127.500,39.500 129,36 126.500,34.500 125,39 121,40 118,39 122,37 119.500,35 122,30.500 119.500,25.500 113,22 108,21.500 106,18 109,12 105,9 100.500,13.500 99.500,9.500 104,1.500 101,3 98.500,8.500 98,16 94,17 91,22.500 87,21 80,15.500 80,11 77.500,8 73,17 72.500,21 67,24.500 61.500,25 57,26.500 54,26.500 50,30 48,30 50,27 51.500,25 51.500,24.200 54,24.200 56.300,26 56.600,24.500 59.800,22.500 55,17 45,13 42.800,16 39,21.500 35,28',   # Europe, Asia, Arabia, India
- '-168,66 -162,59 -157,58 -151,60 -140,60 -131,55 -124,48.500 -124,40 -117,32.500 -110,23 -112,31 -105,21 -96,16 -92,14.500 -85,11 -82,8 -78,8.500 -83,11 -83.500,15.500 -88,16 -87,21 -91,19 -96,19 -97.500,25 -94,29.500 -85,30 -82.500,27 -80.500,25 -81,31 -76,35 -74,40 -70,42 -66,44.500 -61,46 -65,48.500 -56,52 -61,56 -65,60 -72,62 -78,60 -77,55 -80,51.500 -85,55 -94,58.500 -94,62 -87,66 -95,69 -110,68 -128,70 -141,69.500 -157,71',   # North America
- '-78,8 -72,12 -62,10.500 -52,5 -50,0 -44,-2.500 -35,-6 -39,-13 -40,-21 -48,-26 -53,-33 -58,-35 -62,-39 -66,-45 -69,-51 -68,-55 -74,-52 -74,-42 -71,-30 -70,-18 -76,-14 -81,-5 -80,1',   # South America
- '114,-22 122,-18 129,-15 131,-11.500 137,-12 136,-15 140,-17.500 142.500,-11 146,-19 153,-26 151,-34 147,-38.500 140,-38 135,-34.500 131,-31.500 124,-33 115,-34.500', '131,-1 141,-2.700 150,-10 143,-9 138,-8 133,-4', '109,1 117,7 119,1 116,-4 110,-3', '95,5.500 104,-2 106,-6 101,-3', '105.500,-6.500 114,-7.500 114,-8.700 106,-7.500', '119.500,1 125,1.500 121,-1 123,-5 120,-5.500 119,-3', '120,18 122,18 124,12 126,7 122,7.500 121,13',
- '-55,60 -44,60 -40,65 -22,70.500 -18,77 -32,83.500 -60,82 -73,78 -58,75 -54,69', '49.300,-12 50.500,-16 47,-25 43.500,-22 44.500,-16', '-5.500,50 1.500,51.500 -2,56 -3,58.500 -6,57 -3,54 -5,52', '-10,52 -6,52 -6,55 -9,54.500', '-24,65.500 -14,65 -18,63.500 -22,64', '130,31 136,34 141,36 142,40 140,41 137,37 131,34', '140,42 145,43.500 142,45.500', '173,-35 178,-38 175,-41 172,-44 167,-46 171,-42 174,-40', '80,9.500 82,7 80.500,6', '-85,22 -77,20.500 -74,20 -80,23', '-120,72 -100,73 -85,74 -65,64 -72,71 -80,76 -65,82 -90,81 -110,78 -124,75', '45,72 56,71 68,77 55,75',
- '-180,-90 180,-90 180,-71 160,-71 140,-66 110,-66 80,-67 50,-67 20,-70 -10,-71 -40,-78 -60,-74 -58,-64 -70,-70 -100,-73 -140,-76 -180,-78']
-rng = np.random.default_rng(3)
-def noise(f, ax=None):
-    o = np.zeros((H, W)); a = 1; 
-    while f <= 256*Q: g = rng.random((f//2+1, f)); g = np.concatenate([g, g[:, :1]], 1); o += a*np.asarray(Image.fromarray((g*255).astype(np.uint8)).resize((W+W//f, H+H//max(1, f//2)), 3), float)[:H, :W]/255; a *= .55; f *= 2
-    return (o-o.min())/(o.max()-o.min())
-im = Image.new('L', (W, H)); d = ImageDraw.Draw(im)
-for s in LAND: d.polygon([((float(x)+180)/360*W, (90-float(y))/180*H) for x, y in (p.split(',') for p in s.split())], fill=255)
-for p in ('48,46.500 52,47 53,42 53.500,37 50,37.500 49,41 47,44', '32,0 34,0 34,-2.500 32,-2.500', '-92,48 -84,46.500 -87,42 -84,45.500 -80,45 -83,42 -79,43 -84,46'): d.polygon([((float(x)+180)/360*W, (90-float(y))/180*H) for x, y in (q.split(',') for q in p.split())], fill=0)
-m = np.asarray(im.filter(ImageFilter.GaussianBlur(3*Q)), float)/255; n1, n2 = noise(32), noise(16); yy, xx = np.mgrid[0:H, 0:W]; k = 13*Q; m = m[np.clip(yy+(n1-.5)*k, 0, H-1).astype(int), ((xx+(n2-.5)*k) % W).astype(int)]; land = np.clip((m-.42)/.16, 0, 1)
-soft = np.asarray(Image.fromarray((land*255).astype(np.uint8)).filter(ImageFilter.GaussianBlur(9*Q)), float)/255
-lat = 90-yy/H*180; lon = xx/W*360-180; r, t = noise(8), noise(64); S = lambda v, a, b: (lambda q: q*q*(3-2*q))(np.clip((v-a)/(b-a), 0, 1)); C = lambda *c: np.array(c, float)
-dry = np.exp(-((np.abs(lat)-24)/11)**2)*(1-S(lon, 92, 104)*(lat > 0))*(1-(lon < -60)*(lon > -100)*(lat > 0)*.8)*(1-(lon > -65)*(lon < -30)*.85); dry = np.maximum(dry, np.exp(-((lat-41)/9)**2-((lon-78)/28)**2)); dry = np.clip(dry*1.25+(r-.5)*.5, 0, 1)
-mixc = lambda a, b, w: a*(1-w[..., None])+b*w[..., None]
-c = mixc(C(30, 56, 28), C(62, 82, 40), S(t, .3, .8)); c = mixc(c, C(56, 72, 46), S(np.abs(lat), 40, 60)); c = mixc(c, C(122, 116, 66), S(dry, .10, .42)); c = mixc(c, mixc(C(206, 172, 124), C(172, 124, 78), S(t, .35, .8)), S(dry, .36, .78)); c = mixc(c, C(240, 244, 248), S(np.abs(lat)+(r-.5)*14, 66, 76)); fine = noise(256); c *= (.70+.42*t+.26*(fine-.5))[..., None]
-sea = mixc(C(7, 24, 62), C(14, 48, 100), S(r, .25, .9)); sea = mixc(sea, C(40, 120, 150), S(soft, .12, .62)*.55); o = mixc(sea, c, land); o = mixc(o, C(238, 244, 250), S(np.abs(lat)+(t-.5)*8, 80, 86))
-u, v = noise(6), noise(12); q = v[np.clip(yy+(u-.5)*190*Q, 0, H-1).astype(int), ((xx+(r-.5)*230*Q) % W).astype(int)]; cl = S(q+.10*np.cos(np.radians(lat*3))+.10*(noise(128)-.5), .50, .80)*(.55+.45*S(t, .2, .7))
-size = (4096, 2048) if BIG else (2048, 1024); part = lambda a: Image.fromarray(np.clip(a, 0, 255).astype(np.uint8)).resize(size, 1)       # every channel on its own: together, thick cloud would leave black specks in the colour
-Image.merge('RGBA', [part(o[..., i]) for i in range(3)]+[part(255-cl*255)]).save('textures/earth-4k.webp' if BIG else 'textures/earth-new.webp', quality=84, alpha_quality=70, method=6, exact=True)
-if not BIG: import glob, hashlib, os; f = f"earth-{hashlib.sha1(open('textures/earth-new.webp', 'rb').read()).hexdigest()[:8]}.webp"; [os.remove(x) for x in glob.glob('textures/earth-????????.webp') if not x.endswith(f)]; os.replace('textures/earth-new.webp', 'textures/'+f); print(f)
-Image.fromarray(np.clip(o, 0, 255).astype(np.uint8)).resize((1400, 700)).save('reference/_a.png')
+from PIL import Image, ImageDraw
+F = np.float32; W, H = 2048, 1024; SS = 2
+def st(a, b, v): t = np.clip((v-a)/(b-a), 0, 1); return t*t*(3-2*t)
+lon = (np.arange(W)+.5)/W*360-180; lat = 90-(np.arange(H)+.5)/H*180; LO, LA = np.meshgrid(lon, lat); la, lo = np.radians(LA), np.radians(LO); P = np.stack([np.cos(la)*np.cos(lo), np.sin(la), np.cos(la)*np.sin(lo)], -1).astype(F)
+rng = np.random.default_rng(11); PERM = rng.permutation(256); G = rng.normal(size=(256, 3)).astype(F); G /= np.linalg.norm(G, axis=1, keepdims=True)
+def noise(p):
+    i = np.floor(p).astype(int); f = p-i; u = f*f*f*(f*(f*6-15)+10); h = lambda a, b, c: PERM[(PERM[(PERM[a & 255]+b) & 255]+c) & 255]; o = 0
+    for a in (0, 1):
+        for b in (0, 1):
+            for c in (0, 1): g = G[h(i[..., 0]+a, i[..., 1]+b, i[..., 2]+c)]; w = (u[..., 0] if a else 1-u[..., 0])*(u[..., 1] if b else 1-u[..., 1])*(u[..., 2] if c else 1-u[..., 2]); o = o+w*((f-np.array([a, b, c], F))*g).sum(-1)
+    return (o*1.55).astype(F)
+def fbm(p, n=6, k=2.03, g=.52):
+    s, a, t = 0, 1., 0
+    for i in range(n): s = s+a*noise(p+7.3*i); t += a; a *= g; p = p*k
+    return s/t*1.6
+def blur(a, r):
+    for _ in range(3):
+        for ax in (0, 1): q = [(0, 0), (0, 0)]; q[ax] = (r+1, r); c = np.cumsum(np.pad(a.astype(np.float64), q, mode='wrap' if ax else 'edge'), ax); m = a.shape[ax]; a = (np.take(c, np.arange(2*r+1, 2*r+1+m), ax)-np.take(c, np.arange(m), ax))/(2*r+1)
+    return a.astype(F)
+# ------------------------------------------------------------------ land: the arcs of the map, unpacked
+D = json.load(open('tools/land-110m.json')); (sx, sy), (tx, ty) = D['transform']['scale'], D['transform']['translate']; ARC = []
+for a in D['arcs']: q = np.cumsum(np.array(a, float), 0); ARC.append(q*[sx, sy]+[tx, ty])
+def ring(r): return np.concatenate([(ARC[i] if i >= 0 else ARC[~i][::-1])[(0 if k == 0 else 1):] for k, i in enumerate(r)])
+im = Image.new('L', (W*SS*2, H*SS*2), 0); d = ImageDraw.Draw(im); obj = D['objects']['land']; geo = obj['geometries'] if 'geometries' in obj else [obj]
+for g in geo:
+    for poly in (g['arcs'] if g['type'] == 'MultiPolygon' else [g['arcs']]):
+        for k, r in enumerate(poly): p = ring(r); jump = np.round(np.diff(p[:, 0], prepend=p[0, 0])/360); p[:, 0] -= np.cumsum(jump)*360; p = np.concatenate([p, [[p[-1, 0], -90], [p[0, 0], -90]]]) if abs(p[-1, 0]-p[0, 0]) > 300 else p; [d.polygon([((x+q+180)/360*W*SS*2, (90-y)/180*H*SS*2) for x, y in p], fill=0 if k else 255) for q in (-360, 0, 360)]
+m0 = np.asarray(im.resize((W, H), Image.BOX)).astype(F)/255; ragged = fbm(P*60, 4)                                                    # the coast is finer than the map: noise frays it a little
+wide = blur(m0, 2); land = st(.42, .58, wide+ragged*.10); shelf = blur(m0, 9)
+n1, n2, n3 = fbm(P*3.2), fbm(P*9+3, 6), fbm(P*30+9, 5)
+# ------------------------------------------------------------------ climate: how dry, how cold, how high
+def bump(x, y, rx, ry, turn=0): a = np.radians(turn); u = (LO-x)*np.cos(np.radians(y)); v = LA-y; u, v = u*np.cos(a)+v*np.sin(a), -u*np.sin(a)+v*np.cos(a); return np.exp(-(u/rx)**2-(v/ry)**2)
+dry = sum(k*bump(*b) for k, b in [(1.5, (3, 23, 22, 8.5)), (1.4, (25, 23, 14, 8)), (1.5, (47, 24, 12, 9)), (1.1, (57, 31, 9, 6)), (.8, (71, 27, 6, 6)), (.9, (62, 43, 13, 6)), (1.2, (84, 39, 12, 4.5)), (1.1, (104, 42, 13, 4.5)), (1.3, (131, -25, 14, 7.5)), (.8, (122, -29, 8, 6)), (1.0, (19, -24, 6, 7)), (.55, (23, -22, 9, 5)), (.9, (47, 7, 5, 6)), (1.1, (-113, 33, 7, 7)), (.7, (-106, 27, 5, 6)), (.6, (-108, 40, 7, 5)), (1.2, (-70, -23, 2.6, 10)), (.8, (-68, -44, 4, 9)), (.45, (-40, -9, 5, 5)), (.35, (77, 18, 5, 6))])
+high = sum(k*bump(*b) for k, b in [(1, (88, 33, 13, 4)), (.9, (79, 34, 7, 3, -30)), (.7, (76, 41, 9, 3)), (.5, (98, 48, 12, 4)), (.9, (-70, -19, 2.6, 14)), (.8, (-73, -40, 1.8, 14)), (.7, (-77, 0, 2, 10)), (.7, (-116, 48, 4, 14, 25)), (.6, (-107, 39, 4, 8)), (.6, (10, 46.5, 5, 1.4)), (.5, (44, 42.5, 6, 1.3, -20)), (.45, (52, 32, 8, 2.2, -42)), (.45, (38, 9, 4, 5)), (.3, (36, 0, 3, 7)), (.3, (138, 37, 2, 4)), (.35, (14, 63, 3, 7, -25)), (.3, (60, 60, 1.6, 9)), (.7, (-42, 72, 12, 9))])
+high = np.clip(high+n2*.25*np.clip(high*2, 0, 1), 0, 1.4); wet = np.clip(bump(-62, -4, 13, 8)+bump(22, 0, 13, 6)+bump(112, 1, 22, 8)+bump(97, 20, 5, 9)*.7+bump(-50, -13, 9, 9)*.5+bump(-85, 13, 7, 6)*.7, 0, 1.2)
+dry = np.clip(dry+n1*.28+n2*.18, 0, 1.4); cold = st(52, 68, np.abs(LA)+n1*5+high*14); ice = np.maximum(st(66, 74, np.abs(LA)+n2*4+high*10)*(LA > 0)*.75, st(62, 66, -LA)); ice = np.maximum(ice, bump(-42, 72, 11, 11)*1.6); ice = np.clip(np.maximum(ice, st(.62, 1.05, high+n3*.22)*st(18, 32, np.abs(LA)+n2*6)), 0, 1)
+c = lambda *v: np.array(v, F)/255; mx = lambda a, b, t: a+(b-a)*t[..., None]
+grass = mx(c(78, 88, 44), c(98, 98, 56), st(-.4, .5, n2)); g = mx(grass, c(42, 62, 28), st(30, 55, np.abs(LA)+n1*6)*.8); g = mx(g, c(26, 50, 20), np.clip(wet*1.2, 0, 1)*st(-.7, .1, n3+.3)); g = mx(g, c(140, 124, 82), st(.16, .50, dry)); sand = mx(c(196, 164, 116), c(218, 190, 142), st(-.4, .5, n2)); sand = mx(sand, c(168, 112, 72), np.clip(bump(131, -25, 15, 9)+bump(20, -24, 7, 7)*.5+bump(9, 25, 7, 4)*.35, 0, 1)*.75); g = mx(g, sand, st(.42, .85, dry)); g = mx(g, c(96, 90, 70), cold*.6); g = mx(g, c(118, 98, 76), np.clip(high*.8, 0, .7)*(1-st(.7, 1, wet))); g = g*(1+.16*n3+.10*n2)[..., None]; g = mx(g, c(238, 243, 248), ice)
+deep = mx(c(7, 22, 54), c(12, 38, 78), st(-.6, .7, n1+shelf*.6)); sea = mx(deep, c(20, 74, 108), st(.10, .46, shelf)*.75); sea = mx(sea, c(52, 134, 146), st(.30, .50, shelf)*st(32, 12, np.abs(LA))*.55); pack = st(77, 83, LA+n2*5); sea = mx(sea, c(226, 234, 242), pack)
+col = mx(sea, g, land)
+# ------------------------------------------------------------------ clouds: carried round lows, drawn out by the wind of each belt
+Q = P.copy(); turnby = np.zeros(LA.shape, F); LOWS = [(-28, 52, 11, 1), (20, 58, 9, 1), (-160, 48, 12, 1), (172, 44, 9, 1), (-48, 42, 7, 1), (100, 62, 9, 1), (62, 14, 4.2, 1), (88, 17, 4, 1), (135, 20, 4.5, 1), (-60, 22, 4, 1), (28, -50, 11, -1), (72, -47, 12, -1), (118, -52, 11, -1), (-20, -48, 12, -1), (-95, -52, 12, -1), (160, -46, 10, -1), (62, -18, 4.5, -1)]; arms = np.zeros(LA.shape, F)
+for x, y, r, s in LOWS:
+    a, b = np.radians(x), np.radians(y); e = np.array([np.cos(b)*np.cos(a), np.sin(b), np.cos(b)*np.sin(a)], F); ang = np.degrees(np.arccos(np.clip(P@e, -1, 1))); w = np.exp(-(ang/r)**1.6)*3.4*s; cw, sw = np.cos(w)[..., None], np.sin(w)[..., None]; Q = Q*cw+np.cross(np.broadcast_to(e, Q.shape), Q)*sw+e*(Q@e)[..., None]*(1-cw)
+    east = np.array([-np.sin(a), 0, np.cos(a)]); north = np.cross(east, e)*-1; th = np.arctan2(P@north, P@east); arms = np.maximum(arms, np.exp(-(ang/(r*1.05))**2)*st(.15, .95, np.cos(th*1.0+s*(np.log(ang+.6)*2.6)+x))*st(.25, 1.0, ang+.25*r*0+.4))
+stretch = Q*np.array([1, 2.2, 1], F); w1 = np.stack([fbm(Q*2.6+20, 4), fbm(Q*2.6+40, 4), fbm(Q*2.6+60, 4)], -1); f1 = fbm(stretch*2.4+w1*.55, 8, g=.56); f2 = fbm(Q*9+w1*.9+5, 6, g=.60); belt = .34*np.exp(-((LA-6-3*n1)/7)**2)+.26*np.exp(-((LA-50)/13)**2)+.36*np.exp(-((LA+53)/13)**2)-.34*np.exp(-((LA-24)/9)**2)-.22*np.exp(-((LA+22)/8)**2)
+v = f1*.80+f2*.34+belt+arms*.62-.16*np.clip(dry, 0, 1)*land; cloud = np.clip(st(.18, .92, v), 0, 1)**1.15; puffs = st(.30, .75, fbm(P*46+w1*2, 4, g=.6))*st(-.1, .25, f1+belt)*.42*(1-cloud); cloud = np.clip(cloud*(.80+.32*f2)+puffs, 0, 1); cloud = np.maximum(cloud, st(76, 90, LA)*.25)
+a = np.clip(1-cloud*.96, .02, 1); out = np.dstack([np.clip(col, 0, 1), a]); b = io.BytesIO(); Image.fromarray((out*255+.5).astype(np.uint8), 'RGBA').save(b, 'WEBP', quality=84, alpha_quality=86, method=5, exact=True); b = b.getvalue(); f = f'earth-{hashlib.sha1(b).hexdigest()[:8]}.webp'
+for old in glob.glob('textures/earth-????????.webp'): os.remove(old)
+open('textures/'+f, 'wb').write(b); [open(p, 'w', encoding='utf8', newline='\n').write(t) for p, t in [(p, re.sub(r'earth-[0-9a-f]{8}\.webp', f, open(p, encoding='utf8').read())) for p in ('js/desert.js', 'index.html')]]; print(f, len(b)//1024, 'KB', 'land', land.mean().round(2), 'cloud', cloud.mean().round(2))
+view = np.clip(col*a[..., None]+(1-a[..., None]), 0, 1); Image.fromarray((view*255).astype(np.uint8)).resize((1400, 700), Image.LANCZOS).save('reference/_a.png')

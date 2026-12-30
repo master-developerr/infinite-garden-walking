@@ -4,7 +4,7 @@ import * as THREE from 'three';
 const PX = 200, WEIGHT = 690, FONT = `${WEIGHT} ${PX}px "Red Hat Display"`, TEXT = 'Colouring your growth.';
 const soft = (a, b, v) => { const t = Math.min(1, Math.max(0, (v - a) / (b - a))); return t * t * (3 - 2 * t); }, blend = (a, b, t) => a.map((v, i) => v + (b[i] - v) * t);
 // the colours of the headline from left (0) to right (1)
-const HUES = [[[1, .40, .29]], [[.945, .22, .43], .06, .20], [[.77, .20, .62], .22, .36], [[.45, .24, .86], .38, .47], [[.13, .60, .80], .50, .58], [[.25, .47, .90], .63, .71], [[.72, .27, .80], .72, .79], [[.96, .27, .47], .80, .87], [[.965, .47, .13], .88, .97]];
+const HUES = [[[.965, .25, .50]], [[.93, .22, .58], .06, .20], [[.76, .25, .78], .22, .36], [[.50, .30, .93], .38, .47], [[.18, .50, .97], .50, .58], [[.28, .42, .97], .63, .71], [[.58, .30, .92], .72, .79], [[.86, .25, .68], .80, .87], [[.965, .25, .50], .88, .97]];
 export const ramp = (t) => HUES.reduce((c, [hue, a, b]) => a === undefined ? hue : blend(c, hue, soft(a, b, t)), null), css = (c) => `rgb(${c.map((v) => Math.round(v * 255)).join(' ')})`;
 export const RAMP = `vec3 ramp(float t) { vec3 c = vec3(${HUES[0][0].map((v) => v.toFixed(3))}); ${HUES.slice(1).map(([h, a, b]) => `c = mix(c, vec3(${h.map((v) => v.toFixed(3))}), smoothstep(${a.toFixed(2)}, ${b.toFixed(2)}, t));`).join(' ')} return c; }`;
 

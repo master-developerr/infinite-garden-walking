@@ -10,6 +10,7 @@ export class Rope {
     this.mesh.onBeforeShadow = () => { g.setDrawRange(Math.floor((this.unseen || 0) * (rings - 1)) * sides * 6, Infinity); }; this.mesh.onAfterShadow = () => g.setDrawRange(0, Infinity);       // the stretch up to the planet would only scratch a hairline into the sand
   }
   start(f) { for (let i = 0; i < this.n; i++) { const p = f(i / (this.n - 1)); this.pos.set([p.x, p.y, p.z], i * 3); } this.old.set(this.pos); }
+  shift(y) { if (y) for (let i = 1; i < this.n * 3; i += 3) { this.pos[i] += y; this.old[i] += y; } }
   // pins: { at: metres from the top end, to: Vector3, g: 0..1 }. floor(x, z): height of the sand
   step(dt, pull, floor) {
     const { pos, old, n } = this, seg = this.length / (n - 1), keep = Math.pow(0.35, dt), slow = Math.pow(0.02, dt), free = this.apart && this.pins.length > 2 ? Math.ceil(this.pins[2].at / seg) * 3 : 1e9, top = this.pins[0].to;
