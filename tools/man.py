@@ -121,17 +121,17 @@ KN, MID = .092, .043                                           # wrist to knuckl
 def curl(a): return A(0, np.cos(a), -np.sin(a))
 FA, FB = .30, .72                                              # how far the fingers are bent in the sculpt
 def hand(P): return (P-J['Wrist'])@HR.T
-FX = (-.0415, -.0140, .0140, .0410); FK = (.84, .98, 1.05, .97); FR_ = (.0118, .0130, .0134, .0130)
+FX = (-.0455, -.0154, .0154, .0450); FK = (.84, .98, 1.05, .97); FR_ = (.0106, .0116, .0121, .0116)
 def bone_(i): a = A(FX[i]*.95, KN-.011*(i == 0)-.003*(i == 3)+.002*(i == 2), .003); s_ = A(FX[i]*.10, 0, 0); b = a+curl(FA)*MID*FK[i]+s_*.4; c = b+curl(FB)*.024*FK[i]+s_*.2; return a, b, c, c+curl(FB+.30)*.0165*FK[i]
-def finger(q, i): r = FR_[i]; a, b, c, e = bone_(i); d = chain(q, [(a, r+.0010), (b, r+.0003), (c, r-.0004), (e, r*.90)], .010); f = curl((FA+FB)/2); g = (q-b)@f; return d+.0007*ring(g, .0022)
+def finger(q, i): r = FR_[i]; a, b, c, e = bone_(i); d = chain(q, [(a, r+.0010), (b, r+.0003), (c, r-.0004), (e, r*.90)], .006); f = curl((FA+FB)/2); g = (q-b)@f; return d+.0007*ring(g, .0022)
 def fingers(q):
     d = None
     for i in range(4): e = finger(q, i); d = e if d is None else np.minimum(d, e)
     return d
 TH = [A(.028, .022, -.009), A(.054, .053, -.021), A(.062, .084, -.031), A(.060, .107, -.038)]
-def thumb(q): return chain(q, list(zip(TH, (.0225, .0175, .0145, .0126))), .014)
+def thumb(q): return chain(q, list(zip(TH, (.0205, .0156, .0130, .0112))), .010)
 def glove(P):
-    q = hand(P); d = box(q, (0, .054, .000), (.052, .049, .0215), .0205); d = smin(d, cone(q, A(0, -.040, 0), A(0, .02, 0), .044, .043), .03); d = smin(d, fingers(q), .008); d = smin(d, thumb(q), .014)
+    q = hand(P); d = box(q, (0, .054, .000), (.052, .049, .0185), .0175); d = smin(d, cone(q, A(0, -.040, 0), A(0, .02, 0), .043, .042), .03); d = smin(d, fingers(q), .005); d = smin(d, thumb(q), .012)
     pad = smax(np.abs(d-.0015)-.0030, smax(np.maximum(np.abs(q[..., 0]+.002)-.044, np.abs(q[..., 1]-.046)-.032), .006-q[..., 2], .004), .003); d = np.minimum(d, pad); d = smin(d, smax(np.abs(np.hypot(q[..., 0], q[..., 2])-.0455)-.0030, np.abs(q[..., 1]+.006)-.011, .003), .003); return smax(d, -.036-q[..., 1], .006)-.0006*wob(q, 46, 3, 4)
 # ------------------------------------------------------------------ boots: leather with a cap, straps and a thick grey sole
 def bq(P): return P-A(J['Ankle'][0]+.006, 0, .0)
