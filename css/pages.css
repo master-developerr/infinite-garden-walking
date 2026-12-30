@@ -113,3 +113,15 @@
   #faq .aside { position: static; }
 }
 @media (min-width: 821px) and (min-height: 560px) { #faq .asked { gap: 8px; } #faq summary { padding-top: clamp(12px, 1.9svh, 22px); padding-bottom: clamp(12px, 1.9svh, 22px); } #faq { padding-top: clamp(78px, 10svh, 110px); } }
+@media (min-width: 821px) and (min-height: 560px) { #words { min-height: 100svh; display: flex; align-items: center; padding-top: clamp(70px, 9svh, 120px); padding-bottom: clamp(40px, 6svh, 90px); } #words .inner { width: 100%; } }
+
+/* what should we grow first: the astronaut with his seedling, and one small plant for each question that grows when it is opened */
+#faq .bed { position: relative; margin-top: clamp(20px, 3.6svh, 42px); display: flex; align-items: flex-end; gap: clamp(14px, 2.2vw, 30px); max-width: 540px; padding-bottom: 8px; }
+#faq .bed::before { content: ""; position: absolute; left: -2%; right: 0; bottom: 0; height: 14px; border-radius: 50%; background: radial-gradient(closest-side, rgb(214 184 144 / .85), rgb(214 184 144 / 0)); }
+#faq .tend { position: relative; height: clamp(150px, 21svh, 196px); width: auto; filter: drop-shadow(0 8px 7px rgb(80 55 25 / .20)); }
+#faq .row { position: relative; flex: 1; display: flex; align-items: flex-end; justify-content: space-between; padding-bottom: 2px; }
+#faq .sprout { width: clamp(26px, 3vw, 40px); height: auto; overflow: visible; transform-origin: 50% 100%; transform: scale(.24); transition: transform .9s cubic-bezier(.25, 1.45, .4, 1); }
+#faq .sprout .st { fill: none; stroke: #3f9d63; stroke-width: 3; stroke-linecap: round; } #faq .sprout .lf { fill: var(--l); } #faq .sprout .bud { fill: var(--c); }
+#faq .hint { margin-top: 6px; font-size: .8125rem; letter-spacing: .02em; color: var(--mute, #6b6f7c); max-width: none; }
+#faq:has(details:nth-of-type(1)[open]) .sprout:nth-child(1), #faq:has(details:nth-of-type(2)[open]) .sprout:nth-child(2), #faq:has(details:nth-of-type(3)[open]) .sprout:nth-child(3), #faq:has(details:nth-of-type(4)[open]) .sprout:nth-child(4), #faq:has(details:nth-of-type(5)[open]) .sprout:nth-child(5), #faq:has(details:nth-of-type(6)[open]) .sprout:nth-child(6) { transform: scale(1); }
+@media (max-width: 820px) { #faq .tend { height: 150px; } #faq .bed { max-width: 100%; } }

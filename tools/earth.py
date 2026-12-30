@@ -1,9 +1,9 @@
-"""The Earth in the word growth: the true coastlines (tools/land-110m.json, Natural Earth, public domain), land coloured by climate, rain and height, sea by depth, clouds that turn round low pressure as they do.
+"""The Earth in the word growth: the true coastlines (tools/land-50m.json, Natural Earth, public domain), land coloured by climate, rain and height, sea by depth, clouds that turn round low pressure as they do.
 python tools/earth.py -> textures/earth-<fingerprint>.webp (colour; alpha = 1 - cloud). js/desert.js gets the new name."""
 import glob, hashlib, io, json, os, re
 import numpy as np
 from PIL import Image, ImageDraw
-F = np.float32; W, H = 2048, 1024; SS = 2
+F = np.float32; W, H = 3072, 1536; SS = 2
 def st(a, b, v): t = np.clip((v-a)/(b-a), 0, 1); return t*t*(3-2*t)
 lon = (np.arange(W)+.5)/W*360-180; lat = 90-(np.arange(H)+.5)/H*180; LO, LA = np.meshgrid(lon, lat); la, lo = np.radians(LA), np.radians(LO); P = np.stack([np.cos(la)*np.cos(lo), np.sin(la), np.cos(la)*np.sin(lo)], -1).astype(F)
 rng = np.random.default_rng(11); PERM = rng.permutation(256); G = rng.normal(size=(256, 3)).astype(F); G /= np.linalg.norm(G, axis=1, keepdims=True)
@@ -22,7 +22,7 @@ def blur(a, r):
         for ax in (0, 1): q = [(0, 0), (0, 0)]; q[ax] = (r+1, r); c = np.cumsum(np.pad(a.astype(np.float64), q, mode='wrap' if ax else 'edge'), ax); m = a.shape[ax]; a = (np.take(c, np.arange(2*r+1, 2*r+1+m), ax)-np.take(c, np.arange(m), ax))/(2*r+1)
     return a.astype(F)
 # ------------------------------------------------------------------ land: the arcs of the map, unpacked
-D = json.load(open('tools/land-110m.json')); (sx, sy), (tx, ty) = D['transform']['scale'], D['transform']['translate']; ARC = []
+D = json.load(open('tools/land-50m.json')); (sx, sy), (tx, ty) = D['transform']['scale'], D['transform']['translate']; ARC = []
 for a in D['arcs']: q = np.cumsum(np.array(a, float), 0); ARC.append(q*[sx, sy]+[tx, ty])
 def ring(r): return np.concatenate([(ARC[i] if i >= 0 else ARC[~i][::-1])[(0 if k == 0 else 1):] for k, i in enumerate(r)])
 im = Image.new('L', (W*SS*2, H*SS*2), 0); d = ImageDraw.Draw(im); obj = D['objects']['land']; geo = obj['geometries'] if 'geometries' in obj else [obj]
