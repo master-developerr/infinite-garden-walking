@@ -6,7 +6,7 @@ const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [..
 const root = document.documentElement, bar = $('#bar'), nav = $('#nav'), burger = $('.burger'), people = $('#people'), process = $('#process');
 
 // ---------------------------------------------------------------- loading: the three bars of the E fill up while the desert is prepared. Then the name glides into the header and the astronaut sets off
-const LANDED = 2.5, scene = import('./main.js').then(() => true, (e) => { console.info('No scene here:', e.message); return false; }), still = () => { const n = $('#scene noscript'); if (n) n.outerHTML = n.textContent; };       // a finished picture stands in where the scene cannot
+const LANDED = 2.5, LENGTH_ = 3, scene = import('./main.js').then(() => true, (e) => { console.info('No scene here:', e.message); return false; }), still = () => { const n = $('#scene noscript'); if (n) n.outerHTML = n.textContent; };       // a finished picture stands in where the scene cannot
 let begun = false, seated = false;
 if (root.classList.contains('loading')) open(); else { $('#mark').remove(); $('#wait').remove(); walk.skip = walk.go = begun = seated = true; scene.then((ok) => ok || still()); }
 async function open() {
@@ -30,6 +30,7 @@ function tell(key, make, { trigger = key, from = 98, to = 66 } = {}) {
 }
 gsap.ticker.add((_, ms) => {
   const y = scrollY, s = Math.min(ms, 60) / 1000; if (calm) return; const v = Math.abs(y - spot) / innerHeight / Math.max(ms / 1000, 0.008); pace += (v - pace) * (1 - Math.exp(-s / (v > pace ? 0.07 : 0.25))); spot = y; const rate = 1 + Math.min(pace, 8) * 0.8;       // pace: screens a second
+  if (begun && y > innerHeight * 0.5 && !seated && (way < 1 || said < 1 || walk.time < LENGTH_)) { seated = walk.skip = true; }       // whoever leaves the opening before it is over finds it finished when coming back: the scene stands still while it is out of sight, so it must not stop half way
   if (begun && way < 1) tale.progress(way = seated ? 1 : Math.min(1, way + s * rate / tale.duration()));
   walk.rate = rate + (y > innerHeight * 0.1 ? 1.5 : 0) + (y > innerHeight * 0.4 ? 4 : 0); if (begun && said < 1 && (seated || walk.time > LANDED)) say.progress(said = seated ? 1 : Math.min(1, said + s * walk.rate / say.duration()));       // whoever scrolls on sees the rope being pulled faster
   if (flight) { const to = clamp(y / trip.long) * TRIP, was = flown, k = 11, far = flown - to, push = (drift + k * far) * s, fade = Math.exp(-k * s); flown = to + (far + push) * fade; drift = (drift - k * push) * fade; if (Math.abs(to - flown) < 0.0006 && Math.abs(drift) < 0.002) { flown = to; drift = 0; } if (flown !== was) flight.time(flown); }       // the camera hangs on the scrollbar, on a soft spring: it sets off gently and comes to rest gently, whatever the wheel does
