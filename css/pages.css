@@ -84,3 +84,16 @@
 }
 @media (max-width: 460px) { .logos ul { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @media (min-width: 821px) and (max-width: 1100px) { .logos ul { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+
+/* ---------- from idea to launch, in the hues of the logo: one for each step, from red through violet to blue. The sky glows in the colour of the step; the walked steps stay coloured on the rail */
+@property --cur { syntax: "<color>"; inherits: true; initial-value: #d2482f; }
+.steps li:nth-child(1) { --c: #d2482f; --n: #c4307f; } .steps li:nth-child(2) { --c: #c4307f; --n: #8b3d9f; } .steps li:nth-child(3) { --c: #8b3d9f; --n: #5b3bd0; } .steps li:nth-child(4) { --c: #5b3bd0; --n: #1f38d3; } .steps li:nth-child(5) { --c: #1f38d3; --n: #2f7be6; } .steps li:nth-child(6) { --c: #2f7be6; --n: #1f38d3; }
+.orbit { --cur: #d2482f; transition: --cur 1s var(--ease); } .orbit:has(.steps li:nth-child(2).now) { --cur: #c4307f; } .orbit:has(.steps li:nth-child(3).now) { --cur: #8b3d9f; } .orbit:has(.steps li:nth-child(4).now) { --cur: #5b3bd0; } .orbit:has(.steps li:nth-child(5).now) { --cur: #1f38d3; } .orbit:has(.steps li:nth-child(6).now) { --cur: #2f7be6; }
+.orbit::before { content: ""; position: absolute; z-index: -2; inset: 0; pointer-events: none; background: radial-gradient(52% 64% at 76% 26%, color-mix(in srgb, var(--cur) 24%, transparent), transparent 72%), radial-gradient(44% 50% at 8% 6%, color-mix(in srgb, var(--cur) 12%, transparent), transparent 70%), radial-gradient(60% 40% at 50% 100%, color-mix(in srgb, var(--cur) 10%, transparent), transparent 70%); }
+.steps button > i { background: linear-gradient(96deg, var(--c), var(--n)); -webkit-background-clip: text; background-clip: text; color: transparent; padding-bottom: .08em; font-weight: 600; letter-spacing: -.055em; }
+.steps small { display: inline-flex; align-items: center; gap: 10px; position: fixed; left: var(--edge); top: calc(clamp(92px, 15svh, 150px) + var(--head) * 1.04 + 1.2svh); height: 30px; padding: 0 14px 0 10px; border-radius: 99px; background: #fff; box-shadow: 0 0 0 1px rgb(20 33 58 / .08), 0 6px 16px rgb(20 33 58 / .08); font-size: .8125rem; font-weight: 600; letter-spacing: .02em; line-height: 1; pointer-events: none; opacity: 0; translate: 0 18px; transition: opacity .3s, translate .7s var(--ease); } .steps small::before { content: ""; width: 10px; height: 10px; border-radius: 50%; background: var(--c); box-shadow: 0 0 0 4px color-mix(in srgb, var(--c) 22%, transparent); }
+.steps .past small { translate: 0 -18px; } .steps .now small { opacity: 1; translate: 0; transition: opacity .5s .1s, translate .8s var(--ease) .04s; }
+.steps button::before { background: var(--c); height: 4px; top: -2.5px; border-radius: 4px; } .steps button { border-top-color: rgb(20 33 58 / .16); } .steps .now b { color: var(--c); } .steps .past b { color: var(--ink); } .steps span { color: #4c5469; }
+.steps li:not(.now) button:hover b { color: var(--c); }
+@media (max-width: 820px) { .steps small { display: none; } }
+@media (prefers-reduced-motion: reduce) { .orbit { transition: none; } }

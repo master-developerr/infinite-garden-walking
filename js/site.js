@@ -87,7 +87,7 @@ const slow = (t) => { t = clamp(t); return t * t * (3 - 2 * t); }, mix = (a, b, 
 
 // two sections play by themselves: the people, and the way from idea to launch. When nobody scrolls, the page glides on at a walking pace and stops at the last picture. The visitor always comes first: a wheel, a finger or a key takes over at once,
 // a click or a tap makes it stay where it is, and whoever scrolls back is left in peace
-const rides = [{ box: process, end: 0.945, pace: 0.255 }], ride = { on: null, y: 0, v: 0, since: 0, last: scrollY, down: false, held: false, touch: false };       // pace: screens a second
+const rides = [], ride = { on: null, y: 0, v: 0, since: 0, last: scrollY, down: false, held: false, touch: false };       // pace: screens a second
 const hands = (e) => { ride.on = null; ride.since = performance.now(); if (e.type === 'touchstart') ride.touch = true; if (e.type === 'wheel') { ride.held = false; ride.down = e.deltaY > 0; } if (e.type === 'touchmove') ride.held = false; if (e.type === 'click') ride.held = true; };
 function glide(ms) {
   const y = scrollY, now = performance.now(), s = Math.min(ms, 60) / 1000;
@@ -107,7 +107,7 @@ const brake = (e) => {
 };
 if (!calm) {
   for (const t of ['wheel', 'touchstart', 'touchmove', 'keydown', 'click']) addEventListener(t, hands, { passive: true }); for (const t of ['touchend', 'touchcancel']) addEventListener(t, () => { ride.touch = false; ride.since = performance.now(); }, { passive: true });
-  gsap.ticker.add((_, ms) => glide(ms)); new IntersectionObserver((all) => { all.at(-1).isIntersecting ? addEventListener('wheel', brake, { passive: false }) : removeEventListener('wheel', brake); }).observe(process);
+  gsap.ticker.add((_, ms) => glide(ms));
 }
 
 // the pictures further down are fetched while the services are on the screen, so nobody scrolls faster than they load
@@ -115,7 +115,24 @@ new IntersectionObserver((all, me) => { if (!all.at(-1).isIntersecting) return; 
 
 
 const ask = () => { if (!asked) { asked = true; requestAnimationFrame(read); } }; addEventListener('scroll', ask, { passive: true }); addEventListener('resize', () => { measure(); ask(); });
-STEPS.forEach((li, i) => $('button', li).addEventListener('click', () => { if (calm) return show(i); const r = process.getBoundingClientRect(); scrollTo({ top: scrollY + r.top + (r.height - innerHeight) * (i + 0.25) / 5.6, behavior: 'smooth' }); })); show(0);
+if (calm) STEPS.forEach((li, i) => $('button', li).addEventListener('click', () => show(i))); show(0);
+// ---------------------------------------------------------------- from idea to launch: one turn of the wheel, one swipe or one key moves exactly one step (Brief, Call, Plan, Shoot, Launch, Read). Before the first and after the last the page scrolls as usual
+const pos = (i) => process.offsetTop + (process.offsetHeight - innerHeight) * (i + 0.25) / 5.6, st = { on: false, tween: null, y: 0, end: 0 }; let sWheeled = 0, sForce = 0, sPeak = 0, sTouch = null;
+function stepTo(i) { const y = pos(i); st.tween?.kill(); st.on = true; st.y = scrollY; const far = Math.abs(y - st.y) / innerHeight; st.tween = gsap.to(st, { y, duration: clamp(0.55 + far * 1.1, 0.7, 1.5), ease: 'power2.inOut', onUpdate() { scrollTo({ top: st.y, behavior: 'instant' }); }, onComplete() { st.on = false; st.end = performance.now(); } }); }
+function stepNext(dir) { const y = scrollY, near = 6, top = process.offsetTop; if (dir > 0) { if (y < top - 2) return null; const i = [0, 1, 2, 3, 4, 5].find((k) => pos(k) > y + near); return i === undefined ? null : i; } if (y <= top + near) return null; for (let k = 5; k >= 0; k--) if (pos(k) < y - near) return k; return null; }
+if (!calm) {
+  const wheelStep = (e) => {
+    if (e.ctrlKey || Math.abs(e.deltaX) > Math.abs(e.deltaY) || !e.deltaY || $('dialog[open]')) return; const now = performance.now(), d = Math.abs(e.deltaY) * (e.deltaMode === 1 ? 33 : e.deltaMode === 2 ? innerHeight : 1), dir = Math.sign(e.deltaY), quiet = now - sWheeled > 140, other = quiet || dir !== Math.sign(sForce), fading = !other && d < sPeak * 0.6, fresh = other || (now - st.end > 80 && d > Math.abs(sForce) * 1.35 + 6) || (now - st.end > 650 && !fading); sPeak = other ? d : Math.max(sPeak, d); sWheeled = now; sForce = dir * d;
+    if (st.on) { e.preventDefault(); return; } const to = stepNext(dir); if (to === null) { if (!fresh && (fading || now - st.end < 650) && scrollY > process.offsetTop - 2 && scrollY < pos(5) + 40) e.preventDefault(); return; } e.preventDefault(); if (fresh) stepTo(to);
+  };
+  addEventListener('touchstart', (e) => { sTouch = e.touches.length === 1 && !busy() && scrollY >= process.offsetTop - 2 ? { x: e.touches[0].clientX, y: e.touches[0].clientY, way: 0 } : null; }, { passive: true });
+  const swipeStep = (e) => { if (!sTouch || e.touches.length > 1) return; const dy = sTouch.y - e.touches[0].clientY, dx = sTouch.x - e.touches[0].clientX; if (!sTouch.way) { if (Math.abs(dx) > Math.abs(dy) + 4) { sTouch = null; return; } if (!dy) return; sTouch.way = Math.sign(dy); sTouch.to = st.on ? -1 : stepNext(sTouch.way); if (sTouch.to === null) { sTouch = null; return; } } if (e.cancelable) e.preventDefault(); if (sTouch.to >= 0 && Math.abs(dy) > 18) { stepTo(sTouch.to); sTouch.to = -1; } };
+  for (const t of ['touchend', 'touchcancel']) addEventListener(t, () => { sTouch = null; }, { passive: true });
+  addEventListener('keydown', (e) => { if (e.altKey || e.ctrlKey || e.metaKey || busy() || e.target.closest?.('input, textarea, select, [contenteditable]')) return; const on = e.target.closest?.('button, a, summary'), dir = e.key === 'ArrowDown' || e.key === 'PageDown' ? 1 : e.key === 'ArrowUp' || e.key === 'PageUp' ? -1 : e.key === ' ' && !on ? (e.shiftKey ? -1 : 1) : 0; if (!dir) return; const to = stepNext(dir); if (st.on) e.preventDefault(); else if (to !== null) { e.preventDefault(); if (!e.repeat) stepTo(to); } });
+  new IntersectionObserver((all) => { for (const [n, f] of [['wheel', wheelStep], ['touchmove', swipeStep]]) all.at(-1).isIntersecting ? addEventListener(n, f, { passive: false }) : removeEventListener(n, f); }).observe(process);
+  STEPS.forEach((li, i) => $('button', li).addEventListener('click', () => stepTo(i)));
+}
+
 
 // ---------------------------------------------------------------- the planet: built shortly before it is seen, drawn only while it is
 const globe = $('#globe'); let seen = false;
