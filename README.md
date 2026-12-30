@@ -18,23 +18,23 @@ Then open http://localhost:5174. Opening `index.html` by double-click does not w
 ## The page, from top to bottom
 
 Loading: the bars of the logo fill up · the desert and the headline · the camera comes close: three numbers counted in dots · the camera goes round: five services as cards, the astronaut behind them ·
-the people as a comic page, until the print dots grow into plain coral and they dissolve into it · work ·
-three full-screen films in parallax, each drifting far behind its moving window · from idea to launch, round a small green planet · in their words · brands · questions · a low footer.
+the three founders behind a dune, one after the other in front · work ·
+three full-screen films in parallax, each drifting far behind its moving window · from idea to launch, over a planet of sand · in their words · brands · questions · a low footer.
 
-The look follows one system, written down in `DESIGN.md`: white, one typeface and three colours, 80 parts coral, 15 apricot, 5 blue ink.
+The look follows one system, written down in `DESIGN.md`: one desert, one astronaut: a white sky, sand, blue ink, one typeface.
 
 - All words are in `index.html`, `privacy.html` and `terms.html`. Look and sizes: `css/site.css`. Header glass, scroll stories, films and pop-ups: `js/site.js`.
 - **Own films:** replace `media/<name>-1920.mp4` (large screens), `-960.mp4` (small ones), `-tall.mp4` (upright phones, 760 x 1080) and the stills `<name>.webp` and `<name>-tall.webp`. The ones here are from Mixkit under its Stock Video Free License (items 50639, 4188 and 52427), which allows commercial use.
 - **The brief** opens the visitor's own mail program, addressed to hello@mediahues.com. To send it straight from the page, post the form to a form service in the `submit` handler of `js/site.js`.
-- **The planet** (`js/globe.js`) is a real three-dimensional ball: it follows the scrollbar directly; `SIXTH` is the turn for one step, `CYCLES` the walk cycles he makes meanwhile, `MAKE` builds the six objects. `images/walk.webp` holds 48 pictures of one walk cycle, taken from the model of the opening scene.
+- **The planet** (`js/globe.js`) follows the scrollbar directly; `STEP` is the angle from one thing to the next, `CYCLE` the metres for two steps, `MAKE` builds the six objects. `images/walk-desert.webp` holds 32 pictures of the walk (`tools/_studio.mjs`, `tools/_studio.py`).
 - **The logo** is drawn by `tools/logo.py` and pasted as a small drawing into the pages.
 - **Numbers:** change the text and both `data-n` in `index.html`; `js/dots.js` draws as many dots.
-- **The people:** `tools/ink.py` draws `images/team/<name>-ink.webp` from a cut-out photograph in `reference/_team/`.
+- **The people:** `images/team/<name>.webp`, black and white, cut out, about 830 px high.
 - **Search and sharing:** `robots.txt`, `sitemap.xml`, `llms.txt`, the page head and `images/share.jpg`. All carry the address of the live site: when the domain changes, replace `infinite-garden-walking.vercel.app` in these files and in the three pages.
 - **Security:** `vercel.json` sends a strict content policy. The two scripts written into `index.html` are allowed by their fingerprint: after changing one of them, its `sha256-` value there must be renewed, or the browser will refuse it (its console prints the new value).
 - **The performance:** the times are in `compose` in `js/desert.js`; `LANDED` in `js/site.js` is the moment the text around the headline appears.
 - Scroll animation: GSAP 3.15 with ScrollTrigger and SplitText, served from `vendor/gsap/`.
-- Fonts: Red Hat Display and Mona Sans, SIL Open Font License, served from `fonts/`.
+- Fonts: Red Hat Display, SIL Open Font License, served from `fonts/`.
 
 ## Loading and speed
 

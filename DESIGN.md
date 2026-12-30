@@ -1,6 +1,6 @@
 # Media Hues: one system
 
-**Idea.** "Colouring your growth": the hues of the logo pull colour into the page. An astronaut brings the headline down from the sky on a rope; its colour runs out from the Earth, the o of growth. Below, one warm hue from top to bottom: coral leads, its neighbour apricot supports it, blue ink only writes. Dots count the years, brands and events, print the ground behind the people, hold the brand logos and fill the buttons. The rainbow belongs to the headline alone, the desert to the opening.
+**Idea.** "Colouring your growth": the hues of the logo pull colour into the page. An astronaut in a white desert brings the headline down from the sky. The whole page stays in that desert: a white sky that is the page itself, sand at the foot of the scenes, large thin type in ink, white cards. The same astronaut walks from idea to launch, listens beside the questions and walks on at the end.
 
 **Logo.** MEDIA thin, HUES bold, the E as three bars: red `#d2482f`, violet `#8b3d9f`, blue `#1f38d3` (`tools/logo.py` draws `images/logo.svg`, `logo-white.svg`, `icon.svg`). While the page loads the bars fill up; then the name glides into the header. Over dark films the bars are lighter, over coral they are ink. The three bars alone are the small sign: browser tab, arm badges.
 
@@ -10,25 +10,29 @@
 
 **Full-service agency.** Scrolling on, the camera goes round to the front and the five services come up as cards in one line. The astronaut stands behind the last one, a hand on the fourth card and one on the fifth. On phones the cards are rows of one sheet and the astronaut leans on its top edge.
 
-**Colour.** Primary, 80 parts: coral `#f36c4c` (`#cf4022` for text on white). Secondary, 15 parts, next to it on the wheel: apricot `#fbb97c`, and its pale tint `#fee7d3` for grounds. Opposite, 5 parts: ink `#14213a`, for text, small buttons and the last piece of a strip, never as a ground of a section. White between them, `#5e6370` grey text, `#ebe1da` hairlines. Every section carries all three, so no part of the page looks like another brand.
+**Colour.** Ground `#fdfdfc` (the sky), sand `#e3cba9`, ink `#14213a` for text and buttons, `#5e6370` grey text, `#dcdee3` hairlines. The spectrum of the headline (`--spectrum`) appears three times only: in the headline, on "hues" and on "grow". Coral `#f36c4c` and apricot belong to the dots of the numbers, the six things on the planet and the fill of a pressed button.
 
-**Type.** Red Hat Display for everything that is read: headings 600, leading sentences 550, reading 400. Mona Sans Expanded Black only where the page becomes a comic: the title and names of the people, the quote marks, the error page. Sizes: `--head` for section headings, `--mid` for leading sentences and names, 1.0625rem for reading.
+**Type.** Red Hat Display for everything. Section headings are large and light (450, tracking -.045em), names and card titles 600, reading 400. Sizes: `--head` for section headings, `--mid` for leading sentences, 1.0625rem for reading.
 
-**Layout.** One outer margin (`--edge`), a narrow column that names and a wide one that shows, hairlines between rows, corners of 3px. Cards only where the astronaut holds them (services) or where something is taken in the hand (client card, questions): white, `--card` corners, one soft blue shadow.
+**Layout.** One outer margin (`--edge`). Hairlines between rows (projects, steps, questions). White cards with one soft blue shadow for services, quotes and brands, `#e6e7ec` border. Pictures have round corners, 18 to 30px.
 
-**Pictures.** One standard for every photograph: 3:2, corners of 3px, the same width within a group, and the same strip along the foot, 6px high, 80 / 15 / 5. The five service photographs are brought to one light and one strength of colour. Small and factual, never across the page. The client's own work keeps its colours.
+**Pictures.** The client's own work keeps its colours. The founders are their own photographs in black and white, cut out, faces and clothes untouched. Astronaut and dunes are photographed in the scene of the opening (see Studio).
 
-**Selected work.** Three pictures on one line, each with a strip of four small ones. Moving across a picture leafs through them; the strip shows which one is on.
+**Selected work.** One large picture, the three projects as a list beside it. Pointing at a project, or scrolling on, opens its picture; moving across the picture leafs through its photographs. On phones each project has its own picture.
 
 **Films.** The only full-screen pictures, in three depths: the window moves with the page, the film far behind it at a quarter of that pace while it comes slowly nearer, the title a little ahead. No other transition here. Upright screens get upright films, cut around the subject.
 
-**People.** A page of a comic. A huge heavy title on a print screen of coral dots; in front of it the three founders drawn in ink (`tools/ink.py` makes the drawings from the photographs: outline, black, print dots, faces unchanged), cut by the edge of the screen, each with a caption box. On scrolling the dots grow into one another until coral has the ground, the title turns to ink, the three step forward and dissolve, and the sentence appears. No rays or bursts behind them.
+**People.** The three founders come up from behind a dune under the large title. Scrolling brings one after the other to the front, the others step back into the haze; at the end all three stand together and the sentence takes the place of the title. Names and roles stand on the sand. No cut, no box. The heads never cover the title (`--tall`).
 
-**Words.** A band in apricot with one client and a helmet in a round cut; below it the title, and the other client on a white card with a laptop. Quotes are the clients' own words, unchanged, and light up word by word. Round, curly quote mark in coral (`--quote`).
+**Words.** Two white cards with a photograph inside. Quotes are the clients' own words, unchanged, and light up word by word.
 
-**Brands.** Big dots on two rows that roll against each other and pick up the pace of the page.
+**Brands.** The logos in black on white cards, two rows that roll against each other and pick up the pace of the page.
 
-**Edges.** Where a coloured section meets white, the colour runs out in print dots: above and below the people, above the footer. Nowhere else.
+**From idea to launch.** The back of a planet of sand fills the foot of the screen (`js/globe.js`). The astronaut walks over it from one thing to the next, leaving prints; things that are passed sink into the sand. The step stands large in the sky, all six names on the sand.
+
+**Questions.** The astronaut from the front on the left, the questions as lines on the right.
+
+**The end.** Low: the question in the sky, one button, the astronaut walking away, one line of small print on the sand.
 
 **Motion.** GSAP with ScrollTrigger and SplitText. Every arrival follows the pace of the scroll: scroll fast and it finishes fast, so nothing is missed (`tell` in `js/site.js`). Buttons fill with a dot from where the pointer came in and give a little when pressed. Clients' sentences light up word by word. The planet follows the scrollbar directly. With reduced motion everything stands still and all content is visible.
 
@@ -36,10 +40,11 @@
 
 **Writing.** Plain and short, sentence case. Every line says something that can be checked: who does it, what you get, when. One main action everywhere, "Send a brief", with the promise beside it: a strategist replies within one working day. No labels above headings but the one "FAQ", no figures we cannot support, client quotes unchanged, no long dashes. The headline is pictures of letters in the scene and a real `h1` in the page.
 
+## Studio
+`node tools/_studio.mjs tools/studio.list.js`, then `python tools/_studio.py`: photographs astronaut and dunes from any side on a transparent ground, for `images/walk-desert.webp` (32 pictures of the walk) and `images/scene/{face,crest,away,away-tall}.webp`. Do this again after the suit or the sand has changed.
+
 ## Phones: no empty band
 The screen of a phone grows when the browser's bars slide away. Every pinned screen (opening, people, planet) is `100lvh` tall, and what stands at its foot is lifted by `--bars`, the part still hidden. The opening keeps its framing (`hs` in `js/main.js`) and shows more sand below. On phones nothing is stretched to a screen height: the client pages are as tall as their words, and the films follow the work at once. Test both states: `SV=.83 node tools/_site.mjs w412x862 …` (bars away) and `SV=.83 DV=.83 LV=1.206 … w412x715` (bars shown).
-
-Robin's ink picture has its own treatment in `tools/ink.py` (`robin`), because the photograph is burnt out: solid hair, clean lenses, shade on the face.
 
 ## Films and glass (last set)
 Films: the film runs against the page (22vh either way) and pulls back from 1.6 to 1.16 as its window fills the screen; titles fly ahead by 42vh, the line beside them by 74vh on wide screens. The zoom must always cover the shift (test: `reference/_i20.js`).
@@ -59,7 +64,7 @@ All of it is code; no film, no bought model.
 - `js/light.js`: the colour of the page (`PAPER`), and mist along the line of sight. On a white page light cannot be added, so the glow round the headline is a tint, made with CSS.
 - Suit: painted sheet with seams and occlusion, relief sheet and weave turned into real slopes, matt cloth, gold visor (see v16), the logo printed straight into the cloth of both sleeves (no plate, no border: weave, folds and shade go through it), taken from the logo in the page.
 - Arms: one chain from shoulder to glove. The hand swings round the shoulder in an arc, the elbow follows without ever flipping, the forearm takes half of the glove's turn, and near full stretch the arm gives way softly.
-- Visor: the far desert in the glass turns with the camera (`uFace`), so its shade is the same on all three screens; gloves, rope and chest are mirrored where they really are.
+- Visor: a mirror like water. Dunes and clouds are mirrored from where they really are and slide past as the astronaut moves (`uSlide`), gloves, rope, planet and chest too, and at the numbers and services the sheets that stand opposite (`opposite` in `js/mirror.js`). Only the broad light turns with the camera (`uFace`), so the shade of the gold stays the same.
 - Scrolling: desert, numbers and services are three stops (`stops`, `go`, `next` in `js/site.js`). One turn of the wheel, swipe or key goes to the next one and the camera makes the whole way by itself; after the services the page scrolls freely. Not with reduced motion.
 - Camera: `views` in `js/desert.js` sets the three positions, `between` joins them. The canvas lies over the page and is transparent; invisible planes in the scene stand where the cards are, so the astronaut can be behind a card with the hands in front. The times are in the timeline `flight` in `js/site.js`, counted in screens of scrolling.
 - Small graphics chips: the show runs at reduced sharpness, at rest it is drawn in full sharpness about 40 times a second. Strong ones draw up to 3840 wide. `?4k` forces that (for pictures; slow on small chips).
@@ -78,7 +83,5 @@ Everything overlaps: `index.html` asks for the model, the Earth and (on touch sc
 
 ## Still pictures
 `node tools/_still.mjs`, then `python tools/_still.py`, (with `GPU=--force_high_performance_gpu` on a laptop with two graphics chips) draw the pictures for devices without 3D from the scene itself: `images/scene/first*.webp`, `numbers.webp` and `images/share.jpg`.
-
-Questions: photograph card (radius up to 42px) on the left, stays while the questions scroll; each question its own card, the open one on `--pale`.
 
 `index.html`, `css/site.css` and `js/site.js` are edited directly. The old generators `tools/_v13.py` and `_build12.py` would overwrite them and must not be run.
