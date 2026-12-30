@@ -87,6 +87,8 @@ function show(i) { if (i === step) return; step = i; STEPS.forEach((li, k) => { 
 const crew = $$('.crew li'), group = $('.crew'), shots = $$('.shot'), hold = $('#hold'); let lead = -1, shot = -1, pointed = false;
 function front(i) { if (i === lead) return; lead = i; group.classList.toggle('all', i === 3); crew.forEach((li, k) => li.classList.toggle('on', k === i)); }
 function open_(i) { if (i === shot) return; shot = i; shots.forEach((b, k) => b.classList.toggle('on', k === i)); }
+// the pictures further down are fetched while the services are on the screen, so nobody scrolls faster than they load
+new IntersectionObserver((all, me) => { if (!all.at(-1).isIntersecting) return; me.disconnect(); $$('.quote img, .aside img, #contact img, .crest, .crew img, .frames img:first-child').forEach((i) => { i.fetchPriority = 'auto'; i.loading = 'eager'; }); }, { rootMargin: '120% 0px' }).observe(people);
 front(calm ? 3 : 0); open_(0); shots.forEach((b, i) => { b.addEventListener('pointerenter', (e) => { if (e.pointerType !== 'touch') { pointed = true; open_(i); } }); b.addEventListener('focus', () => { if (b.matches(':focus-visible')) { pointed = true; open_(i); } }); }); $('.shots').addEventListener('pointerleave', () => { pointed = false; });
 if (matchMedia('(hover: hover)').matches) crew.forEach((li, i) => li.addEventListener('pointerenter', () => { if (lead !== 3) front(i); }));
 const ask = () => { if (!asked) { asked = true; requestAnimationFrame(read); } }; addEventListener('scroll', ask, { passive: true }); addEventListener('resize', () => { measure(); ask(); });
