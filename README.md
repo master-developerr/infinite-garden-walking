@@ -26,7 +26,7 @@ The look follows one system, written down in `DESIGN.md`: one desert, one astron
 - All words are in `index.html`, `privacy.html` and `terms.html`. Look and sizes: `css/site.css`. Header glass, scroll stories, films and pop-ups: `js/site.js`.
 - **Own films:** replace `media/<name>-1920.mp4` (large screens), `-960.mp4` (small ones), `-tall.mp4` (upright phones, 760 x 1080) and the stills `<name>.webp` and `<name>-tall.webp`. The ones here are from Mixkit under its Stock Video Free License (items 50639, 4188 and 52427), which allows commercial use.
 - **The brief** opens the visitor's own mail program, addressed to hello@mediahues.com. To send it straight from the page, post the form to a form service in the `submit` handler of `js/site.js`.
-- **The planet** (`js/globe.js`) follows the scrollbar directly; `STEP` is the angle from one thing to the next, `CYCLE` the metres for two steps, `MAKE` builds the six objects. `images/walk-desert.webp` holds 32 pictures of the walk (`tools/_studio.mjs`, `tools/_studio.py`).
+- **The planet** (`js/globe.js`) follows the scrollbar directly; `STEP` is the angle from one thing to the next, `CYCLE` the metres for two steps, `MAKE` builds the six objects. `images/walk-clear.webp` holds 32 pictures of the walk (`tools/_studio.mjs`, `tools/_studio.py`).
 - **The logo** is drawn by `tools/logo.py` and pasted as a small drawing into the pages.
 - **Numbers:** change the text and both `data-n` in `index.html`; `js/dots.js` draws as many dots.
 - **The people:** `images/team/<name>.webp`, black and white, cut out, about 830 px high.
