@@ -35,11 +35,11 @@ export const flat = (fragmentShader, uniforms = {}) => new THREE.ShaderMaterial(
 export async function bake(renderer, low, phone, sun) {
   const most = renderer.capabilities.maxTextureSize, edge = { depthBuffer: false, wrapS: THREE.RepeatWrapping, wrapT: THREE.RepeatWrapping, magFilter: THREE.LinearFilter };
   const ready = async (m) => { const s = new THREE.Scene(); s.add(new THREE.Mesh(quad, m)); await renderer.compileAsync(s, eye); };       // the driver prepares them all at once, beside the page
-  const map = (n, code, aniso) => ({ size: Math.min(n, most), aniso, first: flat(HEIGHT(code)), last: flat(MAP(code), { uSize: { value: 0 }, tHeight: { value: null } }) }), all = { sand: map(phone ? 2048 : 4096, SAND, low ? 2 : 16), weave: map(low ? 1024 : 2048, WEAVE, low ? 2 : 16) }, out = {};
-  await Promise.all(Object.values(all).flatMap((m) => [m.first, m.last]).map(ready));
+  const map = (n, code, aniso) => ({ size: Math.min(n, most), aniso, first: flat(HEIGHT(code)), last: flat(MAP(code), { uSize: { value: 0 }, tHeight: { value: null } }) }), all = { sand: map(phone ? 2048 : 4096, SAND, low ? 2 : 16), weave: map(low ? 1024 : 2048, WEAVE, low ? 2 : 16) }, out = {}, m = flat(AROUND(low ? 90 : 220), { uSun: { value: sun }, tSand: { value: null } });
+  const view = ready(m); await Promise.all(Object.values(all).flatMap((m) => [m.first, m.last]).map(ready));
   for (const [name, m] of Object.entries(all)) {
     const t = new THREE.WebGLRenderTarget(m.size, m.size, { ...edge, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter, anisotropy: m.aniso }); m.last.uniforms.uSize.value = m.size; const high = new THREE.WebGLRenderTarget(m.size, m.size, { ...edge, format: THREE.RedFormat, type: THREE.HalfFloatType, minFilter: THREE.LinearFilter }); print(renderer, high, m.first); m.last.uniforms.tHeight.value = high.texture; await new Promise((r) => setTimeout(r, 0));
     print(renderer, t, m.last); high.dispose(); m.first.dispose(); m.last.dispose(); out[name] = t.texture; await new Promise((r) => setTimeout(r, 0));
   }
-  const W = low ? 1024 : 2048, t = new THREE.WebGLRenderTarget(W, W / 2, { depthBuffer: false, wrapS: THREE.RepeatWrapping, wrapT: THREE.ClampToEdgeWrapping, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter, magFilter: THREE.LinearFilter }), m = flat(AROUND(low ? 90 : 220), { uSun: { value: sun }, tSand: { value: out.sand } }); await ready(m); print(renderer, t, m); m.dispose(); out.around = t.texture; return out;
+  const W = low ? 1024 : 2048, t = new THREE.WebGLRenderTarget(W, W / 2, { depthBuffer: false, wrapS: THREE.RepeatWrapping, wrapT: THREE.ClampToEdgeWrapping, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter, magFilter: THREE.LinearFilter }); m.uniforms.tSand.value = out.sand; await view; print(renderer, t, m); m.dispose(); out.around = t.texture; return out;
 }

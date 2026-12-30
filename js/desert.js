@@ -152,15 +152,19 @@ export class Desert {
     tl.to(act, { hue: 1, duration: 1.05, ease: 'power1.out' }, 4.60).to(act, { lean: 0.70, duration: 0.9, ease: 'sine.inOut' }, 4.86).to(act, { watch: 1, duration: 0.9 }, 5.0).set({}, {}, LENGTH);
   }
 
+  // the graphics chip prepares its programs while the files are still coming down: the scene stands complete, only its pictures are blank
+  begin() {
+    if (this.earth) return; this.suit.stand(); this.suit.light.uSun.value = this.day; this.earth = planet(new THREE.Texture(), this.hemp, this.suit.light.uHue); this.scene.add(...this.cards, this.sand.mesh, this.floor, this.suit.group, this.rope.mesh, this.earth, this.puffs.mesh); this.programs();
+    // the two that draw the shadow: seen from behind, as three.js does it
+    const { body } = this.suit, r = this.r, one = new THREE.SkinnedMesh(body.geometry, body.customDepthMaterial), two = new THREE.Mesh(body.geometry, new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking })), dark = new THREE.Scene(); one.bind(body.skeleton, body.bindMatrix); one.material.side = two.material.side = THREE.BackSide; dark.add(one, two); const was = r.outputColorSpace, into = new THREE.WebGLRenderTarget(1, 1); r.outputColorSpace = THREE.SRGBColorSpace; r.setRenderTarget(into); this.shades = r.compileAsync(dark, this.sun.shadow.camera, this.scene).then(() => into.dispose()); r.setRenderTarget(null); r.outputColorSpace = was;       // under the same conditions as later, otherwise they would be made twice
+  }
+  programs() { const r = this.r, tone = [r.toneMapping, r.outputColorSpace], hidden = [this.floor, ...this.cards]; hidden.forEach((m) => { m.visible = true; }); r.toneMapping = THREE.NeutralToneMapping; r.outputColorSpace = THREE.SRGBColorSpace; const all = r.compileAsync(this.scene, this.camera); [r.toneMapping, r.outputColorSpace] = tone; hidden.forEach((m) => { m.visible = false; }); return all; }
   async load(progress) {
-    const map = new THREE.TextureLoader().loadAsync(new URL('../textures/earth-1ad3d6d3.webp', import.meta.url).href), making = bake(this.r, this.low, matchMedia('(pointer: coarse)').matches, SUN), [, , t, maps] = await Promise.all([this.suit.load(progress, !this.large), this.letters.load(), map, making, this.r.compileAsync(this.sand.room, this.sand.eye)]); t.colorSpace = THREE.NoColorSpace; t.anisotropy = 4; t.premultiplyAlpha = false;
-    this.sand.light.uniforms.tSand.value = maps.sand; this.suit.light.uSun.value = this.day; this.suit.light.tWeave.value = maps.weave; this.suit.light.tAround.value = maps.around; this.suit.light.uWide.value = maps.around.image.width;
-    this.earth = planet(t, this.hemp, this.suit.light.uHue); this.scene.add(...this.cards, this.sand.mesh, this.floor, this.suit.group, this.rope.mesh, this.earth, this.puffs.mesh); return this;
+    const map = new THREE.TextureLoader().loadAsync(new URL('../textures/earth-1ad3d6d3.webp', import.meta.url).href), suit = this.suit.load(progress, !this.large, (t) => this.r.initTexture(t)), making = bake(this.r, this.low, matchMedia('(pointer: coarse)').matches, SUN); this.begin();
+    const [, , t, maps] = await Promise.all([suit, this.letters.load(), map, making, this.r.compileAsync(this.sand.room, this.sand.eye)]); t.colorSpace = THREE.NoColorSpace; t.anisotropy = 4; t.premultiplyAlpha = false;
+    this.sand.light.uniforms.tSand.value = maps.sand; this.suit.light.tWeave.value = maps.weave; this.suit.light.tAround.value = maps.around; this.suit.light.uWide.value = maps.around.image.width; this.earth.ball.material.uniforms.tMap.value = t; return this;
   }
-  async ready() {       // every program is prepared while the page loads, so that nothing stops when the colour spreads
-    const r = this.r, tone = [r.toneMapping, r.outputColorSpace], hidden = [this.floor, ...this.cards]; hidden.forEach((m) => { m.visible = true; }); r.toneMapping = THREE.NeutralToneMapping; r.outputColorSpace = THREE.SRGBColorSpace; const main = r.compileAsync(this.scene, this.camera); [r.toneMapping, r.outputColorSpace] = tone; await main; hidden.forEach((m) => { m.visible = false; });
-    r.initTexture(this.suit.light.tSheet.value); r.initTexture(this.suit.light.tHigh.value); r.setRenderTarget(null);
-  }
+  async ready() { const r = this.r; await Promise.all([this.programs(), this.shades, this.after?.warmed]); r.setRenderTarget(null); }       // nothing may stop when the colour spreads
   // where everything stands, in pixels of the page. One metre at his feet is `m` pixels; gx, gy: the point between his feet
   resize({ w, h, hs, narrow, foot, cards }) {       // foot: where the text begins on upright screens; he stands right above it. cards: the ones he holds, { x, y, w, h, r }
     const s = this.size = { w, h, hs, narrow }; if (narrow) { const wide = w / hs; s.gy = Math.min(hs * 0.80, (foot || hs * 0.8) - hs * 0.022); s.em = Math.min((w - Math.max(40, w * 0.1)) / 4.52, hs * 0.125); const under = Math.max(84, hs * 0.112) + s.em * 2.72; s.m = Math.min(hs * 0.352, w * 0.86, (s.gy - under) * 0.93) / 1.95; s.gx = w * (wide > 0.6 ? 0.36 : 0.335); } else { s.m = Math.min(hs * 0.483, w * 0.36) / 1.95; s.gx = w * 0.206; s.gy = hs * 0.915; s.em = Math.min(w * 0.785, hs * 1.62) / 10.45; }

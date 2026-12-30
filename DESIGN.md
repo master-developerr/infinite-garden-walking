@@ -70,6 +70,9 @@ All of it is code; no film, no bought model.
 - Tone curve: Khronos Neutral, applied once, inside the materials. ACES and AgX turned the sand grey.
 - Dunes dissolve into the page towards the skyline (`melt` in `Sand`). No comments with // inside the one-line shaders: they switch off the rest of the line.
 
+## Loading
+Everything overlaps: `index.html` asks for the model, the Earth and (on touch screens) the small sheets at once; after a rebuild their names there must match `js/suit.js` and `js/desert.js`. `begin` in `js/desert.js` lets the graphics chip prepare its programs with a stand-in shape while the files come down; the shadow and finishing programs are prepared under the conditions they are drawn in, otherwise they are made twice. Pictures below the opening have low priority, the posters of the films come last.
+
 ## Still pictures
 `node tools/_still.mjs`, then `python tools/_still.py`, (with `GPU=--force_high_performance_gpu` on a laptop with two graphics chips) draw the pictures for devices without 3D from the scene itself: `images/scene/first*.webp`, `numbers.webp` and `images/share.jpg`.
 

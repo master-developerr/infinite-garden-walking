@@ -30,6 +30,7 @@ export class After {
     for (const b of [c.inputBuffer, c.outputBuffer]) { b.isXRRenderTarget = true; b.texture.colorSpace = THREE.SRGBColorSpace; b.texture.internalFormat = 'RGBA8'; }       // the scene is drawn into it exactly as onto the page, tone mapping included, so that edges stay clean and nothing is mapped twice
     const draw = new RenderPass(scene, camera); draw.clearPass.overrideClearAlpha = 0; const shade = new Shade(camera), lay = this.lay = new EffectPass(camera, new Lay(shade)); lay.fullscreenMaterial.encodeOutput = false; lay.renderToScreen = true; for (const p of [draw, shade, lay]) c.addPass(p); renderer.outputColorSpace = was; renderer.autoClear = true;       // the library switches it off for good
   }
+  warm() { const r = this.r, [, shade, lay] = this.composer.passes, was = r.outputColorSpace, was2 = r.getRenderTarget(); r.outputColorSpace = THREE.SRGBColorSpace; r.setRenderTarget(shade.target); const one = r.compileAsync(shade.scene, shade.camera); r.setRenderTarget(was2); const two = r.compileAsync(lay.scene, lay.camera); r.outputColorSpace = was; return Promise.all([one, two]); }       // prepared while the page loads
   size(w, h) { this.composer.setSize(w, h, false); }
   draw() { this.r.autoClear = false; this.composer.render(0.016); this.r.autoClear = true; }
 }

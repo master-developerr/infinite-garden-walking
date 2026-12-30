@@ -64,7 +64,7 @@ new IntersectionObserver((all) => { seen = all.at(-1).isIntersecting; planet?.ru
 
 // ---------------------------------------------------------------- films: fetched shortly before they are seen; only a film in view is running
 const clips = $$('.window video'), size = innerWidth < innerHeight * 0.72 ? 'tall' : innerWidth * devicePixelRatio > 1100 && !navigator.connection?.saveData ? 1920 : 960;
-if (size === 'tall') clips.forEach((v) => { v.poster = `${v.dataset.src}-tall.webp`; });       // upright screens get upright films, cut around the subject
+Promise.race([scene, new Promise((r) => setTimeout(r, 6000))]).then(() => clips.forEach((v) => { v.poster = `${v.dataset.src}${size === 'tall' ? '-tall' : ''}.webp`; }));       // the opening comes down first.       // upright screens get upright films, cut around the subject
 const shown = new Set(), load = (v) => { if (!v || v.src) return; v.preload = 'auto'; v.src = `${v.dataset.src}-${size}.mp4`; }, roll = () => clips.forEach((v) => { if (!shown.has(v)) { if (!v.paused) v.pause(); } else { load(v); if (v.paused) v.play().catch(() => {}); } });
 if (!calm) {
   new IntersectionObserver((all, me) => { if (!all.at(-1).isIntersecting) return; me.disconnect(); clips.forEach((v, i) => v.addEventListener('canplay', () => { roll(); setTimeout(() => load(clips[i + 1]), 500); }, { once: true })); load(clips[0]); }, { rootMargin: '120% 0px' }).observe($('#films'));       // one after the other, starting a screen ahead
