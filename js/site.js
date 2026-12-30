@@ -24,7 +24,7 @@ const mark = $('#mark'), logo = $('.logo .wm'), dock = {};
 function measure() { const l = logo.getBoundingClientRect(), b = bar.getBoundingClientRect(), home = logo.parentElement; bar.style.setProperty('--shift', `${bar.offsetWidth / 2 - home.offsetLeft - l.width / 2}px`); if (!mark?.isConnected) return; mark.style.setProperty('--s', (l.width / mark.offsetWidth).toFixed(5)); mark.style.setProperty('--x', `${b.left + b.width / 2 - l.width / 2 - mark.offsetLeft}px`); mark.style.setProperty('--y', `${parseFloat(getComputedStyle(bar).top) + l.top - b.top - mark.offsetTop}px`); }
 // every arrival on the page is told by the scrollbar. A story starts when its section comes in, plays on by itself at an easy pace, runs faster the faster the page is scrolled,
 // and is never behind: by the time its section has reached the reading height it is finished, whatever the speed. Nobody scrolls past something that is still on its way
-const stories = new Map(); let flight = null, flown = 0, pace = 0, spot = scrollY, way = 0, said = 0, foot = Infinity; ScrollTrigger.addEventListener('refresh', () => { foot = ScrollTrigger.maxScroll(window); });       // foot: as far as the page scrolls
+const stories = new Map(); const TRIP = 3.7, trip = { long: 1 }; let flight = null, flown = 0, pace = 0, spot = scrollY, way = 0, said = 0, foot = Infinity; ScrollTrigger.addEventListener('refresh', () => { trip.long = Math.max(1, $('#home').offsetHeight - $('#hero').offsetHeight); foot = ScrollTrigger.maxScroll(window); });       // foot: as far as the page scrolls
 function tell(key, make, { trigger = key, from = 98, to = 66 } = {}) {
   if (stories.get(key) === null) return; stories.get(key)?.at.kill(); const tl = make(gsap.timeline({ paused: true })); stories.set(key, { tl, p: 0, at: ScrollTrigger.create({ trigger, start: `top ${from}%`, end: `top ${to}%` }) });       // null: told already
 }
@@ -32,7 +32,7 @@ gsap.ticker.add((_, ms) => {
   const y = scrollY, s = Math.min(ms, 60) / 1000; if (calm) return; const v = Math.abs(y - spot) / innerHeight / Math.max(ms / 1000, 0.008); pace += (v - pace) * (1 - Math.exp(-s / (v > pace ? 0.07 : 0.25))); spot = y; const rate = 1 + Math.min(pace, 8) * 0.8;       // pace: screens a second
   if (begun && way < 1) tale.progress(way = seated ? 1 : Math.min(1, way + s * rate / tale.duration()));
   walk.rate = rate + (y > innerHeight * 0.1 ? 1.5 : 0) + (y > innerHeight * 0.4 ? 4 : 0); if (begun && said < 1 && (seated || walk.time > LANDED)) say.progress(said = seated ? 1 : Math.min(1, said + s * walk.rate / say.duration()));       // whoever scrolls on sees the rope being pulled faster
-  if (flight) { const to = clamp((y / innerHeight - 0.55) / 1.05), was = flown; flown += (to - flown) * (1 - Math.exp(-s * 9)); if (Math.abs(to - flown) < 0.0004) flown = to; if (flown !== was) flight.progress(flown); }       // the flight to the numbers hangs on the scrollbar, on a soft spring
+  if (flight) { const to = clamp(y / trip.long) * TRIP, was = flown; flown += (to - flown) * (1 - Math.exp(-s * 7)); if (Math.abs(to - flown) < 0.0006) flown = to; if (flown !== was) flight.time(flown); }       // the camera hangs on the scrollbar, on a soft spring
   const sun = Math.round(-70 + 62 * Math.sin(y / innerHeight * 1.3)); if (sun !== dock.sun) { dock.sun = sun; rim.style.setProperty('--sun', `${sun}deg`); }       // the light on the glass wanders with the page
   for (const [key, o] of stories) { if (!o || y < o.at.start) continue; o.p = Math.max(o.p + s * rate / o.tl.duration(), (y - o.at.start) / Math.max(1, Math.min(o.at.end, foot) - o.at.start)); o.tl.progress(Math.min(1, o.p)); if (o.p >= 1) { o.at.kill(); stories.set(key, null); } }
 });
@@ -42,7 +42,7 @@ function dress() { const docked = dock.k > 0.995, on = dock.k > 0.5; if (dock.on
 const tale = calm ? null : gsap.timeline({ paused: true, onUpdate() { mark?.style.setProperty('--k', dock.k.toFixed(4)); dress(); } })
   .to(dock, { k: 1, duration: 0.9, ease: 'power3.inOut' }, 0.05).fromTo(bar, { '--glass': 0 }, { '--glass': 1, duration: 0.3, ease: 'none' }, 0.72)
   .fromTo(bar, { '--open': 0 }, { '--open': 1, duration: 0.8, ease: 'power3.inOut' }, 0.92).fromTo('#nav a', { opacity: 0, x: (i) => (1.5 - i) * 22 }, { opacity: 1, x: 0, duration: 0.36, stagger: { each: 0.04, from: 'center' } }, 1.34).fromTo('#bar .pill, .burger', { opacity: 0 }, { opacity: 1, duration: 0.3 }, 1.4);
-const say = calm ? null : gsap.timeline({ paused: true }).fromTo('#say .lead > *', { autoAlpha: 0, y: 22 }, { autoAlpha: 1, y: 0, duration: 0.7, stagger: 0.09 }, 0.1).fromTo('#say .tie path', { strokeDashoffset: 1 }, { strokeDashoffset: 0, duration: 0.7, ease: 'power2.inOut' }, 0.35).fromTo('#say .made', { autoAlpha: 0, x: -10 }, { autoAlpha: 1, x: 0, duration: 0.6 }, 0.7).fromTo('#say .from, #say .down, #say .spot', { autoAlpha: 0 }, { autoAlpha: 1, duration: 0.7, stagger: 0.08 }, 0.8);
+const say = calm ? null : gsap.timeline({ paused: true }).fromTo('#say .lead > *', { autoAlpha: 0, y: 22 }, { autoAlpha: 1, y: 0, duration: 0.7, stagger: 0.09 }, 0.1).fromTo('#say .tie path', { strokeDashoffset: 1 }, { strokeDashoffset: 0, duration: 0.7, ease: 'power2.inOut' }, 0.35).fromTo('#say .made', { autoAlpha: 0, x: -10 }, { autoAlpha: 1, x: 0, duration: 0.6 }, 0.7).fromTo('#edge .from, #say .down, #edge .spot', { autoAlpha: 0 }, { autoAlpha: 1, duration: 0.7, stagger: 0.08 }, 0.8);
 if (calm) { dock.k = 1; dress(); }
 function read() {
   asked = false;
@@ -75,10 +75,16 @@ if (!calm) {
 
 // ---------------------------------------------------------------- the dot: numbers, print screen, brands, buttons
 const tally = numbers($('.count'), { calm }), screen = print($('.print'));
-// from the desert to the numbers: the writing goes, the camera flies to the planet and through flowers (js/main.js draws it), the title and the cards come up beside the astronaut, and the dots pour in
-if (!calm) flight = gsap.timeline({ paused: true, defaults: { ease: 'none' } }).to(walk, { fly: 1, duration: 0.74, ease: 'sine.inOut' }, 0).to('#say', { autoAlpha: 0, duration: 0.12, ease: 'power1.in' }, 0)
-  .set('#numbers', { visibility: 'visible' }, 0.4).fromTo('#numbers .head > *, #numbers .note', { opacity: 0, y: 44 }, { opacity: 1, y: 0, duration: 0.17, stagger: 0.035, ease: 'power2.out' }, 0.44).fromTo('#numbers dl > div', { opacity: 0, y: () => innerHeight * 0.34 }, { opacity: 1, y: 0, duration: 0.24, stagger: 0.035, ease: 'power3.out' }, 0.42)
-  .to(tally, { p: 1, duration: 0.28, ease: 'power1.inOut' }, 0.72);
+// one shot over three screens: the camera closes in on the astronaut and goes round to the right shoulder, the numbers come up beside it; then it goes round the front and draws back, and the astronaut stands behind the cards. Measured in screens scrolled
+const deck = $('#services .cards'), five = [...deck.children], rows = () => getComputedStyle(deck).borderTopWidth !== '0px', gone = (e) => +gsap.getProperty(e, 'y') || 0;
+if (!calm) {
+  flight = gsap.timeline({ paused: true, defaults: { ease: 'none' }, onUpdate() { const y = gone(deck); walk.lifts[0] = y + gone(five[3]); walk.lifts[1] = y + gone(five[4]); } })
+    .to('#say', { autoAlpha: 0, duration: 0.24, ease: 'power1.in' }, 0.3).to(walk, { near: 1, duration: 1.25, ease: 'sine.inOut' }, 0.3)
+    .set('#numbers', { visibility: 'visible' }, 0.9).fromTo('#numbers', { '--veil': 0 }, { '--veil': 1, duration: 0.45 }, 0.95).fromTo('#numbers > h2, #numbers > p', { opacity: 0, y: 44 }, { opacity: 1, y: 0, duration: 0.34, stagger: 0.07, ease: 'power2.out' }, 0.98).fromTo('#numbers dl > div', { opacity: 0, y: () => innerHeight * 0.22 }, { opacity: 1, y: 0, duration: 0.42, stagger: 0.08, ease: 'power3.out' }, 1.04).to(tally, { p: 1, duration: 0.5, ease: 'power1.inOut' }, 1.3)
+    .to('#numbers, #edge', { autoAlpha: 0, duration: 0.24, ease: 'power1.in' }, 2.08).to('#numbers > h2, #numbers > p, #numbers dl', { y: -50, duration: 0.26, ease: 'power1.in' }, 2.08).to(walk, { on: 1, duration: 1.15, ease: 'sine.inOut' }, 2.08)
+    .set('#services', { visibility: 'visible' }, 2.3).fromTo('#services h2', { opacity: 0, y: 44 }, { opacity: 1, y: 0, duration: 0.34, ease: 'power2.out' }, 2.5).fromTo(deck, { y: () => rows() ? innerHeight * 0.8 : 0 }, { y: 0, duration: 0.7, ease: 'power3.out' }, 2.36).fromTo(five, { y: () => rows() ? 0 : innerHeight * 0.75 }, { y: 0, duration: 0.6, stagger: 0.05, ease: 'power3.out' }, 2.36).fromTo('#services .one', { opacity: 0 }, { opacity: 1, duration: 0.2 }, 3.0).to({}, { duration: 0.01 }, TRIP - 0.01);
+  addEventListener('resize', () => { const t = flight.time(); flight.time(0).invalidate().time(t); });
+}
 if (!calm) {
   // the brands roll on two rows, against each other, and pick up the pace of the page. Under the pointer a row slows down
   const rows = $$('.roll ul').map((ul, i) => { const own = [...ul.children]; for (let n = 0; n < 2; n++) own.forEach((li) => { const c = li.cloneNode(true); c.setAttribute('aria-hidden', true); $('img', c).alt = ''; ul.append(c); }); const o = { ul, x: i * 0.5, way: i ? 1 : -1, ease: 1, slow: 1 }; ul.addEventListener('pointerenter', () => { o.slow = 0.12; }); ul.addEventListener('pointerleave', () => { o.slow = 1; }); return o; }); let rolling = false;
@@ -93,9 +99,7 @@ $$('.shot').forEach((b) => { const big = $$('.frames img', b), small = $$('.film
 // ---------------------------------------------------------------- scroll stories. Everything is in place without them; they only say how it arrives
 if (!calm) document.fonts.ready.then(() => {
   // headings come up line by line; a new width splits them anew
-  $$('.wrap > h2, .head h2, .theirs h2').filter((h) => !h.closest('#numbers')).forEach((h) => SplitText.create(h, { type: 'lines', mask: 'lines', linesClass: 'ln', autoSplit: true, onSplit: (s) => tell(h, (t) => t.from(s.lines, { yPercent: 118, stagger: 0.07, duration: 0.6, ease: 'power3.out' }), { from: 100, to: 72 }) }));
-  // services: the hue goes ahead, the picture follows
-  $$('.hue').forEach((r) => tell(r, (t) => t.from($('i', r), { scale: 0, duration: 0.3 }).from($('h3', r), { x: -28, autoAlpha: 0, duration: 0.5 }, 0).from($('p', r), { autoAlpha: 0, y: 14, duration: 0.5 }, 0.06).from($('.pic', r), { clipPath: 'inset(0% 100% 0% 0%)', duration: 0.45, ease: 'power2.inOut' }, 0).from($('img', r), { clipPath: 'inset(0% 100% 0% 0%)', duration: 0.5, ease: 'power2.inOut' }, 0.12), { from: 100, to: 76 }));
+  $$('.wrap > h2, .head h2, .theirs h2').forEach((h) => SplitText.create(h, { type: 'lines', mask: 'lines', linesClass: 'ln', autoSplit: true, onSplit: (s) => tell(h, (t) => t.from(s.lines, { yPercent: 118, stagger: 0.07, duration: 0.6, ease: 'power3.out' }), { from: 100, to: 72 }) }));
   // people: they drift in front of the title, each at a different depth. Then the print dots grow into one another until the ground is coral, the title turns to ink, they step forward and dissolve, and the text appears below the title
   const flood = { p: 0 }, all = $$('.crew li'), crew = all.slice(0, 3), names = all.slice(3), sway = crew.map((li, i) => gsap.fromTo([li, names[i]], { xPercent: [-3, 2, -4][i] }, { xPercent: [3, -2, 4][i], duration: [9, 11, 8][i], ease: 'sine.inOut', repeat: -1, yoyo: true, paused: true }));
   ScrollTrigger.create({ trigger: people, start: 'top bottom', end: 'bottom top', onToggle: (self) => sway.forEach((t) => t.paused(!self.isActive)) });
@@ -104,7 +108,7 @@ if (!calm) document.fonts.ready.then(() => {
     .fromTo(flood, { p: 0 }, { p: 1, duration: 0.26, onUpdate: () => screen.set(flood.p) }, 0.08).fromTo('.who.ink', { opacity: 0 }, { opacity: 1, duration: 0.08 }, 0.15).fromTo('.who', { scale: 1 }, { scale: 1.03, duration: 0.5 }, 0.1)
     .fromTo(crew, { opacity: 1, scale: 1 }, { opacity: 0, scale: 1.09, duration: 0.2, transformOrigin: '50% 60%', stagger: 0.03 }, 0.33).fromTo(names, { opacity: 1 }, { opacity: 0, duration: 0.1, stagger: 0.03 }, 0.33).fromTo('.after', { opacity: 0, y: 30 }, { opacity: 1, y: 0, duration: 0.14 }, 0.52).to({}, { duration: 0.34 }, 0.66);
   // work: the three pictures open together and early, so they are there when the section is
-  $$('.frames img:first-child, .pic img').forEach((i) => { i.loading = 'eager'; });
+  $$('.frames img:first-child, .cards img').forEach((i) => { i.loading = 'eager'; });
   tell('.shots', (t) => t.from('.frames', { clipPath: 'inset(0% 0% 100% 0%)', duration: 0.5 }).from('.shot .hues', { scaleX: 0, transformOrigin: '0% 50%', duration: 0.5 }, 0.08), { from: 100, to: 70 });
   // films: the depths of css/site.css for browsers that cannot tie a movement to the scrollbar themselves
   if (!CSS.supports('animation-timeline: view()')) $$('.window').forEach((w) => { const tl = gsap.timeline({ defaults: { ease: 'none', duration: 1 }, scrollTrigger: { trigger: w, start: 'top bottom', end: 'bottom top', scrub: true, invalidateOnRefresh: true } }), move = (s, k) => tl.fromTo($(s, w), { y: () => innerHeight * k }, { y: () => -innerHeight * k }, 0); move('.pane', -0.22); move('h2', 0.42); move('p', innerWidth > 820 ? 0.74 : 0.42); tl.fromTo($('video', w), { scale: 1.6 }, { scale: 1.16, duration: 0.5, ease: 'power1.out' }, 0).to($('video', w), { scale: 1.6, duration: 0.5, ease: 'power1.in' }, 0.5); });

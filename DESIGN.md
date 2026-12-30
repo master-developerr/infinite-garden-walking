@@ -4,15 +4,17 @@
 
 **Logo.** MEDIA thin, HUES bold, the E as three bars: red `#d2482f`, violet `#8b3d9f`, blue `#1f38d3` (`tools/logo.py` draws `images/logo.svg`, `logo-white.svg`, `icon.svg`). While the page loads the bars fill up; then the name glides into the header. Over dark films the bars are lighter, over coral they are ink. The three bars alone are the small sign: browser tab, arm badges.
 
-**Opening.** One pinned stage (`#home`, 185svh of scrolling) with two moments. First the desert, a scene made entirely in code: the astronaut walks in, a rope falls, three heaves bring the headline down, colour spreads, and the text with "Send a brief" appears. It takes about five seconds and runs faster when somebody scrolls. Then the camera flies to the Earth and through blossoms out of focus, and behind them the picture has changed to the numbers. `js/walk.js` ties the page to the picture.
+**Opening.** One pinned stage (`#home`) with three screens and one astronaut, a single camera shot. First the desert: the astronaut walks in, a rope falls, three heaves bring the headline down, colour spreads, and the text with "Send a brief" appears. That takes about five seconds and runs faster when somebody scrolls. Then scrolling moves the camera: the astronaut lets go of the rope, words and sand leave, and the camera comes close. No water, no flowers, no cut. `js/walk.js` ties the page to the picture.
 
-**Numbers.** The astronaut stands large on the left, the name on the arm badge; title and three white cards on the right (radius `--card`). 10, 28 and 300 dots, all of one size: ink, apricot, coral. The cards rise, then the dots pour out of one while the figure counts. On upright screens the title stands beside the helmet and the cards below.
+**Numbers.** The camera ends beside the astronaut, large on the left, the name on the arm badge. Title and three columns between hairlines on the right: 10, 300 and 28 dots, all of one size: ink, coral, apricot. On upright screens the title stands beside the helmet and the figures below.
+
+**Full-service agency.** Scrolling on, the camera goes round to the front and the five services come up as cards in one line. The astronaut stands behind the last one, a hand on the fourth card and one on the fifth. On phones the cards are rows of one sheet and the astronaut leans on its top edge.
 
 **Colour.** Primary, 80 parts: coral `#f36c4c` (`#cf4022` for text on white). Secondary, 15 parts, next to it on the wheel: apricot `#fbb97c`, and its pale tint `#fee7d3` for grounds. Opposite, 5 parts: ink `#14213a`, for text, small buttons and the last piece of a strip, never as a ground of a section. White between them, `#5e6370` grey text, `#ebe1da` hairlines. Every section carries all three, so no part of the page looks like another brand.
 
 **Type.** Red Hat Display for everything that is read: headings 600, leading sentences 550, reading 400. Mona Sans Expanded Black only where the page becomes a comic: the title and names of the people, the quote marks, the error page. Sizes: `--head` for section headings, `--mid` for leading sentences and names, 1.0625rem for reading.
 
-**Layout.** One outer margin (`--edge`), a narrow column that names and a wide one that shows, hairlines between rows, corners of 3px. Cards only where the photograph is behind them (numbers) or where something is taken in the hand (client card, questions): white, `--card` corners, one soft blue shadow.
+**Layout.** One outer margin (`--edge`), a narrow column that names and a wide one that shows, hairlines between rows, corners of 3px. Cards only where the astronaut holds them (services) or where something is taken in the hand (client card, questions): white, `--card` corners, one soft blue shadow.
 
 **Pictures.** One standard for every photograph: 3:2, corners of 3px, the same width within a group, and the same strip along the foot, 6px high, 80 / 15 / 5. The five service photographs are brought to one light and one strength of colour. Small and factual, never across the page. The client's own work keeps its colours.
 
@@ -45,23 +47,24 @@ Header: clear liquid glass on every size. In Chromium a lens bends and splits th
 
 ## The desert (v14)
 All of it is code; no film, no bought model.
-- `tools/emu.py` sculpts the suit from soft shapes, `tools/pack14.py` packs it: `astro` for strong graphics chips (`python tools/emu.py 1.42`, then `python tools/pack14.py`), `lite` for all others (`2.9`, `pack14.py lite`). `js/suit.js` puts it on 15 bones: hands and feet are told where to be.
+- The astronaut is made with numpy alone, in five steps: `python tools/man.py 1.3` (sculpt), `python tools/skin.py 3072` (unfold), `python tools/pack15.py -m` (model), `python tools/paint.py` (colour and folds, a minute or two), `python tools/pack15.py -t` (sheets). `tools/side.webp` is the side photograph it was measured and painted from. pack15 gives the files new names and writes them into `js/suit.js`, which puts the suit on 21 bones: hands and feet are told where to be, fingers bend.
 - `js/desert.js`: dunes (`DUNES`), light, planet, sand under the boots, and the performance (`compose`, a GSAP timeline). `js/rope.js`: a rope of 72 points that fall, swing and pull straight. `js/letters.js`: the headline cut from Red Hat Display; each letter follows the planet on its own spring.
 - The layout is worked out in pixels of the page (`resize`), so text and picture fit at every size. On upright screens he stands right above the text.
 - `textures/earth.webp` comes from `tools/earth.py`: coastlines written as coordinates.
 - With reduced motion the finished picture stands still. Without WebGL or scripts `images/scene/first*.webp` stands in (`node tools/_still.mjs`, `python tools/_still.py`).
 
 ## Light and surfaces (v15)
-- `js/bake.js`: noise turned into normal, height and occlusion maps by the graphics chip while loading (sand 4096, cloth 2048, water 512). Nothing to download.
-- The dunes are lit once, 3840 wide, and kept as a picture on the grid (`Sand.print`); each frame only adds shadow, footprints, water, wind and mist. Change their look in `Sand.light`.
-- `js/light.js`: the pool (`shore` is its edge, once in JS and once in GLSL: keep both alike), its planar mirror (`Mirror`), the net of light it throws on sand and suit (`CAUSTIC`), mist followed along the line of sight (`MIST`), and the glow (`Glow`). On a white page light cannot be added, so the glow tints instead.
-- Suit: normal map, soft light through the cloth, rim light, colour from the words, headline mirrored in the visor. Occlusion: baked into the suit, in the sand map, and under the boots.
-- Small graphics chips: shadow and mirror take turns, the show runs at reduced sharpness, at rest it is drawn in full sharpness about 40 times a second. Strong ones draw up to 3840 wide. `?4k` forces that with the fine suit (for pictures; slow on small chips).
+- `js/bake.js`: noise turned into the normal, height and occlusion map of the sand by the graphics chip while loading. Nothing to download.
+- The dunes are lit once, 3840 wide, and kept as a picture on the grid (`Sand.print`); each frame only adds shadow, footprints, wind and mist. Change their look in `Sand.light`.
+- `js/light.js`: the colour of the page (`PAPER`), mist along the line of sight and the glow. On a white page light cannot be added, so the glow tints instead.
+- Suit: painted sheet with folds, seams and occlusion, matt cloth, gold visor that mirrors sky and dunes, the logo drawn onto both arms from the logo in the page.
+- Camera: `views` in `js/desert.js` sets the three positions, `between` joins them. The canvas lies over the page and is transparent; invisible planes in the scene stand where the cards are, so the astronaut can be behind a card with the hands in front. The times are in the timeline `flight` in `js/site.js`, counted in screens of scrolling.
+- Small graphics chips: the show runs at reduced sharpness, at rest it is drawn in full sharpness about 40 times a second. Strong ones draw up to 3840 wide. `?4k` forces that (for pictures; slow on small chips).
 - In shaders only `textureLod` inside an `if`: other lookups make the driver run both sides, everywhere.
-- `textures/earth-4k.webp` (`python tools/earth.py 4k`) replaces the small planet before the flight, not on phones.
 
-## The numbers screen
-Photographs on planes: sky (drawn), hillside (`land`), astronaut (`astronaut`), blossoms (`blossom`), all in `images/scene/`. Sources: the owner's own pictures; the astronaut from the side, the helmet and the laptop were made with an image generator. The logo is laid on afterwards by `tools/_still14.py`.
+## Still pictures
+`node tools/_still.mjs`, then `python tools/_still.py`, draw the pictures for devices without 3D from the scene itself: `images/scene/first*.webp`, `numbers.webp` and `images/share.jpg`.
+
 Questions: photograph card (radius up to 42px) on the left, stays while the questions scroll; each question its own card, the open one on `--pale`.
 
 `index.html`, `css/site.css` and `js/site.js` are edited directly. The old generators `tools/_v13.py` and `_build12.py` would overwrite them and must not be run.

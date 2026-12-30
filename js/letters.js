@@ -39,5 +39,5 @@ export class Letters {
   step(dt, y, vy) {       // the planet pulls the letters down with it; those further away follow a little later and swing
     this.state.forEach((s, i) => { const far = Math.abs(this.place.getX(i) - this.planet.x) / (this.em * 5), f = 17 - 7 * Math.min(1, far), a = (y - s.y) * f * f - s.v * 2 * 0.42 * f; s.v += a * dt; s.y += s.v * dt; const lag = (y - s.y) * Math.sign(this.place.getX(i) - this.planet.x) / this.em * 0.6; s.w += ((lag - s.r) * 180 - s.w * 9) * dt; s.r += s.w * dt; });
   }
-  draw() { this.state.forEach((s, i) => this.move.set([0, s.y, Math.max(-0.35, Math.min(0.35, s.r)), Math.max(-0.5, Math.min(0.5, s.v * 0.05))], i * 4)); this.move.needsUpdate = true; }
+  draw(lift = 0) { this.state.forEach((s, i) => this.move.set([0, s.y + lift, Math.max(-0.35, Math.min(0.35, s.r)), Math.max(-0.5, Math.min(0.5, s.v * 0.05))], i * 4)); this.move.needsUpdate = true; }
 }

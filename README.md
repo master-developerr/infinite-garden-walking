@@ -12,12 +12,12 @@ Any small web server works, for example from this folder:
 Then open http://localhost:5174. Opening `index.html` by double-click does not work: browsers block modules and models from files.
 
 - Scrolling: the scene drifts a little slower than the page. Pointer, or tilting a phone: slight parallax.
-- Integrated and phone graphics get a lighter suit automatically.
+- Small graphics chips and phones get smaller sheets and a lower resolution automatically.
 - With "reduce motion" switched on, the scene is one still picture.
 
 ## The page, from top to bottom
 
-Loading: the bars of the logo fill up · the desert and the headline · three numbers counted in dots · services, five rows with small pictures ·
+Loading: the bars of the logo fill up · the desert and the headline · the camera comes close: three numbers counted in dots · the camera goes round: five services as cards, the astronaut behind them ·
 the people as a comic page, until the print dots grow into plain coral and they dissolve into it · work ·
 three full-screen films in parallax, each drifting far behind its moving window · from idea to launch, round a small green planet · in their words · brands · questions · a low footer.
 
@@ -39,7 +39,7 @@ The look follows one system, written down in `DESIGN.md`: white, one typeface an
 ## Loading and speed
 
 The page shows its loading screen until the desert is ready, at most 9 seconds; after that, or where the scene cannot run,
-a still picture stands in (`images/scene/first*.webp`). The opening needs about 2.5 MB in all; computers fetch a 0.4 MB planet in 4K afterwards. Drawing stops while the scene is out of
+a still picture stands in (`images/scene/first*.webp`). The opening needs about 2.5 MB in all; Drawing stops while the scene is out of
 sight, and the resolution steps down by itself if a device cannot keep up. `vercel.json` lets browsers keep models, textures, fonts
 and three.js for a year, so a changed texture or three.js version needs a new file name. Models get one by themselves.
 
@@ -48,13 +48,13 @@ and three.js for a year, so a changed texture or three.js version needs a new fi
 | File | What it does |
 | --- | --- |
 | `js/dots.js` | the dots of the numbers and the print screen behind the people |
-| `js/main.js` | the picture behind the opening: desert, flight, numbers; loading, parallax, automatic resolution |
-| `js/desert.js` | dunes, light, planet and the performance |
-| `js/suit.js` | the astronaut on 15 bones, colours and cloth of the suit |
+| `js/main.js` | the picture behind the opening: the canvas, loading, parallax, automatic resolution |
+| `js/desert.js` | dunes, light, planet, the performance and the camera |
+| `js/suit.js` | the astronaut on 21 bones, cloth, visor and badge |
 | `js/rope.js` | the rope |
 | `js/letters.js` | the headline |
-| `js/bake.js` | noise, normal and occlusion maps, made while loading |
-| `js/light.js` | pool, mirror, light net, mist and glow |
+| `js/bake.js` | the map of the sand, made while loading |
+| `js/light.js` | paper colour, mist and glow |
 | `js/walk.js` | what page and scene tell each other |
 | `js/unpack.js` | rebuilds the packed suit in a background thread |
 | `js/globe.js` | the planet of "From idea to launch" |

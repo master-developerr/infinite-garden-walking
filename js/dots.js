@@ -1,5 +1,5 @@
 // The dot of the i, drawn many times: the numbers as real quantities, and the print screen behind the people. Both draw only while they are seen.
-const { gsap } = window, clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v)), HUES = ['#14213a', '#fbb97c', '#f36c4c'];
+const { gsap } = window, clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v)), HUES = ['#14213a', '#f36c4c', '#fbb97c'];
 
 // ---------------------------------------------------------------- numbers: one dot for each year, brand and event, all of one size, so the fields can be compared at a glance
 export function numbers(box, { calm }) {
@@ -8,7 +8,7 @@ export function numbers(box, { calm }) {
   function lay() {
     const at = box.getBoundingClientRect(); W = at.width; H = at.height; R = Math.min(devicePixelRatio, 2); cv.width = Math.round(W * R); cv.height = Math.round(H * R);
     const B = holes.map((e) => { let x = 0, y = 0; for (let o = e; o && o !== box; o = o.offsetParent) { x += o.offsetLeft; y += o.offsetTop; } return { n: +e.dataset.n, x, y, w: e.offsetWidth, h: e.offsetHeight }; });
-    P = Math.min(...B.map((b) => Math.max(...cuts(b.n).map((c) => Math.min(b.w / c, b.h / (b.n / c))))), 44);
+    P = Math.min(...B.map((b) => Math.max(...cuts(b.n).map((c) => Math.min(b.w / c, b.h / (b.n / c))))), 30);
     sets = B.map((b) => { const c = cuts(b.n).filter((k) => k * P <= b.w + 0.5 && b.n / k * P <= b.h + 0.5).at(-1); return Array.from({ length: b.n }, (_, k) => ({ x: b.x + (k % c + 0.43) * P, y: b.y + (Math.floor(k / c) + 0.5) * P, at: k / b.n })); });
     draw(0);
   }
@@ -33,7 +33,7 @@ export function numbers(box, { calm }) {
 
 // ---------------------------------------------------------------- people: a print screen. Coral dots on apricot, larger towards the foot. At p = 1 they have grown into one another and the ground is coral
 export function print(cv) {
-  const gl = cv.getContext('webgl', { alpha: false, antialias: false, powerPreference: 'low-power' }); if (!gl) { cv.hidden = true; return { set: (p) => { cv.parentElement.style.backgroundColor = p > 0.5 ? HUES[2] : ''; } }; }
+  const gl = cv.getContext('webgl', { alpha: false, antialias: false, powerPreference: 'low-power' }); if (!gl) { cv.hidden = true; return { set: (p) => { cv.parentElement.style.backgroundColor = p > 0.5 ? HUES[1] : ''; } }; }
   const make = (type, src) => { const s = gl.createShader(type); gl.shaderSource(s, src); gl.compileShader(s); return s; }, pr = gl.createProgram();
   gl.attachShader(pr, make(gl.VERTEX_SHADER, 'attribute vec2 a; void main() { gl_Position = vec4(a, 0., 1.); }'));
   gl.attachShader(pr, make(gl.FRAGMENT_SHADER, `precision highp float; uniform vec2 S; uniform float P, p;
