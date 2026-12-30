@@ -10,7 +10,7 @@
 
 **Full-service agency.** Scrolling on, the camera goes round to the front and the five services come up as cards in one line. The astronaut stands behind the last one, a hand on the fourth card and one on the fifth. On phones the cards are rows of one sheet and the astronaut leans on its top edge.
 
-**Colour.** Ground `#fdfdfc` (the sky), sand `#e3cba9`, ink `#14213a` for text and buttons, `#5e6370` grey text, `#dcdee3` hairlines. The spectrum of the headline (`--spectrum`) appears three times only: in the headline, on "hues" and on "grow". Coral `#f36c4c` and apricot belong to the dots of the numbers, the six things on the planet and the fill of a pressed button.
+**Colour.** Ground `#fdfdfc` (the sky), sand `#e3cba9`, ink `#14213a` for text and buttons, `#5e6370` grey text, `#dcdee3` hairlines. The spectrum of the headline (`--spectrum`) appears three times only: in the headline, on "hues" and on "grow". The three solid hues of the logo, red `#cb432a`, violet `#8b3d9f` and blue `#1f38d3`, belong to the three founders. Coral `#f36c4c` and apricot belong to the dots of the numbers, the six things on the planet and the fill of a pressed button.
 
 **Type.** Red Hat Display for everything. Section headings are large and light (450, tracking -.045em), names and card titles 600, reading 400. Sizes: `--head` for section headings, `--mid` for leading sentences, 1.0625rem for reading.
 
@@ -22,7 +22,9 @@
 
 **Films.** The only full-screen pictures, in three depths: the window moves with the page, the film far behind it at a quarter of that pace while it comes slowly nearer, the title a little ahead. No other transition here. Upright screens get upright films, cut around the subject.
 
-**People.** The three founders come up from behind a dune under the large title. Scrolling brings one after the other to the front, the others step back into the haze; at the end all three stand together and the sentence takes the place of the title. Names and roles stand on the sand. No cut, no box. The heads never cover the title (`--tall`).
+**People.** No desert here. The three bars of the E in the logo stand under the title, slide apart and open into three panels: red, violet and blue, one hue for each founder. The founders, in black and white, come up out of their panel, the head above its edge. Scrolling (or pointing) makes one panel after the other wide; at the end all three are equal and the sentence takes the place of the title. On phones the panels stay three bars, one above the other, like in the logo. `stand` and `lay` in `js/site.js`.
+
+**Plays by itself.** People and "From idea to launch" glide on at a walking pace when nobody scrolls, and stop at the last picture (`rides` in `js/site.js`). Wheel, finger and keys take over at once, a click or tap makes it stay, scrolling back is left in peace, and a hard turn of the wheel comes to rest once at "Read". Not with reduced motion.
 
 **Words.** Two white cards with a photograph inside. Quotes are the clients' own words, unchanged, and light up word by word.
 
@@ -41,7 +43,7 @@
 **Writing.** Plain and short, sentence case. Every line says something that can be checked: who does it, what you get, when. One main action everywhere, "Send a brief", with the promise beside it: a strategist replies within one working day. No labels above headings but the one "FAQ", no figures we cannot support, client quotes unchanged, no long dashes. The headline is pictures of letters in the scene and a real `h1` in the page.
 
 ## Studio
-`node tools/_studio.mjs tools/studio.list.js`, then `python tools/_studio.py`: photographs astronaut and dunes from any side on a transparent ground, for `images/walk-desert.webp` (32 pictures of the walk) and `images/scene/{face,crest,away,away-tall}.webp`. Do this again after the suit or the sand has changed.
+`node tools/_studio.mjs tools/studio.list.js`, then `python tools/_studio.py`: photographs astronaut and dunes from any side on a transparent ground, for `images/walk-desert.webp` (32 pictures of the walk) and `images/scene/{face,away,away-tall}.webp`. Do this again after the suit or the sand has changed.
 
 ## Phones: no empty band
 The screen of a phone grows when the browser's bars slide away. Every pinned screen (opening, people, planet) is `100lvh` tall, and what stands at its foot is lifted by `--bars`, the part still hidden. The opening keeps its framing (`hs` in `js/main.js`) and shows more sand below. On phones nothing is stretched to a screen height: the client pages are as tall as their words, and the films follow the work at once. Test both states: `SV=.83 node tools/_site.mjs w412x862 …` (bars away) and `SV=.83 DV=.83 LV=1.206 … w412x715` (bars shown).

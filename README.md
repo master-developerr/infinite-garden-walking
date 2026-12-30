@@ -18,7 +18,7 @@ Then open http://localhost:5174. Opening `index.html` by double-click does not w
 ## The page, from top to bottom
 
 Loading: the bars of the logo fill up · the desert and the headline · the camera comes close: three numbers counted in dots · the camera goes round: five services as cards, the astronaut behind them ·
-the three founders behind a dune, one after the other in front · work ·
+the three bars of the logo open into three panels, one for each founder · work ·
 three full-screen films in parallax, each drifting far behind its moving window · from idea to launch, over a planet of sand · in their words · brands · questions · a low footer.
 
 The look follows one system, written down in `DESIGN.md`: one desert, one astronaut: a white sky, sand, blue ink, one typeface.
