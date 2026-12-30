@@ -13,16 +13,16 @@ const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v)), soft = (a, b, v)
 const NODES = [0, 0.62, -0.30, 0.84, 0.05, 1.02], hill = (u) => { const x = clamp(u, 0, 5), i = Math.min(4, Math.floor(x)), t = x - i, k = t * t * (3 - 2 * t); return NODES[i] + (NODES[i + 1] - NODES[i]) * k; }, SIDE = new THREE.Vector3().crossVectors(AXIS, UP), heightAt = (v) => hill(-Math.atan2(v.dot(SIDE), v.dot(UP)) / STEP);
 // the lie of the land: flat where the astronaut walks, dunes to both sides
 const hash = (x, y, z) => { const s = Math.sin(x * 12.9898 + y * 78.233 + z * 37.719) * 43758.5453; return s - Math.floor(s); }, noise = (x, y, z) => { const i = Math.floor(x), j = Math.floor(y), k = Math.floor(z), f = (t) => t * t * (3 - 2 * t), u = f(x - i), v = f(y - j), w = f(z - k), m = (a, b, t) => a + (b - a) * t; return m(m(m(hash(i, j, k), hash(i + 1, j, k), u), m(hash(i, j + 1, k), hash(i + 1, j + 1, k), u), v), m(m(hash(i, j, k + 1), hash(i + 1, j, k + 1), u), m(hash(i, j + 1, k + 1), hash(i + 1, j + 1, k + 1), u), v), w); };
-const land = (n) => {       // dunes: a long, low valley for the path, ridges that climb behind it (far side) and only gentle swells in front, so that nothing hides him
-  const side = n.dot(AXIS) * R, far = Math.max(0, -side), near = Math.max(0, side), mx = n.x * R, my = n.y * R, mz = n.z * R, along = mx * -AXIS.z + mz * AXIS.x;
-  const ridge = (f, sx, ph) => { const a = noise(mx * f + sx, my * f, mz * f + ph), r = 1 - Math.abs(a * 2 - 1); return r * r * (1.3 - 0.3 * r); };
-  const wave = ridge(0.17, 5, 1) * 0.62 + ridge(0.43, 9, 4) * 0.26 + noise(mx * 0.5, my * 0.5, mz * 0.5) * 0.12, hump = soft(0.8, 4.2, far) * (0.55 + 0.9 * soft(3, 9, far)) * 2.3 * (0.30 + wave), low = soft(1.1, 5.5, near) * (0.25 + wave * 0.9) * 0.42, skin = noise(mx * 1.7, my * 1.7, mz * 1.7) * 0.05 * soft(0.5, 2, far + near);
-  return hump + low + skin - 0.0 * along;
+const land = (n) => {       // dunes: a flat way for the path, three long crests that climb behind it (each with a gentle face towards us and a steep far side), and only low swells in front, so that nothing hides him
+  const side = n.dot(AXIS) * R, far = Math.max(0, -side), near = Math.max(0, side), mx = n.x * R, my = n.y * R, mz = n.z * R, along = mx * Math.sin(PHI) + mz * Math.cos(PHI);
+  const crest = (c, H, w, bend, ph) => { const at = c + bend * Math.sin(along * 0.23 + ph) + 0.5 * bend * Math.sin(along * 0.61 + ph * 2.3), x = far - at, size = H * (0.62 + 0.38 * Math.sin(along * 0.17 + ph * 1.7)); return x < 0 ? size * soft(-w, 0, x) ** 1.35 : size * Math.exp(-(((x / (w * 0.30)) ** 2))); };
+  const hump = soft(0.9, 3.0, far) * (crest(4.6, 1.55, 3.6, 0.9, 0.4) + crest(10.5, 3.1, 5.6, 1.6, 2.1) + crest(18, 4.8, 7.5, 2.4, 4.0)) * 0.78 + soft(0.9, 3.0, far) * noise(mx * 0.45, my * 0.45, mz * 0.45) * 0.16, low = soft(1.1, 5.5, near) * (0.22 + noise(mx * 0.2 + 4, my * 0.2, mz * 0.2) * 0.4), skin = noise(mx * 1.7, my * 1.7, mz * 1.7) * 0.05 * soft(0.5, 2, far + near);
+  return hump + low + skin;
 };
 
 export async function planet(canvas, { calm = false, base = './' } = {}) {
   const renderer = new THREE.WebGLRenderer({ canvas, alpha: true, antialias: true, powerPreference: 'high-performance' }); renderer.setClearColor(0xffffff, 0); renderer.toneMapping = THREE.NoToneMapping;
-  const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(), ball = new THREE.Group(), sun = new THREE.Vector3(0.62, 0.62, 0.48).normalize(); camera.matrixAutoUpdate = false; scene.add(ball); ball.position.y = -R;
+  const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(), ball = new THREE.Group(), sun = new THREE.Vector3(0.80, 0.44, 0.58).normalize(); camera.matrixAutoUpdate = false; scene.add(ball); ball.position.y = -R;
   const lamp = new THREE.DirectionalLight(0xfff4e4, 2.6); lamp.position.copy(sun).multiplyScalar(10); scene.add(lamp, new THREE.HemisphereLight(0xffffff, 0xe2c7a2, 2.0));
   const load = async (n) => { const t = new THREE.Texture(await new THREE.ImageBitmapLoader().setOptions({ imageOrientation: 'flipY', premultiplyAlpha: 'premultiply', colorSpaceConversion: 'none' }).loadAsync(base + n)); t.flipY = false; t.needsUpdate = true; return t; }, walk = await load('images/walk-clear.webp'); walk.colorSpace = THREE.NoColorSpace; walk.anisotropy = 4;       // 32 pictures, 8 in a row
 
@@ -93,7 +93,7 @@ export async function planet(canvas, { calm = false, base = './' } = {}) {
   // the boots stand on a fixed point of the screen; one metre is m pixels there
   function resize() {
     const w = canvas.clientWidth, h = canvas.clientHeight; if (!w || !h || (touch && w === wide0 && h <= tall0)) return; wide0 = w; tall0 = h; renderer.setPixelRatio(Math.min(devicePixelRatio, small && !touch ? 1.5 : 2)); renderer.setSize(w, h, false);
-    const up = w < h * 0.9 || w <= 700, m = up ? Math.min(h * 0.18, w * 0.325) : Math.min(h * 0.235, w * 0.135), fx = up ? w * 0.29 : w * 0.60, fy = up ? h * 0.70 : h * 0.70, D = 34, tilt = 0.27, near = 1, k = near / D / m; grains.material.uniforms.uPx.value = m * renderer.getPixelRatio(); camera.projectionMatrix.makePerspective(-fx * k, (w - fx) * k, fy * k, (fy - h) * k, near, 80); camera.projectionMatrixInverse.copy(camera.projectionMatrix).invert();
+    const up = w < h * 0.9 || w <= 700, m = up ? Math.min(h * 0.16, w * 0.29) : Math.min(h * 0.185, w * 0.108), fx = up ? w * 0.29 : w * 0.60, fy = up ? h * 0.72 : h * 0.76, D = 34, tilt = 0.27, near = 1, k = near / D / m; grains.material.uniforms.uPx.value = m * renderer.getPixelRatio(); camera.projectionMatrix.makePerspective(-fx * k, (w - fx) * k, fy * k, (fy - h) * k, near, 80); camera.projectionMatrixInverse.copy(camera.projectionMatrix).invert();
     camera.matrix.makeRotationX(-tilt).setPosition(0, Math.sin(tilt) * D, Math.cos(tilt) * D); camera.matrix.decompose(camera.position, camera.quaternion, camera.scale); camera.matrixWorld.copy(camera.matrix); camera.matrixWorldInverse.copy(camera.matrix).invert(); const r = renderer.getPixelRatio(); uniforms.uFade.value.set(0, h * r * 0.17); if (ready && !on) draw();
   }
   new ResizeObserver(resize).observe(canvas); resize(); pose(1); await breath(); await renderer.compileAsync(scene, camera); await breath(); renderer.initTexture(walk); await breath(); draw(); ready = true;
