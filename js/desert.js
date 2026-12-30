@@ -119,7 +119,7 @@ class Wind {
       fragmentShader: 'varying float vA, vK; void main() { vec2 q = (gl_PointCoord - .5) * 2.; q.y = q.y * (vK > .8 ? 7. : 16.) + sin(q.x * 3.) * vK; float a = (1. - smoothstep(0., 1., length(q))) * vA; if (a < .002) discard; gl_FragColor = vec4(vec3(.975, .905, .80) * a, a); }' })); this.mesh.frustumCulled = false;
   }
 }
-// ------------------------------------------------------------------ where the boots stand. Nobody walks in: he is there, wonders, and takes one step back when the rope pulls
+// ------------------------------------------------------------------ where the boots stand. Nobody walks in: he is there, wonders, and stays where he stands when the rope comes
 const SPOT = { R: [-0.31, 0.12, -2.55], L: [0.35, -0.02, -2.02] }, FIRST = [0.115, 0.150, -2.50];       // x, z, turn. FIRST: his right boot before that step
 const HEEL = [0.075, 0.125], roll = (a) => [HEEL[0] * Math.cos(a) - HEEL[1] * Math.sin(a), HEEL[0] * Math.sin(a) + HEEL[1] * Math.cos(a)];
 function boots(k, lift = 0) {       // k: 0 to 1, the step back. The ball of the foot leaves last and lands first
@@ -141,13 +141,13 @@ export class Desert {
     // the white room of the services: a floor that only takes the shadow, and glass that nobody sees where the cards lie, so that he stands behind them
     this.floor = new THREE.Mesh(new THREE.PlaneGeometry(9, 9).rotateX(-Math.PI / 2), new THREE.ShadowMaterial({ color: 0x1b2438, opacity: 0.2 })); this.floor.receiveShadow = true; this.floor.visible = false;
     this.cards = [0, 1].map(() => { const m = new THREE.Mesh(new THREE.BufferGeometry(), new THREE.MeshBasicMaterial({ colorWrite: false })); m.matrixAutoUpdate = false; m.renderOrder = -9; m.frustumCulled = false; m.visible = false; return m; });
-    this.stands = Math.atan2(-Math.sin(STAND), -Math.cos(STAND)); this.act = { peek: 0, ask: 0, back: 0, look: 0, watch: 0, lean: 0, oR: 0, oL: 0, sR: 0, sL: 0, gR: 0, gL: 0, hR: 0, hL: 0, k: 0, hue: 0, drop: 0, fall: 1, tug: 0 }; this.compose();
+    this.stands = Math.atan2(-Math.sin(STAND), -Math.cos(STAND)); this.act = { peek: 0, ask: 0, back: 1, look: 0, watch: 0, lean: 0, oR: 0, oL: 0, sR: 0, sL: 0, gR: 0, gL: 0, hR: 0, hL: 0, k: 0, hue: 0, drop: 0, fall: 1, tug: 0 }; this.compose();
   }
   compose() {       // the performance, three seconds: he looks about and shrugs, a rope falls down, he catches it and pulls the headline out of the sky
     const { act } = this, tl = this.tl = window.gsap.timeline({ paused: true, defaults: { ease: 'sine.inOut' } });
     tl.to(act, { peek: -1, duration: 0.26, ease: 'power2.out' }, 0).to(act, { peek: 0.75, duration: 0.40 }, 0.26).to(act, { peek: 0, duration: 0.24 }, 0.68).to(act, { ask: 1, duration: 0.34, ease: 'power2.out' }, 0.04).to(act, { ask: 0, duration: 0.30 }, 0.62).set(act, { drop: 1 }, 0.02).to(act, { fall: 0, duration: 0.60, ease: (t) => t * (0.35 + 0.65 * t) }, DROP)
       .to(act, { look: 1, duration: 0.26, ease: 'power2.out' }, 0.60).to(act, { oL: 1, duration: 0.22 }, 0.66).to(act, { gL: 1, duration: 0.36, ease: 'power2.inOut' }, 0.70).to(act, { sL: 1, oL: 0, duration: 0.13, ease: 'power2.in' }, 1.02).to(act, { oR: 1, duration: 0.22 }, 0.82).to(act, { gR: 1, duration: 0.36, ease: 'power2.inOut' }, 0.86).to(act, { sR: 1, oR: 0, duration: 0.13, ease: 'power2.in' }, 1.17)
-      .to(act, { back: 1, duration: 0.46, ease: 'none' }, 1.02).to(act, { k: 1, duration: 0.42 }, 1.14).to(act, { look: 0.45, duration: 0.5 }, 1.36);
+      .to(act, { k: 1, duration: 0.42 }, 1.14).to(act, { look: 0.45, duration: 0.5 }, 1.36);
     // three quick heaves: both hands pull and the body falls back; then one hand after the other opens a little, moves up the rope and closes again
     [[1.30, 0.40, 0.62], [1.84, 0.38, 0.80], [2.36, 0.42, 1]].forEach(([t, d, lean], i) => { tl.to(act, { hL: 1, hR: 1, duration: d, ease: 'power2.inOut' }, t).to(act, { lean, duration: d, ease: 'power2.inOut' }, t - 0.03).set(act, { tug: i + 1 }, t + 0.09); if (i < 2) tl.to(act, { lean: lean - 0.40, duration: 0.17 }, t + d - 0.02).to(act, { sL: 0.55, duration: 0.05 }, t + d - 0.02).to(act, { hL: 0, duration: 0.14 }, t + d).to(act, { sL: 1, duration: 0.06 }, t + d + 0.10).to(act, { sR: 0.55, duration: 0.05 }, t + d + 0.01).to(act, { hR: 0, duration: 0.14 }, t + d + 0.03).to(act, { sR: 1, duration: 0.06 }, t + d + 0.13); });
     tl.to(act, { hue: 1, duration: 0.72, ease: 'power1.out' }, 2.58).to(act, { lean: 0.70, duration: 0.7 }, 2.82).to(act, { watch: 1, duration: 0.7 }, 2.84).set({}, {}, LENGTH);
@@ -197,7 +197,7 @@ export class Desert {
   spot(px, py, near) { const v = this.now, d = v.far - near; return V(((px - v.x) / v.m - v.ox) * d / v.far, ((v.y - py) / v.m - v.oy) * d / v.far, -d); }       // a point of the page, `near` metres before him, as the camera sees it
   view(a, b, lifts = [0, 0]) { this.a = a; this.b = b; this.lifts = lifts; const up = clamp(a / 0.55); this.lift = up * up * (this.high + 1.4); }       // a: from the desert to the numbers; b: on to the services; lifts: how far the cards still lie below their place, in pixels
   restart() {
-    this.clock = 0; this.heave = 0; this.held = this.need; this.tl.time(0); this.letters.reset(this.high); this.Ey = this.high; this.Ev = 0; this.falling = false; this.steps = 0; this.tugs = 0; this.suit.trail.forEach((t) => { t.new = true; }); for (const s of this.sand.u.uSteps.value) s.set(0, 0, 0, 0); this.sand.u.uSteps.value[3].set(...SPOT.L, 1); this.sand.u.uSteps.value[0].set(...FIRST, 1); this.puffs.at.fill(-99); this.puffs.a.needsUpdate = true;
+    this.clock = 0; this.heave = 0; this.held = this.need; this.tl.time(0); this.letters.reset(this.high); this.Ey = this.high; this.Ev = 0; this.falling = false; this.steps = 1; this.tugs = 0; this.suit.trail.forEach((t) => { t.new = true; }); for (const s of this.sand.u.uSteps.value) s.set(0, 0, 0, 0); this.sand.u.uSteps.value[3].set(...SPOT.L, 1); this.sand.u.uSteps.value[0].set(0, 0, 0, 0); this.sand.u.uSteps.value[2].set(...SPOT.R, 1); this.puffs.at.fill(-99); this.puffs.a.needsUpdate = true;
     const grab = this.hold(0), l = grab.distanceTo(this.from); this.hang = V(grab.x + 0.02, grab.y + l, grab.z); this.rope.length = l + (this.size.narrow ? 1.35 : 1.62); this.stay = l; const H = this.hang; this.fell = 1; this.above = Math.max(0.5, this.sky + 0.12 + this.rope.length - H.y); this.rope.start((t) => V(H.x + Math.sin(t * 8) * 0.07 * t, H.y + this.above - t * this.rope.length, H.z + Math.cos(t * 6) * 0.05 * t)); this.swing = { a: 0, v: 0 }; this.sway(0); this.pose();
   }
 
