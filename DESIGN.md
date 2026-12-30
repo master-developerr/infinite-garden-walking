@@ -6,7 +6,7 @@
 
 **Opening.** One pinned stage (`#home`) with three screens and one astronaut, a single camera shot. First the desert: the astronaut walks in, a rope falls, three heaves bring the headline down, colour spreads, and the text with "Send a brief" appears. That takes about five seconds and runs faster when somebody scrolls. Then scrolling moves the camera: the astronaut lets go of the rope, words and sand leave, and the camera comes close. No water, no flowers, no cut. `js/walk.js` ties the page to the picture.
 
-**Numbers.** The camera ends beside the astronaut, large on the left, the name on the arm badge. Title and three columns between hairlines on the right: 10, 300 and 28 dots, all of one size: ink, coral, apricot. On upright screens the title stands beside the helmet and the figures below.
+**Numbers.** The camera ends beside the astronaut, large on the left, the name printed on the sleeve. Title and three columns between hairlines on the right: 10, 300 and 28 dots, all of one size: ink, coral, apricot. On upright screens the title stands beside the helmet and the figures below.
 
 **Full-service agency.** Scrolling on, the camera goes round to the front and the five services come up as cards in one line. The astronaut stands behind the last one, a hand on the fourth card and one on the fifth. On phones the cards are rows of one sheet and the astronaut leans on its top edge.
 
@@ -57,7 +57,11 @@ All of it is code; no film, no bought model.
 - `js/bake.js`: worked out by the graphics chip while loading, nothing to download: the map of the sand, the weave of the cloth, and the whole desert with sky and clouds as the visor mirrors it (`AROUND`).
 - The dunes are lit once, 3840 wide, and kept as a picture on the grid (`Sand.print`); each frame only adds shadow, footprints, wind and mist. Every dot works out the exact slope of the dunes (`DUNE`, the twin of `dune()`: change both). Change their look in `Sand.light`.
 - `js/light.js`: the colour of the page (`PAPER`), and mist along the line of sight. On a white page light cannot be added, so the glow round the headline is a tint, made with CSS.
-- Suit: painted sheet with seams and occlusion, relief sheet and weave turned into real slopes, matt cloth, gold visor (see v16), the logo drawn onto both arms from the logo in the page.
+- Suit: painted sheet with seams and occlusion, relief sheet and weave turned into real slopes, matt cloth, gold visor (see v16), the logo printed straight into the cloth of both sleeves (no plate, no border: weave, folds and shade go through it), taken from the logo in the page.
+- Arms: one chain from shoulder to glove. The hand swings round the shoulder in an arc, the elbow follows without ever flipping, the forearm takes half of the glove's turn, and near full stretch the arm gives way softly.
+- Visor: the far desert in the glass turns with the camera (`uFace`), so its shade is the same on all three screens; gloves, rope and chest are mirrored where they really are.
+- Scrolling: desert, numbers and services are three stops (`stops`, `go`, `next` in `js/site.js`). One turn of the wheel, swipe or key goes to the next one and the camera makes the whole way by itself; after the services the page scrolls freely. Not with reduced motion.
+- Both text screens are drawn once, unseen, while loading (`rehearsed`), so the first scroll does not stop.
 - Camera: `views` in `js/desert.js` sets the three positions, `between` joins them. The canvas lies over the page and is transparent; invisible planes in the scene stand where the cards are, so the astronaut can be behind a card with the hands in front. The times are in the timeline `flight` in `js/site.js`, counted in screens of scrolling.
 - Small graphics chips: the show runs at reduced sharpness, at rest it is drawn in full sharpness about 40 times a second. Strong ones draw up to 3840 wide. `?4k` forces that (for pictures; slow on small chips).
 - In shaders only `textureLod` inside an `if`: other lookups make the driver run both sides, everywhere.
