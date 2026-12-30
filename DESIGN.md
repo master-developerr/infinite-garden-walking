@@ -61,7 +61,6 @@ All of it is code; no film, no bought model.
 - Arms: one chain from shoulder to glove. The hand swings round the shoulder in an arc, the elbow follows without ever flipping, the forearm takes half of the glove's turn, and near full stretch the arm gives way softly.
 - Visor: the far desert in the glass turns with the camera (`uFace`), so its shade is the same on all three screens; gloves, rope and chest are mirrored where they really are.
 - Scrolling: desert, numbers and services are three stops (`stops`, `go`, `next` in `js/site.js`). One turn of the wheel, swipe or key goes to the next one and the camera makes the whole way by itself; after the services the page scrolls freely. Not with reduced motion.
-- Both text screens are drawn once, unseen, while loading (`rehearsed`), so the first scroll does not stop.
 - Camera: `views` in `js/desert.js` sets the three positions, `between` joins them. The canvas lies over the page and is transparent; invisible planes in the scene stand where the cards are, so the astronaut can be behind a card with the hands in front. The times are in the timeline `flight` in `js/site.js`, counted in screens of scrolling.
 - Small graphics chips: the show runs at reduced sharpness, at rest it is drawn in full sharpness about 40 times a second. Strong ones draw up to 3840 wide. `?4k` forces that (for pictures; slow on small chips).
 - In shaders only `textureLod` inside an `if`: other lookups make the driver run both sides, everywhere.
