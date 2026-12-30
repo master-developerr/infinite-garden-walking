@@ -7,7 +7,7 @@ function mesh(codes, verts, points) {       // triangles are walked neighbour to
   return { index, P };
 }
 function restore(d, P, n) { for (let o = 0; o < d.length; o += n) for (let i = 0; i < n; i++) { const a = P[i * 3], b = P[i * 3 + 1], c = P[i * 3 + 2]; if (a >= 0) d[o + i] += d[o + a]; if (b >= 0) d[o + i] += d[o + b]; if (c >= 0) d[o + i] -= d[o + c]; } return d; }
-const OTHER = [0, 1, 2, 9, 10, 11, 12, 13, 14, 3, 4, 5, 6, 7, 8, 18, 19, 20, 15, 16, 17];       // the bone on the other side
+const OTHER = [0, 1, 2, ...Array.from({ length: 13 }, (_, i) => i + 16), ...Array.from({ length: 13 }, (_, i) => i + 3), 33, 34, 35, 36, 29, 30, 31, 32];       // the bone on the other side
 onmessage = async ({ data }) => {
   try {
     const b = new Uint8Array(await new Response(new Blob([data]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer()), at = 4 + new DataView(b.buffer).getUint32(0, true), info = JSON.parse(new TextDecoder().decode(b.subarray(4, at)));
