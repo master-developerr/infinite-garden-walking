@@ -38,34 +38,35 @@ gsap.ticker.add((_, ms) => {
   for (const [key, o] of stories) { if (!o || y < o.at.start) continue; o.p = Math.max(o.p + s * rate / o.tl.duration(), (y - o.at.start) / Math.max(1, Math.min(o.at.end, foot) - o.at.start)); o.tl.progress(Math.min(1, o.p)); if (o.p >= 1) { o.at.kill(); stories.set(key, null); } }
 });
 // the first three screens are three stops: desert, numbers, services. One scroll (a turn of the wheel, a swipe, a key) goes to the next stop, and the camera makes the whole way by itself. After the services the page scrolls as usual
-const stops = () => { const top = $('#home').offsetTop; return [0, top + $('#numbers-at').offsetTop, top + $('#services-at').offsetTop]; }, hop = { on: false, y: 0, end: 0, tween: null }; let wheeled = 0, force = 0, peak = 0, touch = null, settling = 0;
-function go(to) {       // to: 0, 1 or 2
+const pages = matchMedia('(min-width: 821px) and (min-height: 560px)'), tops = (el) => el.getBoundingClientRect().top + scrollY;       // after the services every screen is a page of its own on wide screens: the people, the selected work, and the three film windows
+const stops = () => { const top = $('#home').offsetTop, s = [0, top + $('#numbers-at').offsetTop, top + $('#services-at').offsetTop]; if (pages.matches) for (const el of [$('#people'), $('#showcase'), ...$$('#films .window')]) s.push(Math.round(tops(el))); return s; }, hop = { on: false, y: 0, end: 0, tween: null }; let wheeled = 0, force = 0, peak = 0, touch = null, settling = 0;
+function go(to) {       // to: the number of a stop
   const y = stops()[to]; hop.tween?.kill(); hop.on = true; hop.y = scrollY; clearTimeout(settling); const far = Math.abs(y - hop.y) / innerHeight;
   hop.tween = gsap.to(hop, { y, duration: clamp(far * 1.05, 0.5, 1.95), ease: (t) => t * 0.6 + (0.5 - Math.cos(Math.PI * t) / 2) * 0.4, onUpdate() { scrollTo({ top: hop.y, behavior: 'instant' }); }, onComplete() { hop.on = false; hop.end = performance.now(); } });
 }
 // which stop lies next in this direction; null: the page scrolls by itself
-function next(dir) { const s = stops(), y = scrollY, near = 4; if (dir > 0) { const i = s.findIndex((v) => v > y + near); return i < 0 ? null : i; } if (y > s[2] + near) return null; for (let i = 2; i >= 0; i--) if (s[i] < y - near) return i; return null; }
+function next(dir) { const s = stops(), y = scrollY, near = 4; if (dir > 0) { const i = s.findIndex((v) => v > y + near); return i < 0 ? null : i; } if (y > s.at(-1) + near + innerHeight * 0.98) return null; for (let i = s.length - 1; i >= 0; i--) if (s[i] < y - near) return i; return null; }
 const busy = () => calm || !begun || root.classList.contains('loading') || !!$('dialog[open]') || nav.classList.contains('open');
 if (!calm) {
   const wheel = (e) => {
     if (e.ctrlKey || Math.abs(e.deltaX) > Math.abs(e.deltaY) || !e.deltaY) return; const now = performance.now(), d = Math.abs(e.deltaY) * (e.deltaMode === 1 ? 33 : e.deltaMode === 2 ? innerHeight : 1), dir = Math.sign(e.deltaY), quiet = now - wheeled > 140, other = quiet || dir !== Math.sign(force), fading = !other && d < peak * 0.6, fresh = other || (now - hop.end > 80 && d > Math.abs(force) * 1.35 + 6) || (now - hop.end > 750 && !fading); peak = other ? d : Math.max(peak, d); wheeled = now; force = dir * d;       // a trackpad goes on for a while after the fingers have left it: the rest of one swipe is not a second one
     if ($('dialog[open]')) return; if (root.classList.contains('loading') || (!begun && scrollY < innerHeight)) { e.preventDefault(); return; }
-    const to = next(dir); if (hop.on) { e.preventDefault(); return; } if (to === null) { const s = stops(); if (dir < 0 && scrollY > s[2] && scrollY - d < s[2]) { e.preventDefault(); go(2); } else if (!fresh && (fading || now - hop.end < 750)) e.preventDefault(); return; }
+    const to = next(dir); if (hop.on) { e.preventDefault(); return; } if (to === null) { const s = stops(), last = s.length - 1; if (dir < 0 && scrollY > s[last] && scrollY - d < s[last]) { e.preventDefault(); go(last); } else if (!fresh && (fading || now - hop.end < 750)) e.preventDefault(); return; }
     e.preventDefault(); if (fresh) go(to);
   };
-  addEventListener('touchstart', (e) => { touch = e.touches.length === 1 && !busy() && scrollY <= stops()[2] + 4 ? { x: e.touches[0].clientX, y: e.touches[0].clientY, way: 0 } : null; }, { passive: true });
+  addEventListener('touchstart', (e) => { touch = e.touches.length === 1 && !busy() && scrollY <= stops().at(-1) + innerHeight * 0.98 ? { x: e.touches[0].clientX, y: e.touches[0].clientY, way: 0 } : null; }, { passive: true });
   const swipe = (e) => {
     if (!touch || e.touches.length > 1) return; const dy = touch.y - e.touches[0].clientY, dx = touch.x - e.touches[0].clientX; if (!touch.way) { if (Math.abs(dx) > Math.abs(dy) + 4) { touch = null; return; } if (!dy) return; touch.way = Math.sign(dy); touch.to = hop.on ? -1 : next(touch.way); if (touch.to === null) { touch = null; return; } }
     if (e.cancelable) e.preventDefault(); if (touch.to >= 0 && Math.abs(dy) > 18) { go(touch.to); touch.to = -1; }
   };
-  new IntersectionObserver((all) => { for (const [n, f] of [['wheel', wheel], ['touchmove', swipe]]) all.at(-1).isIntersecting ? addEventListener(n, f, { passive: false }) : removeEventListener(n, f); }, { rootMargin: '15% 0px' }).observe($('#home'));       // further down the page nobody listens in, so it scrolls as lightly as before
+  const near = new Set(); let listening = false; const io = new IntersectionObserver((all) => { for (const o of all) o.isIntersecting ? near.add(o.target) : near.delete(o.target); const want = near.size > 0; if (want === listening) return; listening = want; for (const [n, f] of [['wheel', wheel], ['touchmove', swipe]]) want ? addEventListener(n, f, { passive: false }) : removeEventListener(n, f); }, { rootMargin: '15% 0px' }); for (const el of [$('#home'), $('#people'), $('#showcase'), ...$$('#films .window')]) io.observe(el);       // further down the page nobody listens in, so it scrolls as lightly as before
   addEventListener('touchend', () => { touch = null; }, { passive: true }); addEventListener('touchcancel', () => { touch = null; }, { passive: true });
   addEventListener('keydown', (e) => {
     if (e.altKey || e.ctrlKey || e.metaKey || busy() || e.target.closest?.('input, textarea, select, [contenteditable]')) return; const on = e.target.closest?.('button, a, summary'), dir = e.key === 'ArrowDown' || e.key === 'PageDown' ? 1 : e.key === 'ArrowUp' || e.key === 'PageUp' ? -1 : e.key === ' ' && !on ? (e.shiftKey ? -1 : 1) : 0; if (!dir) return;
     const to = next(dir); if (hop.on) e.preventDefault(); else if (to !== null) { e.preventDefault(); if (!e.repeat) go(to); }
   });
   // whoever drags the bar, or comes up from below with a swing, is taken to the nearest stop once the page has come to rest
-  const settle = () => { clearTimeout(settling); if (hop.on) return; settling = setTimeout(() => { if (touch || hop.on) return; if (busy()) return; const s = stops(), y = scrollY; if (y >= s[2] - 4) return; const i = s.reduce((a, v, k) => (Math.abs(v - y) < Math.abs(s[a] - y) ? k : a), 0); if (Math.abs(s[i] - y) > 4) go(i); }, 220); };
+  const settle = () => { clearTimeout(settling); if (hop.on) return; settling = setTimeout(() => { if (touch || hop.on) return; if (busy()) return; const s = stops(), y = scrollY; if (y >= s.at(-1) - 4) return; const i = s.reduce((a, v, k) => (Math.abs(v - y) < Math.abs(s[a] - y) ? k : a), 0); if (Math.abs(s[i] - y) > 4) go(i); }, 220); };
   addEventListener('scroll', settle, { passive: true }); addEventListener('resize', settle);
 }
 // the opening: the name glides into the glass and the glass opens. When the line has been pulled down, the words and buttons around it follow
