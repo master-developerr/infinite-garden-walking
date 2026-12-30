@@ -80,32 +80,14 @@ function read() {
   bar.classList.toggle('dark', dim.some((d) => { const r = d.getBoundingClientRect(); return r.top <= 24 && r.bottom > 42; })); if (calm) return;
   // the planet hangs on the scrollbar: it rests around the middle of each step and turns by a sixth in between
   const u = clamp(share(process) * 5.6 - 0.25, 0, 5), i = Math.floor(u), f = clamp((u - i - 0.2) / 0.6); turn = i + f * f * (3 - 2 * f); planet?.turn(turn); show(Math.round(u));
-  if (people.getBoundingClientRect().bottom > 0) { const p = share(people); front(p < 0.17 || p > 0.8 ? 3 : Math.min(2, Math.floor((p - 0.17) / 0.21))); } if (!pointed) open_(Math.min(2, Math.floor(share(hold) * 3)));
+
 }
 function show(i) { if (i === step) return; step = i; STEPS.forEach((li, k) => { li.classList.toggle('now', k === i); li.classList.toggle('past', k < i); $('button', li).toggleAttribute('aria-current', k === i); }); bars.forEach((b, k) => b.classList.toggle('past', k <= i)); if (calm) planet?.turn(turn = i); }
-// the people: the three bars of the E in the logo open into three panels. lead: 0 to 2 is the wide one, 3: all are equal. The projects: which picture is open
-const crew = $$('.crew li'), group = $('.crew'), shots = $$('.shot'), hold = $('#hold'); let lead = 3, over = -1, shot = -1, pointed = false; const pose = { m: -1, f: [0, 0, 0] };
-function front(i) { lead = i; }
 const slow = (t) => { t = clamp(t); return t * t * (3 - 2 * t); }, mix = (a, b, t) => a + (b - a) * t;
-function stand(s) {
-  const at = people.getBoundingClientRect(), H = innerHeight; if (at.top > H || at.bottom < 0) return;
-  const m = clamp((H * 0.46 - at.top) / (H * 0.84)), who = over >= 0 && m === 1 && lead !== 3 ? over : lead, k = 1 - Math.exp(-s * 5.5), was = pose.m; let moved = false;
-  pose.m = was < 0 ? m : Math.abs(m - was) < 0.001 ? m : was + (m - was) * (1 - Math.exp(-s * 14)); if (pose.m !== was) moved = true;
-  pose.f.forEach((v, i) => { const to = i === who ? 1 : 0, n = Math.abs(to - v) < 0.002 ? to : v + (to - v) * k; if (n !== v) { pose.f[i] = n; moved = true; } }); if (moved) lay();
-}
-function lay() {
-  const W = group.clientWidth, H = group.clientHeight, rows = innerWidth <= 820, gap = rows ? 10 : 14, long = (rows ? H : W) - gap * 2, more = rows ? 0.42 : 0.8, sum = 3 + more * pose.f.reduce((a, b) => a + b), bw = rows ? W * 0.44 : Math.min(W * 0.17, 220), bh = bw * 0.19; let from = 0;
-  crew.forEach((li, i) => {
-    const size = long * (1 + more * pose.f[i]) / sum, t = pose.m, a = slow(t / 0.62), b = slow((t - 0.24 - i * 0.05) / 0.62);       // first the bars slide apart, then they grow
-    const box = rows ? [0, from, W, size] : [from, 0, size, H], x = mix((W - bw) / 2, box[0], a), w = mix(bw, box[2], a), y = mix(H * (rows ? 0.24 : 0.3) + (i - 1) * bh * 1.86 - bh / 2, box[1], b), h = mix(bh, box[3], b), up = 1 - slow((t - 0.5 - i * 0.05) / 0.4); from += size + gap;
-    li.style.transform = `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px)`; li.style.width = `${w.toFixed(1)}px`; li.style.height = `${h.toFixed(1)}px`; li.style.setProperty('--rise', up.toFixed(4)); li.style.setProperty('--f', pose.f[i].toFixed(4)); if (rows) li.style.setProperty('--g', Math.max(0.8, (size / (long / 3)) ** 0.62).toFixed(4)); li.style.setProperty('--soft', b < 1 ? `${mix(2, innerWidth > 1000 ? 28 : 18, b).toFixed(1)}px` : '');
-  });
-}
-if (!calm) { group.classList.add('live'); new ResizeObserver(lay).observe(group); gsap.ticker.add((_, ms) => stand(Math.min(ms, 60) / 1000)); }
 
 // two sections play by themselves: the people, and the way from idea to launch. When nobody scrolls, the page glides on at a walking pace and stops at the last picture. The visitor always comes first: a wheel, a finger or a key takes over at once,
 // a click or a tap makes it stay where it is, and whoever scrolls back is left in peace
-const rides = [{ box: people, end: 0.93, pace: 0.27 }, { box: process, end: 0.945, pace: 0.255 }], ride = { on: null, y: 0, v: 0, since: 0, last: scrollY, down: false, held: false, touch: false };       // pace: screens a second
+const rides = [{ box: process, end: 0.945, pace: 0.255 }], ride = { on: null, y: 0, v: 0, since: 0, last: scrollY, down: false, held: false, touch: false };       // pace: screens a second
 const hands = (e) => { ride.on = null; ride.since = performance.now(); if (e.type === 'touchstart') ride.touch = true; if (e.type === 'wheel') { ride.held = false; ride.down = e.deltaY > 0; } if (e.type === 'touchmove') ride.held = false; if (e.type === 'click') ride.held = true; };
 function glide(ms) {
   const y = scrollY, now = performance.now(), s = Math.min(ms, 60) / 1000;
@@ -120,18 +102,18 @@ function glide(ms) {
 // a hard turn of the wheel does not shoot past the last step: it comes to rest there once, the next turn goes on
 let caught = 0, turned = 0;
 const brake = (e) => {
-  if (e.ctrlKey || e.deltaY <= 0) return; const now = performance.now(), d = e.deltaY * (e.deltaMode === 1 ? 33 : e.deltaMode === 2 ? innerHeight : 1), last = process.offsetTop + (process.offsetHeight - innerHeight) * rides[1].end, quiet = now - turned > 160; turned = now;
+  if (e.ctrlKey || e.deltaY <= 0) return; const now = performance.now(), d = e.deltaY * (e.deltaMode === 1 ? 33 : e.deltaMode === 2 ? innerHeight : 1), last = process.offsetTop + (process.offsetHeight - innerHeight) * rides[0].end, quiet = now - turned > 160; turned = now;
   if (caught && scrollY < last - 60) caught = 0; if (!caught && scrollY > last - innerHeight * 3 && scrollY < last - 2 && scrollY + d >= last) { caught = now; e.preventDefault(); scrollTo({ top: last, behavior: 'smooth' }); } else if (caught && !quiet && now - caught < 1100) e.preventDefault(); else if (caught && now - caught < 350) e.preventDefault();
 };
 if (!calm) {
   for (const t of ['wheel', 'touchstart', 'touchmove', 'keydown', 'click']) addEventListener(t, hands, { passive: true }); for (const t of ['touchend', 'touchcancel']) addEventListener(t, () => { ride.touch = false; ride.since = performance.now(); }, { passive: true });
   gsap.ticker.add((_, ms) => glide(ms)); new IntersectionObserver((all) => { all.at(-1).isIntersecting ? addEventListener('wheel', brake, { passive: false }) : removeEventListener('wheel', brake); }).observe(process);
 }
-function open_(i) { if (i === shot) return; shot = i; shots.forEach((b, k) => b.classList.toggle('on', k === i)); }
+
 // the pictures further down are fetched while the services are on the screen, so nobody scrolls faster than they load
 new IntersectionObserver((all, me) => { if (!all.at(-1).isIntersecting) return; me.disconnect(); $$('.quote img, .aside img, #contact img, .crew img, .frames img:first-child').forEach((i) => { i.fetchPriority = 'auto'; i.loading = 'eager'; }); }, { rootMargin: '120% 0px' }).observe(people);
-open_(0); shots.forEach((b, i) => { b.addEventListener('pointerenter', (e) => { if (e.pointerType !== 'touch') { pointed = true; open_(i); } }); b.addEventListener('focus', () => { if (b.matches(':focus-visible')) { pointed = true; open_(i); } }); }); $('.shots').addEventListener('pointerleave', () => { pointed = false; });
-if (matchMedia('(hover: hover)').matches) { crew.forEach((li, i) => li.addEventListener('pointerenter', () => { over = i; })); group.addEventListener('pointerleave', () => { over = -1; }); }       // pointing at somebody opens that panel
+
+
 const ask = () => { if (!asked) { asked = true; requestAnimationFrame(read); } }; addEventListener('scroll', ask, { passive: true }); addEventListener('resize', () => { measure(); ask(); });
 STEPS.forEach((li, i) => $('button', li).addEventListener('click', () => { if (calm) return show(i); const r = process.getBoundingClientRect(); scrollTo({ top: scrollY + r.top + (r.height - innerHeight) * (i + 0.25) / 5.6, behavior: 'smooth' }); })); show(0);
 
@@ -167,36 +149,16 @@ if (!calm) {
     .set('#services', { visibility: 'visible' }, 2.3).fromTo('#services h2', { opacity: 0, y: 44 }, { opacity: 1, y: 0, duration: 0.34, ease: 'power2.out' }, 2.5).fromTo(deck, { y: () => rows() ? innerHeight * 0.8 : 0 }, { y: 0, duration: 0.7, ease: 'power3.out' }, 2.36).fromTo(five, { y: () => rows() ? 0 : innerHeight * 0.75 }, { y: 0, duration: 0.6, stagger: 0.05, ease: 'power3.out' }, 2.36).fromTo('#services .one', { opacity: 0 }, { opacity: 1, duration: 0.2 }, 3.0).to({}, { duration: 0.01 }, TRIP - 0.01);
   addEventListener('resize', () => { const t = flight.time(); flight.time(0).invalidate().time(t); });
 }
-if (!calm) {
-  // the brands roll on two rows, against each other, and pick up the pace of the page. Under the pointer a row slows down
-  const rows = $$('.roll ul').map((ul, i) => { const own = [...ul.children]; for (let n = 0; n < 2; n++) own.forEach((li) => { const c = li.cloneNode(true); c.setAttribute('aria-hidden', true); $('img', c).alt = ''; ul.append(c); }); const o = { ul, x: i * 0.5, way: i ? 1 : -1, ease: 1, slow: 1 }; ul.addEventListener('pointerenter', () => { o.slow = 0.12; }); ul.addEventListener('pointerleave', () => { o.slow = 1; }); return o; }); let rolling = false;
-  new IntersectionObserver((all) => { rolling = all.at(-1).isIntersecting; }, { rootMargin: '20% 0px' }).observe($('.roll'));
-  gsap.ticker.add((_, ms) => { if (!rolling) return; const s = Math.min(ms, 60) / 1000; for (const o of rows) { const w = (o.ul.scrollWidth + 10) / 3; o.ease += (o.slow - o.ease) * (1 - Math.exp(-s * 6)); o.x = (o.x + o.way * s * innerWidth * (0.035 + Math.min(pace, 5) * 0.16) * o.ease / w + 1) % 1; o.ul.style.transform = `translate3d(${(-(o.x + 0.5) * w).toFixed(2)}px, 0, 0)`; } });
-}
 // a button fills from where the pointer came in
 $$('.pill').forEach((b) => b.addEventListener('pointerenter', (e) => { const r = b.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top; b.style.setProperty('--px', `${x}px`); b.style.setProperty('--py', `${y}px`); b.style.setProperty('--far', Math.ceil(2 * Math.hypot(Math.max(x, r.width - x), Math.max(y, r.height - y))) + 4); }));
-// moving across a project leafs through its pictures
-$$('.shot').forEach((b) => { const big = $$('.frames img', b), small = $$('.leaf i', b), on = (k) => { big.forEach((e, i) => e.classList.toggle('on', i === k)); small.forEach((e, i) => e.classList.toggle('on', i === k)); }; on(0); b.addEventListener('pointermove', (e) => { if (e.pointerType === 'touch') return; const r = b.getBoundingClientRect(); on(Math.floor(clamp((e.clientX - r.left) / r.width, 0, 0.999) * big.length)); }); b.addEventListener('pointerleave', () => on(0)); });
-
 // ---------------------------------------------------------------- scroll stories. Everything is in place without them; they only say how it arrives
 if (!calm) document.fonts.ready.then(() => {
   // headings come up line by line; a new width splits them anew
-  $$('.wrap > h2, .head h2, .aside h2').forEach((h) => SplitText.create(h, { type: 'lines', mask: 'lines', linesClass: 'ln', autoSplit: true, onSplit: (s) => tell(h, (t) => t.from(s.lines, { yPercent: 118, stagger: 0.07, duration: 0.6, ease: 'power3.out' }), { from: 100, to: 72 }) }));
-  // people: when the last panel has been wide, the title makes way for the sentence
-  gsap.timeline({ defaults: { ease: 'none' }, scrollTrigger: { trigger: people, start: 'top top', end: 'bottom bottom', scrub: true } }).to('.who', { opacity: 0, y: () => innerHeight * -0.05, duration: 0.05 }, 0.78).fromTo('.after', { opacity: 0, y: () => innerHeight * 0.04 }, { opacity: 1, y: 0, duration: 0.06 }, 0.83).to({}, { duration: 0.11 }, 0.89);
-  // work: the three pictures open together and early, so they are there when the section is
-  $$('.frames img:first-child, .cards img').forEach((i) => { i.loading = 'eager'; });
-  tell('.stand', (t) => t.from('.shot:first-child .frames', { clipPath: 'inset(0% 0% 100% 0% round 28px)', duration: 0.6, clearProps: 'clipPath' }).from('.shot .cap', { autoAlpha: 0, y: 24, duration: 0.4, stagger: 0.07 }, 0.1), { from: 92, to: 52 });
+  $$('.wrap > h2, .head h2, .aside h2, #people h2, #words h2, #showcase h2').forEach((h) => SplitText.create(h, { type: 'lines', mask: 'lines', linesClass: 'ln', autoSplit: true, onSplit: (s) => tell(h, (t) => t.from(s.lines, { yPercent: 118, stagger: 0.07, duration: 0.6, ease: 'power3.out' }), { from: 100, to: 72 }) }));
   // films: the depths of css/site.css for browsers that cannot tie a movement to the scrollbar themselves
   if (!CSS.supports('animation-timeline: view()')) $$('.window').forEach((w) => { const tl = gsap.timeline({ defaults: { ease: 'none', duration: 1 }, scrollTrigger: { trigger: w, start: 'top bottom', end: 'bottom top', scrub: true, invalidateOnRefresh: true } }), move = (s, k) => tl.fromTo($(s, w), { y: () => innerHeight * k }, { y: () => -innerHeight * k }, 0); move('.pane', -0.22); move('h2', 0.42); move('p', innerWidth > 820 ? 0.74 : 0.42); tl.fromTo($('video', w), { scale: 1.6 }, { scale: 1.16, duration: 0.5, ease: 'power1.out' }, 0).to($('video', w), { scale: 1.6, duration: 0.5, ease: 'power1.in' }, 0.5); });
-  // words: read along, word by word. The photographs open and slip a little behind the page
-  $$('.aloud').forEach((p) => SplitText.create(p, { type: 'words', onSplit: (s) => gsap.fromTo(s.words, { opacity: 0.22 }, { opacity: 1, ease: 'none', stagger: 0.1, duration: 0.3, scrollTrigger: { trigger: p, start: 'top 88%', end: 'bottom 52%', scrub: true } }) }));
-  $$('#words .head p').forEach((p) => tell(p, (t) => t.from(p, { autoAlpha: 0, y: 14, duration: 0.45 }), { from: 100, to: 86 })); tell('.quotes', (t) => t.from('.quote', { y: 80, duration: 0.6, stagger: 0.1, ease: 'power3.out' }), { from: 100, to: 60 });
-  $$('.quote .pic img').forEach((i) => gsap.fromTo(i, { scale: 1.18, yPercent: -4 }, { scale: 1.04, yPercent: 2, ease: 'none', scrollTrigger: { trigger: i.parentElement, start: 'top bottom', end: 'bottom top', scrub: true } }));
   // questions: the astronaut comes up beside them
   gsap.fromTo('.aside img', { yPercent: 14 }, { yPercent: 0, ease: 'none', scrollTrigger: { trigger: '.aside', start: 'top bottom', end: 'top 20%', scrub: true } }); tell('.asked', (t) => t.from('.asked details', { y: 34, autoAlpha: 0, duration: 0.45, stagger: 0.05 }), { from: 98, to: 58 });
-  // brands: the dots arrive one after the other
-  tell('.roll', (t) => t.from('.roll li', { y: 40, autoAlpha: 0, duration: 0.45, stagger: { each: 0.03, grid: [2, 18], from: 'start' } }), { from: 96, to: 60 });
   // the end: the dunes come up a little slower than the page, the question follows
   if (innerWidth > 820) gsap.fromTo('#contact picture', { yPercent: -9 }, { yPercent: 0, ease: 'none', scrollTrigger: { trigger: '#contact', start: 'top bottom', end: 'bottom bottom', scrub: true } }); tell('.end', (t) => t.from('.end > *', { y: 40, autoAlpha: 0, duration: 0.5, stagger: 0.08 }), { from: 96, to: 62 });
 });

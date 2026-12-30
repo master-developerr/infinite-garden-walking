@@ -23,6 +23,7 @@
 <link rel="apple-touch-icon" href="./images/icon-180.png">
 <link rel="preload" as="font" type="font/woff2" crossorigin href="./fonts/red-hat-display.woff2">
 <link rel="stylesheet" href="./css/site.css">
+<link rel="stylesheet" href="./css/pages.css">
 <script type="importmap">{ "imports": { "three": "./vendor/three/build/three.module.min.js" } }</script>
 <link rel="modulepreload" href="./vendor/three/build/three.module.min.js">
 <link rel="modulepreload" href="./js/main.js">
@@ -37,10 +38,10 @@
 <link rel="modulepreload" href="./js/light.js">
 <link rel="modulepreload" href="./js/fx.js">
 <link rel="modulepreload" href="./js/mirror.js">
-<link rel="preload" as="fetch" type="application/octet-stream" crossorigin fetchpriority="low" href="./models/man-911d0baa.bin">
+<link rel="preload" as="fetch" type="application/octet-stream" crossorigin fetchpriority="low" href="./models/man-53112e9b.bin">
 <link rel="preload" as="image" type="image/webp" crossorigin fetchpriority="low" href="./textures/earth-8d19cf0f.webp">
-<link rel="preload" as="fetch" type="image/webp" crossorigin fetchpriority="low" media="(pointer: coarse)" href="./textures/sheet-s-aeca1c7d.webp">
-<link rel="preload" as="fetch" type="image/webp" crossorigin fetchpriority="low" media="(pointer: coarse)" href="./textures/high-s-62e6206f.webp">
+<link rel="preload" as="fetch" type="image/webp" crossorigin fetchpriority="low" media="(pointer: coarse)" href="./textures/sheet-s-a8e20ae4.webp">
+<link rel="preload" as="fetch" type="image/webp" crossorigin fetchpriority="low" media="(pointer: coarse)" href="./textures/high-s-bc8412dd.webp">
 <script defer src="./vendor/gsap/gsap.min.js"></script>
 <script defer src="./vendor/gsap/ScrollTrigger.min.js"></script>
 <script defer src="./vendor/gsap/SplitText.min.js"></script>
@@ -53,7 +54,7 @@
 <a class="skip" href="#start">Skip to content</a>
 <header id="bar" inert><i class="rim" aria-hidden="true"></i>
   <a class="logo" href="#home" aria-label="Media Hues, back to the top"><svg class="wm" viewBox="-1 -1 421 32.500" aria-hidden="true"><path fill="currentColor" fill-rule="evenodd" d="M0 30V0h2l12 17.4L26 0h2v30h-2.2V4.6L14.8 21h-1.6L2.2 4.6V30zM57 0h21.4v2H59.2v11.7h17v2h-17V28h19.4v2H57zM105 0h11.2c9 0 15 6.4 15 15s-6 15-15 15H105zM107.2 2v26h9c7.700 0 12.700-5.500 12.700-13s-5-13-12.700-13zM159.2 0h2.2v30h-2.2zM202.400 0h2.200l14.200 30h-2.500l-3.900-8.300h-17.900l-3.900 8.300h-2.400zM203.500 2.600l-8.100 17.100h16.100zM244 0h7.100v11.800h12.700V0h7.100v30h-7.100V18.100h-12.700V30H244zM296.200 0h7.100v16.800c0 4.700 2.300 7.300 6.500 7.300s6.500-2.500 6.500-7.200V0h7.100v16.700c0 9.100-5.200 13.800-13.700 13.800s-13.500-4.700-13.500-13.700zM393.5 25.33L397.7 20.31C400.6 22.72 403.6 24.17 407.2 24.17C410.1 24.17 411.8 23.01 411.8 21.18C411.8 19.44 410.7 18.48 405.3 17.12C398.8 15.48 394.6 13.74 394.6 7.95C394.6 2.83 398.9 -0.45 404.8 -0.45C409.1 -0.45 412.7 0.9 415.7 3.22L412 8.53C409.4 6.79 406.9 5.63 404.6 5.63C402.2 5.63 401 6.7 401 8.14C401 10.08 402.3 10.75 407.8 12.2C414.3 13.84 418.1 16.16 418.1 21.37C418.1 27.26 413.5 30.45 407 30.45C402.4 30.45 397.9 28.81 393.5 25.33z"/><rect class=bar x="347" y="0" width="23.8" height="5.8" fill="#d2482f"/><rect class=bar x="347" y="12.1" width="22.2" height="5.8" fill="#8b3d9f"/><rect class=bar x="347" y="24.2" width="23.8" height="5.8" fill="#1f38d3"/></svg></a>
-  <nav id="nav" aria-label="Main"><a href="#services-at">Services</a><a href="#work">Work</a><a href="#process">Process</a><a href="#words">Clients</a></nav>
+  <nav id="nav" aria-label="Main"><a href="#services-at">Services</a><a href="#showcase">Work</a><a href="#process">Process</a><a href="#words">Clients</a></nav>
   <button class="pill" type="button" data-open="brief">Send a brief</button>
   <button class="burger" type="button" aria-label="Menu" aria-expanded="false" aria-controls="nav"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 7h14M3 13h14"/></svg></button>
 </header>
@@ -67,7 +68,7 @@
     <p id="wait" role="status"><span>Loading</span></p>
     <div id="mark"><svg class="wm" viewBox="-1 -1 421 32.500" aria-hidden="true"><path fill="currentColor" fill-rule="evenodd" d="M0 30V0h2l12 17.4L26 0h2v30h-2.2V4.6L14.8 21h-1.6L2.2 4.6V30zM57 0h21.4v2H59.2v11.7h17v2h-17V28h19.4v2H57zM105 0h11.2c9 0 15 6.4 15 15s-6 15-15 15H105zM107.2 2v26h9c7.700 0 12.700-5.500 12.700-13s-5-13-12.700-13zM159.2 0h2.2v30h-2.2zM202.400 0h2.200l14.200 30h-2.500l-3.900-8.300h-17.900l-3.900 8.300h-2.400zM203.500 2.600l-8.100 17.100h16.100zM244 0h7.100v11.800h12.700V0h7.100v30h-7.100V18.100h-12.700V30H244zM296.200 0h7.100v16.800c0 4.700 2.300 7.300 6.500 7.300s6.500-2.500 6.500-7.200V0h7.100v16.700c0 9.100-5.200 13.800-13.700 13.800s-13.500-4.700-13.500-13.700zM393.5 25.33L397.7 20.31C400.6 22.72 403.6 24.17 407.2 24.17C410.1 24.17 411.8 23.01 411.8 21.18C411.8 19.44 410.7 18.48 405.3 17.12C398.8 15.48 394.6 13.74 394.6 7.95C394.6 2.83 398.9 -0.45 404.8 -0.45C409.1 -0.45 412.7 0.9 415.7 3.22L412 8.53C409.4 6.79 406.9 5.63 404.6 5.63C402.2 5.63 401 6.7 401 8.14C401 10.08 402.3 10.75 407.8 12.2C414.3 13.84 418.1 16.16 418.1 21.37C418.1 27.26 413.5 30.45 407 30.45C402.4 30.45 397.9 28.81 393.5 25.33z"/><rect class=bar x="347" y="0" width="23.8" height="5.8" fill="#d2482f"/><rect class=bar x="347" y="12.1" width="22.2" height="5.8" fill="#8b3d9f"/><rect class=bar x="347" y="24.2" width="23.8" height="5.8" fill="#1f38d3"/></svg></div>
     <div id="say">
-      <div class="lead"><p>Media Hues is a marketing agency in Dubai with its own production studio. One team plans your campaign, films it, designs it and runs the ads.</p><div class="acts"><button class="pill large" type="button" data-open="brief">Send a brief</button><a class="pill large plain" href="#work">See our work</a></div><p class="fine">A strategist replies within one working day.</p></div>
+      <div class="lead"><p>Media Hues is a marketing agency in Dubai with its own production studio. One team plans your campaign, films it, designs it and runs the ads.</p><div class="acts"><button class="pill large" type="button" data-open="brief">Send a brief</button><a class="pill large plain" href="#showcase">See our work</a></div><p class="fine">A strategist replies within one working day.</p></div>
       <p class="made"><svg class="tie" viewBox="0 0 120 58" aria-hidden="true"><path pathLength="1" d="M119 4H57L4 55M4 47v8h8"/></svg><b>Made by one team in Dubai</b>Creative Production Studio</p>
       <a class="down" href="#numbers-at"><span>Scroll to explore</span><svg viewBox="0 0 16 24" aria-hidden="true"><rect x="1" y="1" width="14" height="22" rx="7"/><path d="M8 6v4"/></svg></a>
     </div>
@@ -77,8 +78,7 @@
     </div>
     <section id="numbers" aria-labelledby="in-numbers">
       <div class="there" aria-hidden="true"><img src="./images/scene/numbers.webp" alt="" loading="lazy" fetchpriority="low" width="760" height="1350"></div>
-      <svg width="0" height="0" aria-hidden="true"><linearGradient id="glint" x1="0" y1="0" x2="1" y2="1"><stop offset=".15" stop-color="#fb9d6b"/><stop offset=".5" stop-color="#e0607f"/><stop offset=".85" stop-color="#6a62e8"/></linearGradient></svg>
-      <h2 id="in-numbers">Our work in&nbsp;numbers<svg class="star" viewBox="0 0 24 24" aria-hidden="true"><path fill="url(#glint)" d="M12 0c1 7.200 4.800 11 12 12-7.200 1-11 4.800-12 12-1-7.200-4.800-11-12-12 7.200-1 11-4.800 12-12z"/></svg></h2>
+      <h2 id="in-numbers">Our work in&nbsp;numbers</h2>
       <p>Every dot stands for one year, one brand or one event.</p>
       <div class="count">
         <dl>
@@ -89,7 +89,7 @@
       </div>
     </section>
     <section id="services" aria-labelledby="full-service">
-      <h2 id="full-service">Full-service agency<svg class="star" viewBox="0 0 24 24" aria-hidden="true"><path fill="url(#glint)" d="M12 0c1 7.200 4.800 11 12 12-7.200 1-11 4.800-12 12-1-7.200-4.800-11-12-12 7.200-1 11-4.800 12-12z"/></svg></h2>
+      <h2 id="full-service">Full-service agency</h2>
       <ul class="cards">
         <li><span class="pic"><img src="./images/brand.webp" alt="" loading="lazy" fetchpriority="low" width="960" height="640"></span><div><h3>Brand and design</h3><p>Strategy, logos, campaigns, photos and posters.</p></div></li>
         <li><span class="pic"><img src="./images/digital.webp" alt="" loading="lazy" fetchpriority="low" width="960" height="640"></span><div><h3>Digital media</h3><p>Social media, ads, SEO and content.</p></div></li>
@@ -101,35 +101,27 @@
     </section>
   </section><span id="numbers-at"></span><span id="services-at"></span><span id="start" tabindex="-1"></span></div>
 
-  <section id="people">
-    <div class="field">
-      <h2 class="who">The people <br class="m">behind the <span class="glow">hues</span></h2>
-      <ul class="crew">
-        <li><i class="tint"></i><div class="cut"><img src="./images/team/robin-philip.webp" alt="Robin Philip" loading="lazy" fetchpriority="low" width="508" height="833"></div><p><b>Robin Philip</b>Performance and operations</p></li>
-        <li><i class="tint"></i><div class="cut"><img src="./images/team/shuhaib.webp" alt="Shuhaib P" loading="lazy" fetchpriority="low" width="491" height="824"></div><p><b>Shuhaib P</b>Video and content</p></li>
-        <li><i class="tint"></i><div class="cut"><img src="./images/team/asif-shan.webp" alt="Asif Shan" loading="lazy" fetchpriority="low" width="537" height="842"></div><p><b>Asif Shan</b>Photography and visual direction</p></li>
+  <section id="people" aria-labelledby="team-h">
+    <p class="ghost g1" aria-hidden="true">MEDIA</p><p class="ghost g2" aria-hidden="true">HUES</p>
+    <div class="inner">
+      <h2 id="team-h">The people behind the <span class="glow">hues</span></h2>
+      <p class="lede">Film, photography, posters and performance ads live in one team, so the people who make the work are the people who read the numbers.</p>
+      <ul class="trio">
+        <li class="person"><div class="face"><img src="./images/team/robin-philip.webp" alt="Robin Philip" loading="lazy" decoding="async" fetchpriority="low" width="508" height="833"></div><p class="plate"><b>Robin Philip</b><span><i class="dot a"></i>Performance and operations</span></p></li>
+        <li class="person"><div class="face"><img src="./images/team/shuhaib.webp" alt="Shuhaib P" loading="lazy" decoding="async" fetchpriority="low" width="491" height="824"></div><p class="plate"><b>Shuhaib P</b><span><i class="dot b"></i>Video and content</span></p></li>
+        <li class="person"><div class="face"><img src="./images/team/asif-shan.webp" alt="Asif Shan" loading="lazy" decoding="async" fetchpriority="low" width="487" height="842"></div><p class="plate"><b>Asif Shan</b><span><i class="dot c"></i>Photography and visual direction</span></p></li>
       </ul>
-      <p class="after">The people who film your ad also read its numbers. What they learn goes into the next one.</p>
     </div>
   </section>
 
-  <div id="hold"><section id="work" class="wrap"><div class="stand">
-    <div class="head"><h2>How we shot homes, cars and gifts</h2><p>Open a project to see the photos, the problem and what we did about it.</p></div>
-    <div class="shots">
-      <button class="shot" type="button" data-open="w-dubai-residences">
-        <span class="frames"><img src="./images/work/dubai-residences-5.webp" alt="The Dubai skyline with the Burj Khalifa and the fountain lake" loading="lazy" fetchpriority="low" width="1200" height="800"><img src="./images/work/dubai-residences-1.webp" alt="" loading="lazy" fetchpriority="low" width="1200" height="800"><img src="./images/work/dubai-residences-2.webp" alt="" loading="lazy" fetchpriority="low" width="1200" height="800"><img src="./images/work/dubai-residences-3.webp" alt="" loading="lazy" fetchpriority="low" width="1200" height="800"><span class="leaf" aria-hidden="true"><i></i><i></i><i></i><i></i></span></span>
-        <span class="cap"><b>Dubai Residences</b><span>Property photography</span><u>See the project <svg viewBox="0 0 22 12" width="22" height="12" aria-hidden="true"><path d="M1 6h19M15.5 1.5 20 6l-4.5 4.5"/></svg></u></span>
-      </button>
-      <button class="shot" type="button" data-open="w-cars-on-location">
-        <span class="frames"><img src="./images/work/cars-on-location-4.webp" alt="A black off-roader on orange sand" loading="lazy" fetchpriority="low" width="1200" height="800"><img src="./images/work/cars-on-location-1.webp" alt="" loading="lazy" fetchpriority="low" width="1200" height="800"><img src="./images/work/cars-on-location-2.webp" alt="" loading="lazy" fetchpriority="low" width="1200" height="800"><img src="./images/work/cars-on-location-3.webp" alt="" loading="lazy" fetchpriority="low" width="1200" height="800"><span class="leaf" aria-hidden="true"><i></i><i></i><i></i><i></i></span></span>
-        <span class="cap"><b>Cars on Location</b><span>Automotive photography</span><u>See the project <svg viewBox="0 0 22 12" width="22" height="12" aria-hidden="true"><path d="M1 6h19M15.5 1.5 20 6l-4.5 4.5"/></svg></u></span>
-      </button>
-      <button class="shot" type="button" data-open="w-gourmet-gifting">
-        <span class="frames"><img src="./images/work/gourmet-gifting-3.webp" alt="Stuffed dates on a wooden board" loading="lazy" fetchpriority="low" width="1200" height="800"><img src="./images/work/gourmet-gifting-1.webp" alt="" loading="lazy" fetchpriority="low" width="1200" height="800"><img src="./images/work/gourmet-gifting-2.webp" alt="" loading="lazy" fetchpriority="low" width="1200" height="800"><img src="./images/work/gourmet-gifting-4.webp" alt="" loading="lazy" fetchpriority="low" width="1200" height="800"><span class="leaf" aria-hidden="true"><i></i><i></i><i></i><i></i></span></span>
-        <span class="cap"><b>Gourmet Gifting</b><span>Food and product photography</span><u>See the project <svg viewBox="0 0 22 12" width="22" height="12" aria-hidden="true"><path d="M1 6h19M15.5 1.5 20 6l-4.5 4.5"/></svg></u></span>
-      </button>
-    </div></div>
-  </section></div>
+  <section id="showcase" aria-labelledby="work-h">
+    <p class="ghost g1" aria-hidden="true">WORK</p><p class="ghost g2" aria-hidden="true">MEDIA</p>
+    <div class="headrow"><h2 id="work-h">Selected <span class="lt">work</span></h2><ul class="chips" hidden></ul></div>
+    <div class="deck" role="group" aria-roledescription="carousel" aria-label="Selected work" tabindex="0"></div>
+    <div class="ctrl"><button class="prev" type="button" aria-label="Previous project"><svg viewBox="0 0 22 12" width="22" height="12" aria-hidden="true"><path d="M21 6H2M6.500 1.500 2 6l4.500 4.500"/></svg></button><span class="now" aria-live="polite">01 / 03</span><button class="next" type="button" aria-label="Next project"><svg viewBox="0 0 22 12" width="22" height="12" aria-hidden="true"><path d="M1 6h19M15.500 1.500 20 6l-4.500 4.500"/></svg></button><span class="pager"></span></div>
+    <p class="served">28+ brands served across Dubai and the UAE.</p>
+    <noscript><p class="served">Dubai Residences, Cars on Location and Gourmet Gifting: property, automotive and food photography. Turn on scripts to open the projects.</p></noscript>
+  </section>
 
   <section id="films" aria-label="Film, events and location">
     <article class="window"><div class="pane"><video muted loop playsinline preload="none" data-src="./media/studio" aria-label="A photographer shooting a model in a red suit in a studio"></video></div><div class="window-t"><h2>Film and photo</h2><p>Ad films, reels and photography, shot and cut by one team.</p></div></article>
@@ -155,20 +147,20 @@
     </div>
   </section>
 
-  <section id="words" class="wrap" aria-labelledby="their-words">
-    <div class="head"><h2 id="their-words">What clients say</h2><blockquote><p>Beyond their technical expertise and professional setup, what makes Media Hues special is their genuine passion for what they do.</p></blockquote></div>
-    <div class="quotes">
-      <article class="quote big"><div><blockquote><p class="aloud">Across projects in several industries, they have never missed the mark, and their passion shows in everything they create.</p></blockquote><p class="by"><b>Jithin</b>CEO, Motorhouse</p></div><span class="pic"><img src="./images/scene/helmet.webp" alt="A black motorcycle helmet in evening light in front of a city" width="1200" height="905" loading="lazy" fetchpriority="low"></span></article>
-      <article class="quote"><span class="pic"><img src="./images/scene/laptop.webp" alt="A laptop on a wooden desk with the name mediahues on its screen" width="1100" height="943" loading="lazy" fetchpriority="low"></span><div><blockquote><p class="aloud">Having worked with the Media Hues team on multiple projects across different industries, I can confidently say their passion, creativity and professionalism truly stand out. They understand client requirements, pay attention to every detail and are committed to delivering quality work every time.</p></blockquote><p class="by"><b>Shamnas MT</b>Entrepreneur and Growth Consultant, Loudism Creatives</p></div></article>
+  <section id="words" aria-labelledby="their-words">
+    <div class="inner">
+      <h2 id="their-words">In their words</h2>
+      <div class="voices">
+        <figure class="voice"><svg class="mark" viewBox="0 0 18 14" aria-hidden="true"><path d="M0 14V8.200C0 3.400 2.700.6 7 0l.6 2C5 2.700 3.800 4 3.600 6H7.500V14zm10.500 0V8.200C10.500 3.400 13.200.6 17.500 0l.6 2c-2.600.7-3.800 2-4 4H18V14z"/></svg><blockquote><p>Across projects in several industries, they have never missed the mark, and their passion shows in everything they create.</p></blockquote><figcaption><span class="av" aria-hidden="true">J</span><b>Jithin</b><small>CEO, Motorhouse</small></figcaption></figure>
+        <figure class="voice"><svg class="mark" viewBox="0 0 18 14" aria-hidden="true"><path d="M0 14V8.200C0 3.400 2.700.6 7 0l.6 2C5 2.700 3.800 4 3.600 6H7.500V14zm10.500 0V8.200C10.500 3.400 13.200.6 17.500 0l.6 2c-2.600.7-3.800 2-4 4H18V14z"/></svg><blockquote><p>Their passion, creativity and professionalism truly stand out. They understand client requirements, pay attention to every detail and deliver quality work every time.</p></blockquote><figcaption><span class="av" aria-hidden="true">S</span><b>Shamnas MT</b><small>Loudism Creatives</small></figcaption></figure>
+      </div>
+      <div class="logos" id="brands"><h3>Brands we have worked with</h3>
+        <ul><li><img src="./images/brands/adobe.svg" alt="" loading="lazy" decoding="async" fetchpriority="low" width="48" height="48"><span>Adobe</span></li><li><img src="./images/brands/nvidia.svg" alt="" loading="lazy" decoding="async" fetchpriority="low" width="48" height="48"><span>NVIDIA</span></li><li><img src="./images/brands/apple.svg" alt="" loading="lazy" decoding="async" fetchpriority="low" width="48" height="48"><span>Apple</span></li><li><img src="./images/brands/google.svg" alt="" loading="lazy" decoding="async" fetchpriority="low" width="48" height="48"><span>Google</span></li><li><img src="./images/brands/microsoft.svg" alt="" loading="lazy" decoding="async" fetchpriority="low" width="48" height="48"><span>Microsoft</span></li><li><img src="./images/brands/nike.svg" alt="" loading="lazy" decoding="async" fetchpriority="low" width="48" height="48"><span>Nike</span></li><li><img src="./images/brands/spotify.svg" alt="" loading="lazy" decoding="async" fetchpriority="low" width="48" height="48"><span>Spotify</span></li><li><img src="./images/brands/netflix.svg" alt="" loading="lazy" decoding="async" fetchpriority="low" width="48" height="48"><span>Netflix</span></li><li><img src="./images/brands/tesla.svg" alt="" loading="lazy" decoding="async" fetchpriority="low" width="48" height="48"><span>Tesla</span></li><li><img src="./images/brands/amazon.svg" alt="" loading="lazy" decoding="async" fetchpriority="low" width="48" height="48"><span>Amazon</span></li><li><img src="./images/brands/airbnb.svg" alt="" loading="lazy" decoding="async" fetchpriority="low" width="48" height="48"><span>Airbnb</span></li><li><img src="./images/brands/uber.svg" alt="" loading="lazy" decoding="async" fetchpriority="low" width="48" height="48"><span>Uber</span></li></ul>
+      </div>
     </div>
   </section>
 
-  <section id="brands" class="wrap">
-    <h2>Brands we have worked with</h2>
-    <div class="roll"><ul><li><img src="./images/brands/adobe.svg" alt="Adobe" loading="lazy" fetchpriority="low" width="48" height="48"></li><li><img src="./images/brands/nvidia.svg" alt="NVIDIA" loading="lazy" fetchpriority="low" width="48" height="48"></li><li><img src="./images/brands/apple.svg" alt="Apple" loading="lazy" fetchpriority="low" width="48" height="48"></li><li><img src="./images/brands/google.svg" alt="Google" loading="lazy" fetchpriority="low" width="48" height="48"></li><li><img src="./images/brands/microsoft.svg" alt="Microsoft" loading="lazy" fetchpriority="low" width="48" height="48"></li><li><img src="./images/brands/nike.svg" alt="Nike" loading="lazy" fetchpriority="low" width="48" height="48"></li></ul><ul><li><img src="./images/brands/spotify.svg" alt="Spotify" loading="lazy" fetchpriority="low" width="48" height="48"></li><li><img src="./images/brands/netflix.svg" alt="Netflix" loading="lazy" fetchpriority="low" width="48" height="48"></li><li><img src="./images/brands/tesla.svg" alt="Tesla" loading="lazy" fetchpriority="low" width="48" height="48"></li><li><img src="./images/brands/amazon.svg" alt="Amazon" loading="lazy" fetchpriority="low" width="48" height="48"></li><li><img src="./images/brands/airbnb.svg" alt="Airbnb" loading="lazy" fetchpriority="low" width="48" height="48"></li><li><img src="./images/brands/uber.svg" alt="Uber" loading="lazy" fetchpriority="low" width="48" height="48"></li></ul></div>
-  </section>
-
-  <section id="faq" class="wrap split">
+  <section id="faq" class="wrap split"><div class="hazes" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
     <div class="aside"><h2>Good to know</h2><p>Is your question not here? Send it with your brief, and a strategist will answer it within one working day.</p><button class="pill large" type="button" data-open="brief">Ask us</button><img src="./images/scene/face.webp" alt="The astronaut from the front, the desert mirrored in the gold visor" width="1300" height="1276" loading="lazy" fetchpriority="low"></div>
     <div class="asked">
       <details name="faq" open><summary>What does Media Hues do?</summary><p>Media Hues is a marketing agency in Dubai with its own production studio. We make ad films, reels, photography and posters, and we run the performance ads, SEO and email that carry them. We measure all of it in results.</p></details>
@@ -187,24 +179,6 @@
   <ul class="fine"><li><a href="mailto:hello@mediahues.com">hello@mediahues.com</a></li><li>Dubai, working across the UAE and the Gulf, in English and Arabic</li><li><span>© 2026 Media Hues</span><a href="./privacy.html">Privacy</a><a href="./terms.html">Terms</a><a href="#home">Back to the top</a></li></ul>
 </footer>
 
-<dialog class="sheet case" id="w-dubai-residences" aria-labelledby="t-dubai-residences">
-  <form method="dialog"><button class="x" aria-label="Close"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="m5 5 10 10M15 5 5 15"/></svg></button></form>
-  <h2 id="t-dubai-residences">Dubai Residences</h2>
-  <div class="case-g"><img src="./images/work/dubai-residences-5.webp" alt="The Dubai skyline with the Burj Khalifa and the fountain lake" loading="lazy" fetchpriority="low" width="1200" height="800"><img src="./images/work/dubai-residences-1.webp" alt="A dining room with a curved glass wall over the city" loading="lazy" fetchpriority="low" width="1200" height="800"><img src="./images/work/dubai-residences-2.webp" alt="A bedroom with a balcony facing the sea" loading="lazy" fetchpriority="low" width="1200" height="800"><img src="./images/work/dubai-residences-3.webp" alt="A lounge with cream sofas and tall curtains" loading="lazy" fetchpriority="low" width="1200" height="800"><img src="./images/work/dubai-residences-4.webp" alt="A pool in front of a modern villa" loading="lazy" fetchpriority="low" width="1200" height="800"><img src="./images/work/dubai-residences-6.webp" alt="A round marble dining table with leather chairs" loading="lazy" fetchpriority="low" width="1200" height="800"></div>
-  <dl><div><dt>The challenge</dt><dd>Homes in a tower look alike on a portal. The rooms were finished and the view was the real selling point, but standard wide-angle listing shots flattened both.</dd></div><div><dt>The approach</dt><dd>Treat each room as a place with one reason to stay: a table with the city behind it, a bed facing the sea, a pool in the garden. Shoot in natural light and keep the colour calm so the view stays the loudest thing in frame.</dd></div><div><dt>What we learned</dt><dd>Sell the view and the feeling first. The floor area can wait for the second click.</dd></div></dl>
-</dialog>
-<dialog class="sheet case" id="w-cars-on-location" aria-labelledby="t-cars-on-location">
-  <form method="dialog"><button class="x" aria-label="Close"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="m5 5 10 10M15 5 5 15"/></svg></button></form>
-  <h2 id="t-cars-on-location">Cars on Location</h2>
-  <div class="case-g"><img src="./images/work/cars-on-location-4.webp" alt="A black off-roader on orange sand" loading="lazy" fetchpriority="low" width="1200" height="800"><img src="./images/work/cars-on-location-1.webp" alt="A white coupe on a mountain bend" loading="lazy" fetchpriority="low" width="1200" height="800"><img src="./images/work/cars-on-location-2.webp" alt="A black off-roader far out in the red desert" loading="lazy" fetchpriority="low" width="1200" height="800"><img src="./images/work/cars-on-location-3.webp" alt="A red sedan beside a mountain road" loading="lazy" fetchpriority="low" width="1200" height="800"><img src="./images/work/cars-on-location-5.webp" alt="A red sedan on an empty desert road" loading="lazy" fetchpriority="low" width="1200" height="800"><img src="./images/work/cars-on-location-6.webp" alt="A black off-roader on tarmac below rocky hills" loading="lazy" fetchpriority="low" width="1200" height="800"></div>
-  <dl><div><dt>The challenge</dt><dd>Cars photographed in a showroom look like every other showroom. The client wanted a sense of going somewhere, without a long production or a closed road.</dd></div><div><dt>The approach</dt><dd>Choose locations with a clear horizon, keep the camera low and let the sand, rock and haze set the grade, so the cars look at home in the landscape.</dd></div><div><dt>What we learned</dt><dd>Let the landscape do the work. A clean horizon and a low camera beat any amount of set dressing.</dd></div></dl>
-</dialog>
-<dialog class="sheet case" id="w-gourmet-gifting" aria-labelledby="t-gourmet-gifting">
-  <form method="dialog"><button class="x" aria-label="Close"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="m5 5 10 10M15 5 5 15"/></svg></button></form>
-  <h2 id="t-gourmet-gifting">Gourmet Gifting</h2>
-  <div class="case-g"><img src="./images/work/gourmet-gifting-3.webp" alt="Stuffed dates on a wooden board" loading="lazy" fetchpriority="low" width="1200" height="800"><img src="./images/work/gourmet-gifting-1.webp" alt="A plate of dates beside a gift box and a cup of tea" loading="lazy" fetchpriority="low" width="1200" height="800"><img src="./images/work/gourmet-gifting-2.webp" alt="A plate of wrapped dates below a white stand" loading="lazy" fetchpriority="low" width="1200" height="800"><img src="./images/work/gourmet-gifting-4.webp" alt="A jar of dried fruit" loading="lazy" fetchpriority="low" width="1200" height="800"><img src="./images/work/gourmet-gifting-5.webp" alt="A jar of colourful dried fruit" loading="lazy" fetchpriority="low" width="1200" height="800"><img src="./images/work/gourmet-gifting-6.webp" alt="A plate of dates seen from above" loading="lazy" fetchpriority="low" width="1200" height="800"></div>
-  <dl><div><dt>The challenge</dt><dd>Gifting is bought by the eye. The products were beautiful in person, but flat packshots said nothing about how good they are to eat or to give.</dd></div><div><dt>The approach</dt><dd>Shoot the food like a table you want to sit at. Pale surfaces, a cup of tea, a few hero items per frame, and a close macro on the filled dates so a buyer can see what is inside.</dd></div><div><dt>What we learned</dt><dd>People buy food gifts with their eyes first. Get close enough to show the texture.</dd></div></dl>
-</dialog>
 
 <dialog class="sheet" id="brief" aria-labelledby="t-brief">
   <form method="dialog"><button class="x" aria-label="Close"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="m5 5 10 10M15 5 5 15"/></svg></button></form>
@@ -223,5 +197,7 @@
 </dialog>
 <svg id="lens" width="0" height="0" aria-hidden="true"></svg>
 <script type="module" src="./js/site.js"></script>
+<script type="module" src="./js/showcase.js"></script>
+<script type="module" src="./js/pages.js"></script>
 </body>
 </html>
