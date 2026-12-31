@@ -1,7 +1,7 @@
 // One canvas for the first three screens, all of it drawn from code (js/desert.js): the desert, the astronaut beside the numbers, the astronaut behind the service cards. The scrollbar moves the camera (js/site.js says how far it is).
 import * as THREE from 'three';
 import { walk } from './walk.js';
-import { Desert, LENGTH } from './desert.js';
+import { Desert, LENGTH } from './ride.js';
 import { FX } from './fx.js';
 
 const $ = (s) => document.querySelector(s), stage = $('#stage'), hero = $('#hero'), clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));

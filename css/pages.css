@@ -136,3 +136,5 @@
 #words .voice::after { content: ""; position: absolute; left: 6%; right: 38%; top: 0; height: 40%; border-radius: 0 0 99px 99px; background: linear-gradient(rgb(255 255 255 / .5), #fff0); opacity: .5; pointer-events: none; } #words .voice > * { position: relative; z-index: 1; }
 /* the white room of Full-service agency gets a light of its own too: apricot high on the right, periwinkle low on the left, a veil of lilac between */
 #services::before { content: ""; position: absolute; inset: 0; z-index: -1; pointer-events: none; background: radial-gradient(62vw 38vw at 90% 6%, rgb(255 205 178 / .50), transparent 70%), radial-gradient(52vw 34vw at 6% 104%, rgb(200 214 255 / .55), transparent 70%), radial-gradient(40vw 26vw at 58% 78%, rgb(236 216 255 / .34), transparent 72%); }
+/* the grow-first glow no longer ends in a hard line where the brands section meets it: it fades in over the first fifth */
+#faq .hazes { inset: 0; -webkit-mask-image: linear-gradient(transparent, rgb(0 0 0 / .5) 12%, #000 30%); mask-image: linear-gradient(transparent, rgb(0 0 0 / .5) 12%, #000 30%); }
