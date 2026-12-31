@@ -70,3 +70,14 @@ deck.addEventListener('scroll', () => { if (!deck.classList.contains('rail')) re
 chipsFor(); build(); new ResizeObserver(() => place(true)).observe(deck);
 // let the carousel come up when it is reached (the css does the moving, see .deck.in)
 if (calm) deck.classList.add('in'); else new IntersectionObserver((all, me) => { if (!all.at(-1).isIntersecting) return; me.disconnect(); deck.classList.add('in'); }, { threshold: 0.2 }).observe(deck);
+
+// the cards move on by themselves every two seconds while the section is in view; whoever touches them, or opens one, gets four quiet seconds
+{
+  let seen = false, touched = 0; const stir = () => { touched = performance.now(); };
+  for (const t of ['pointerdown', 'keydown', 'wheel', 'touchstart']) root.addEventListener(t, stir, { passive: true });
+  new IntersectionObserver((all) => { seen = all.at(-1).isIntersecting; }, { threshold: 0.5 }).observe(root);
+  if (!calm) setInterval(() => {
+    if (!seen || document.hidden || $('dialog[open]') || performance.now() - touched < 4000 || drag.on || !cards.length) return;
+    if (deck.classList.contains('rail')) { const n = (at + 1) % cards.length, c = cards[n]; deck.scrollTo({ left: n ? c.offsetLeft - (deck.clientWidth - c.offsetWidth) / 2 : 0, behavior: 'smooth' }); at = n; mark(); } else go(at + 1);
+  }, 2000);
+}
