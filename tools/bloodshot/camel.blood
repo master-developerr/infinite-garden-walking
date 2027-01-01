@@ -1,0 +1,429 @@
+/// Arabian dromedary, procedurally sculpted as one sparse signed-distance field
+/// (lofted torso, spline neck, tapered limbs, head frame with socketed eyes),
+/// then groomed region by region. Frame number selects the studio view.
+namespace bloodshot.camel
+
+priv const CX: f32 = 0.55
+
+priv fn p3(x: f32, y: f32, z: f32) -> bloodshot.V3 { bloodshot.v3(x, y, z) }
+priv fn sm(a: f32, b: f32, k: f32) -> f32 { bloodshot.sdf_smin_cubic(a, b, k) }
+priv fn sx(a: f32, b: f32, k: f32) -> f32 { bloodshot.sdf_smax_cubic(a, b, k) }
+priv fn mx(a: f32, b: f32) -> f32 { std.f32.max(a, b) }
+priv fn mn(a: f32, b: f32) -> f32 { std.f32.min(a, b) }
+priv fn ab(a: f32) -> f32 { std.f32.abs(a) }
+
+/// Tapered capsule from a (radius ra) to b (radius rb).
+priv fn rc(p: bloodshot.V3, a: bloodshot.V3, b: bloodshot.V3, ra: f32, rb: f32) -> f32 {
+    let pa = p.sub(a)
+    let ba = b.sub(a)
+    let t = std.num.clamp<f32>(pa.dot(ba) / ba.dot(ba), 0.0, 1.0)
+    pa.sub(ba.mul(t)).length() - (ra + (rb - ra) * t)
+}
+
+/// Ellipsoid with semi-axes r centred at c (first-order distance).
+priv fn el(p: bloodshot.V3, c: bloodshot.V3, r: bloodshot.V3) -> f32 {
+    let q = p.sub(c)
+    let k0 = p3(q.x / r.x, q.y / r.y, q.z / r.z).length()
+    let k1 = p3(q.x / (r.x * r.x), q.y / (r.y * r.y), q.z / (r.z * r.z)).length()
+    if k1 < 1.0e-6 { return -mn(r.x, mn(r.y, r.z)) }
+    k0 * (k0 - 1.0) / k1
+}
+
+/// Catmull-Rom between p1 and p2.
+priv fn cr(p0: f32, p1: f32, p2: f32, p3: f32, t: f32) -> f32 {
+    let t2 = t * t
+    let t3 = t2 * t
+    0.5 * ((2.0 * p1) + (p2 - p0) * t + (2.0 * p0 - 5.0 * p1 + 4.0 * p2 - p3) * t2 + (3.0 * p1 - p0 - 3.0 * p2 + p3) * t3)
+}
+
+/// Piecewise smooth value of station table `ys` at `x` given `xs`.
+priv fn tab(x: f32, xs: [f32; 8], ys: [f32; 8]) -> f32 {
+    let i = if x <= xs[1] { 0u64 } else if x <= xs[2] { 1u64 } else if x <= xs[3] { 2u64 }
+        else if x <= xs[4] { 3u64 } else if x <= xs[5] { 4u64 } else if x <= xs[6] { 5u64 } else { 6u64 }
+    let j = i + 1u64
+    let h = xs[j] - xs[i]
+    let t = std.num.clamp<f32>((x - xs[i]) / h, 0.0, 1.0)
+    let a = if i == 0u64 { ys[0] } else { ys[i - 1u64] }
+    let d = if j == 7u64 { ys[7] } else { ys[j + 1u64] }
+    cr(a, ys[i], ys[j], d, t)
+}
+
+/// Rib-cage and loin: elliptical section between `bot` and `top`, half width `hz`.
+priv fn torso(p: bloodshot.V3) -> f32 {
+    let xs: [f32; 8] = [-0.90, -0.78, -0.52, -0.22, 0.08, 0.38, 0.64, 0.84]
+    let top: [f32; 8] = [1.70, 1.78, 1.81, 1.80, 1.79, 1.77, 1.70, 1.52]
+    let bot: [f32; 8] = [1.28, 1.20, 1.15, 1.07, 1.03, 1.02, 1.08, 1.22]
+    let hw: [f32; 8] = [0.16, 0.21, 0.275, 0.32, 0.34, 0.325, 0.26, 0.13]
+    let xc = std.num.clamp<f32>(p.x, xs[0], xs[7])
+    let t = tab(xc, xs, top)
+    let b = tab(xc, xs, bot)
+    let w = tab(xc, xs, hw)
+    let cy = 0.5 * (t + b)
+    let hy = 0.5 * (t - b)
+    let yl = (p.y - cy) / hy
+    let zl = p.z / w
+    let q = (std.f32.sqrt(yl * yl + zl * zl) - 1.0) * mn(hy, w)
+    let ox = p.x - xc
+    if ab(ox) < 1.0e-6 { return q }
+    let e = std.f32.sqrt(mx(q, 0.0) * mx(q, 0.0) + ox * ox)
+    e + mn(mx(q, ab(ox)), 0.0)
+}
+
+/// Spline neck: chain of tapered capsules along a Catmull-Rom path (side-flattened).
+priv fn neck(p0: bloodshot.V3) -> f32 {
+    let p = p3(p0.x, p0.y, p0.z * 1.16)
+    let nx: [f32; 8] = [0.30, 0.58, 0.82, 1.02, 1.17, 1.27, 1.32, 1.34]
+    let ny: [f32; 8] = [1.60, 1.56, 1.47, 1.50, 1.66, 1.84, 1.96, 2.01]
+    let nr: [f32; 8] = [0.20, 0.175, 0.140, 0.115, 0.099, 0.088, 0.081, 0.077]
+    let far = p3(p.x - 0.8, p.y - 1.7, 0.0).length()
+    if far > 1.3 { return far - 1.1 }
+    let d = 1.0e9
+    let prev = p3(0.30, 1.60, 0.0)
+    let pr = 0.20
+    for i in 1..25 {
+        let u = i.to_f32() / 24.0 * 6.0
+        let s = std.num.clamp<f32>(u, 0.0, 5.999)
+        let k = if s < 1.0 { 0u64 } else if s < 2.0 { 1u64 } else if s < 3.0 { 2u64 } else if s < 4.0 { 3u64 } else if s < 5.0 { 4u64 } else { 5u64 }
+        let t = s - k.to_f32()
+        let kk = k + 1u64
+        let a = if k == 0u64 { 0u64 } else { k - 1u64 }
+        let b = if kk == 7u64 { 7u64 } else { kk + 1u64 }
+        let px = cr(nx[a + 0u64], nx[kk - 1u64], nx[kk], nx[b], t)
+        let py = cr(ny[a + 0u64], ny[kk - 1u64], ny[kk], ny[b], t)
+        let pr2 = cr(nr[a + 0u64], nr[kk - 1u64], nr[kk], nr[b], t)
+        let cur = p3(px, py, 0.0)
+        d = sm(d, rc(p, prev, cur, pr, pr2), 0.03)
+        prev = cur
+        pr = pr2
+    }
+    d
+}
+
+/// Fore or hind foot: broad soft pad with two toes, cleft and nail plates.
+priv fn foot(p: bloodshot.V3, c: bloodshot.V3, fwd: f32) -> f32 {
+    let q = p.sub(c)
+    let toe0 = el(q, p3(0.05 * fwd, 0.035, 0.042), p3(0.090, 0.037, 0.046))
+    let toe1 = el(q, p3(0.05 * fwd, 0.035, -0.042), p3(0.090, 0.037, 0.046))
+    let pad = el(q, p3(-0.02 * fwd, 0.028, 0.0), p3(0.10, 0.03, 0.075))
+    let d = sm(sm(toe0, toe1, 0.015), pad, 0.02)
+    // Cleft between the toes at the front.
+    let cleft = std.f32.sqrt(q.z * q.z + (q.y - 0.05) * (q.y - 0.05)) - 0.005
+    let front = (q.x * fwd) - 0.02
+    sx(d, -mx(cleft, -front), 0.01)
+}
+
+priv fn limb(p: bloodshot.V3, a: bloodshot.V3, b: bloodshot.V3, ra: f32, rb: f32, k: f32, d: f32) -> f32 {
+    sm(d, rc(p, a, b, ra, rb), k)
+}
+
+/// One side of the front leg (z already mirrored to the +z side).
+priv fn fore(p: bloodshot.V3, d0: f32) -> f32 {
+    let d = d0
+    d = limb(p, p3(0.50, 1.40, 0.21), p3(0.36, 1.12, 0.19), 0.175, 0.112, 0.10, d)
+    d = limb(p, p3(0.36, 1.12, 0.19), p3(0.42, 0.60, 0.175), 0.112, 0.068, 0.05, d)
+    d = sm(d, el(p, p3(0.445, 0.58, 0.175), p3(0.062, 0.085, 0.068)), 0.035)
+    d = limb(p, p3(0.42, 0.56, 0.175), p3(0.45, 0.15, 0.185), 0.052, 0.046, 0.02, d)
+    d = sm(d, el(p, p3(0.46, 0.125, 0.185), p3(0.062, 0.058, 0.056)), 0.025)
+    d = limb(p, p3(0.455, 0.13, 0.185), p3(0.50, 0.06, 0.19), 0.050, 0.052, 0.02, d)
+    sm(d, foot(p, p3(0.52, 0.0, 0.19), 1.0), 0.02)
+}
+
+priv fn hind(p: bloodshot.V3, d0: f32) -> f32 {
+    let d = d0
+    d = limb(p, p3(-0.56, 1.55, 0.20), p3(-0.34, 1.04, 0.205), 0.215, 0.135, 0.16, d)
+    d = limb(p, p3(-0.36, 1.04, 0.205), p3(-0.80, 0.62, 0.175), 0.135, 0.066, 0.08, d)
+    d = sm(d, el(p, p3(-0.82, 0.62, 0.175), p3(0.065, 0.10, 0.056)), 0.035)
+    d = limb(p, p3(-0.80, 0.62, 0.175), p3(-0.75, 0.15, 0.175), 0.058, 0.046, 0.03, d)
+    d = sm(d, el(p, p3(-0.745, 0.125, 0.175), p3(0.062, 0.058, 0.056)), 0.025)
+    d = limb(p, p3(-0.745, 0.13, 0.175), p3(-0.70, 0.06, 0.175), 0.050, 0.052, 0.02, d)
+    sm(d, foot(p, p3(-0.68, 0.0, 0.175), 1.0), 0.02)
+}
+
+/// Head in its own frame: a runs poll -> muzzle, u up, z across.
+priv fn head(pw: bloodshot.V3) -> f32 {
+    let o = p3(1.38, 2.02, 0.0)
+    let ax = p3(0.91, -0.41, 0.0)
+    let up = p3(0.41, 0.91, 0.0)
+    let q = pw.sub(o)
+    let p0 = p3(q.dot(ax), q.dot(up), q.z)
+    if p0.length() > 0.8 { return p0.length() - 0.6 }
+    let p = p3(p0.x, p0.y, ab(p0.z))
+    // cranium and forehead
+    let d = el(p, p3(0.07, 0.010, 0.0), p3(0.105, 0.092, 0.082))
+    // nasal bridge sloping to the muzzle, slightly convex
+    d = sm(d, rc(p, p3(0.12, 0.012, 0.0), p3(0.36, -0.030, 0.0), 0.072, 0.064), 0.05)
+    // muzzle block with an overhanging upper lip
+    d = sm(d, el(p, p3(0.415, -0.040, 0.0), p3(0.095, 0.072, 0.072)), 0.03)
+    d = sm(d, el(p, p3(0.440, -0.066, 0.0), p3(0.075, 0.045, 0.066)), 0.03)
+    // lower jaw and cheek
+    d = sm(d, rc(p, p3(0.06, -0.075, 0.035), p3(0.40, -0.088, 0.028), 0.062, 0.042), 0.04)
+    d = sm(d, el(p, p3(0.10, -0.062, 0.046), p3(0.090, 0.068, 0.052)), 0.05)
+    // orbit bulge, then the socket carved with a lid rim left around the eye
+    d = sm(d, el(p, p3(0.150, 0.058, 0.066), p3(0.036, 0.033, 0.030)), 0.022)
+    d = sm(d, rc(p, p3(0.100, 0.094, 0.058), p3(0.185, 0.080, 0.066), 0.014, 0.012), 0.02)
+    d = sx(d, -(p.sub(p3(0.160, 0.060, 0.080)).length() - 0.0185), 0.004)
+    // nostril slits
+    d = sx(d, -rc(p, p3(0.470, -0.004, 0.022), p3(0.500, -0.032, 0.030), 0.0045, 0.0035), 0.006)
+    // mouth line and split upper lip
+    let mouth = mx(mx(ab(p.y + 0.070) - 0.0028, -(p.x - 0.28)), p.z - 0.058)
+    d = sx(d, -mouth, 0.004)
+    let philtrum = mx(p.z - 0.004, mx(ab(p.y + 0.034) - 0.030, 0.37 - p.x))
+    d = sx(d, -philtrum, 0.006)
+    // chin
+    d = sm(d, el(p, p3(0.460, -0.090, 0.0), p3(0.040, 0.030, 0.030)), 0.02)
+    d
+}
+
+/// Centre of an eye in body space (side = +1 or -1).
+priv fn eye_pos(side: f32) -> bloodshot.V3 {
+    let o = p3(1.38, 2.02, 0.0)
+    let ax = p3(0.91, -0.41, 0.0)
+    let up = p3(0.41, 0.91, 0.0)
+    o.add(ax.mul(0.160)).add(up.mul(0.060)).add(p3(-CX, 0.0, 0.080 * side))
+}
+
+priv fn ear(pw: bloodshot.V3) -> f32 {
+    let o = p3(1.38, 2.02, 0.0)
+    let ax = p3(0.91, -0.41, 0.0)
+    let up = p3(0.41, 0.91, 0.0)
+    let q = pw.sub(o)
+    let hs = 1.0
+    let p0 = p3(q.dot(ax), q.dot(up), q.z)
+    let p = p3(p0.x, p0.y, ab(p0.z))
+    let base = p3(0.040, 0.082, 0.060)
+    let tip = p3(-0.010, 0.128, 0.088)
+    let pz = p3(p.x, p.y, 0.060 + (p.z - 0.060) * 1.9)
+    let e = rc(pz, base, tip, 0.024, 0.014)
+    e * hs
+}
+
+priv fn tail(p: bloodshot.V3) -> f32 {
+    let d = rc(p, p3(-0.80, 1.63, 0.0), p3(-0.90, 1.42, 0.0), 0.045, 0.032)
+    d = sm(d, rc(p, p3(-0.90, 1.42, 0.0), p3(-0.95, 1.08, 0.0), 0.030, 0.022), 0.03)
+    sm(d, rc(p, p3(-0.95, 1.08, 0.0), p3(-0.96, 0.95, 0.0), 0.022, 0.020), 0.02)
+}
+
+@derive(Copy)
+priv struct Camel { pub k: f32 }
+
+impl bloodshot.SdfField for Camel {
+    fn dist(f: Camel, p0: bloodshot.V3) -> f32 {
+        let pw = p3(p0.x + CX, p0.y, p0.z)
+        let p = p3(pw.x, pw.y, ab(pw.z))
+        let d = torso(p)
+        // hump: one tilted cone of fat rising from the back
+        let hs = p3(p.x - 0.30 * (p.y - 1.75), p.y, p.z)
+        let hump = el(hs, p3(-0.10, 1.84, 0.0), p3(0.36, 0.235, 0.205))
+        d = sm(d, hump, 0.20)
+        // withers dip and croup are in the station table
+        // sternal pad and belly pouch
+        d = sm(d, el(p, p3(0.34, 1.03, 0.0), p3(0.15, 0.055, 0.11)), 0.07)
+        d = sm(d, neck(pw), 0.18)
+        d = sm(d, head(pw), 0.035)
+        d = sm(d, ear(pw), 0.012)
+        d = sm(d, tail(pw.add(p3(0.0, 0.0, 0.0))), 0.04)
+        d = sm(d, el(p, p3(0.40, 1.42, 0.20), p3(0.20, 0.30, 0.12)), 0.12)
+        d = sm(d, el(p, p3(-0.44, 1.34, 0.21), p3(0.23, 0.27, 0.12)), 0.16)
+        d = fore(p, d)
+        d = hind(p, d)
+        d
+    }
+}
+
+
+/// Deterministic hash in [0,1).
+priv fn hsh(i: u64, k: f32) -> f32 {
+    let z0 = (i + 1u64).wrapping_add((k * 7.0).to_u64().wrapping_mul(0x632b_e59b_d9b4_e019u64)).wrapping_mul(0x9e37_79b9_7f4a_7c15u64)
+    let z1 = (z0 ^ (z0 >> 30u64)).wrapping_mul(0xbf58_476d_1ce4_e5b9u64)
+    let z2 = (z1 ^ (z1 >> 27u64)).wrapping_mul(0x94d0_49bb_1331_11ebu64)
+    let z3 = z2 ^ (z2 >> 31u64)
+    (z3 >> 40u64).to_f32() / 16777216.0
+}
+
+@derive(Copy)
+priv struct Fur { cnt: u32, len: f32, gap: f32, rad: f32, curl: f32, lay: f32, clump: f32, keep: bool }
+
+/// Region rules in body space (p is world-aligned, n the surface normal).
+priv fn zone(p0: bloodshot.V3, n: bloodshot.V3) -> Fur {
+    let p = p3(p0.x + CX, p0.y, ab(p0.z))
+    // head frame
+    let o = p3(1.38, 2.02, 0.0)
+    let ax = p3(0.91, -0.41, 0.0)
+    let up = p3(0.41, 0.91, 0.0)
+    let q = p.sub(o)
+    let ha = q.dot(ax)
+    let hu = q.dot(up)
+    let near_head = q.length() < 0.50 && ha > -0.06
+    if near_head {
+        // bare eyelids, nostrils and lips; very short fine face hair elsewhere
+        let eyed2 = p3(p0.x, p0.y, ab(p0.z)).sub(eye_pos(1.0)).length()
+        let muzzle = ha > 0.40 && hu < 0.02
+        let lip = ha > 0.30 && hu < -0.045 && hu > -0.095
+        let keep = eyed2 > 0.026 && !muzzle
+        return Fur { cnt: 8u32, len: 0.016, gap: 0.0040, rad: 0.00075, curl: 0.05, lay: 0.15, clump: 0.2, keep: keep && !lip }
+    }
+    // ears: short
+    // neck: directional, longer underneath
+    if p.x > 0.62 && p.y > 1.32 {
+        let under = mx(0.0, -n.y)
+        return Fur { cnt: 12u32, len: 0.040 + 0.05 * under, gap: 0.0085, rad: 0.00090, curl: 0.10, lay: 0.18, clump: 0.3, keep: true }
+    }
+    // tail
+    if p.x < -0.74 && p.y > 0.90 && p.y < 1.66 && p.z < 0.07 {
+        let low = std.num.clamp<f32>((1.45 - p.y) / 0.5, 0.0, 1.0)
+        return Fur { cnt: 12u32, len: 0.05 + 0.24 * low, gap: 0.0075, rad: 0.00085, curl: 0.06, lay: 0.10, clump: 0.3, keep: true }
+    }
+    // legs
+    if p.y < 1.02 {
+        let pad = p.y < 0.055
+        let callus = (p3(p.x, p.y, 0.0).sub(p3(0.45, 0.58, 0.0)).length() < 0.05 && p.z > 0.12) || (p3(p.x, p.y, 0.0).sub(p3(-0.82, 0.62, 0.0)).length() < 0.05)
+        return Fur { cnt: 10u32, len: 0.036, gap: 0.0085, rad: 0.00095, curl: 0.05, lay: 0.12, clump: 0.2, keep: !pad && !callus }
+    }
+    // body coat: smooth on the ribs, thick curly locks over hump, shoulder and haunch
+    let hump = std.num.clamp<f32>((p.y - 1.55) / 0.22, 0.0, 1.0)
+    let sh = std.num.clamp<f32>((p.x - 0.05) / 0.25, 0.0, 1.0) * std.num.clamp<f32>((0.80 - p.x) / 0.15, 0.0, 1.0) * std.num.clamp<f32>((p.y - 1.30) / 0.15, 0.0, 1.0)
+    let hn = std.num.clamp<f32>((-0.25 - p.x) / 0.20, 0.0, 1.0) * std.num.clamp<f32>((p.y - 1.30) / 0.15, 0.0, 1.0)
+    let w0 = mx(hump, mx(sh, hn))
+    let w = w0 * std.num.clamp<f32>((n.y + 0.45) / 0.5, 0.0, 1.0)
+    let belly = std.num.clamp<f32>((-n.y - 0.25) / 0.4, 0.0, 1.0)
+    let ln = (0.022 + 0.050 * w) * (1.0 - 0.45 * belly)
+    Fur { cnt: 12u32, len: ln, gap: 0.0095, rad: 0.00085 + 0.00015 * w, curl: 0.08 + 0.50 * w, lay: 0.22 + 0.62 * w, clump: 0.3 + 0.25 * w, keep: true }
+}
+
+priv fn grooming(pos: [bloodshot.V3], nrm: [bloodshot.V3], cell: f32, mut bank: bloodshot.Geometry3D) -> bloodshot.MeshId fails { bloodshot.Error } {
+    let locks = bloodshot.Groom3D { breakup: 0.6, strand_dye: true }
+    let total = pos.len()
+    for i in 0..total {
+        let p = pos[i]
+        let n = nrm[i]
+        let fu = zone(p, n)
+        if !fu.keep { continue }
+        let prob = mn(1.0, (cell / fu.gap) * (cell / fu.gap))
+        if hsh(i, 1.0) > prob { continue }
+        // growth direction: gravity flow along the surface, plus erect curl
+        let flow0 = p3(-0.45, -1.0, 0.0).unit()
+        let tang = flow0.sub(n.mul(flow0.dot(n)))
+        let tl = tang.length()
+        let flow = if tl < 0.05 { p3(-1.0, 0.0, 0.0) } else { tang.mul(1.0 / tl) }
+        let ang = hsh(i, 2.0) * 6.2831
+        let sw = flow.mul(std.f32.cos(ang)).add(n.cross(flow).mul(std.f32.sin(ang)))
+        let dir = flow.add(sw.mul(fu.curl * 1.5)).unit()
+        let h = fu.lay
+        let l = fu.len * (0.8 + 0.4 * hsh(i, 3.0))
+        let root = p.sub(n.mul(0.003))
+        let axis = n.mul(h).add(dir.mul(1.0 - h)).unit()
+        let mid = root.add(axis.mul(l * 0.5)).add(sw.mul(l * fu.curl * 0.25))
+        let tip = root.add(axis.mul(l)).add(dir.mul(l * 0.25)).add(p3(0.0, -0.08 * l, 0.0))
+        let side = axis.cross(n).unit()
+        let sn = side.mul(fu.gap * 0.62)
+        let sb = axis.cross(side).unit().mul(fu.gap * 0.62)
+        let k0 = bloodshot.HairKnot3D { center: root, side_n: sn, side_b: sb, v: 0.0 }
+        let k1 = bloodshot.HairKnot3D { center: mid, v: 0.5, ..k0 }
+        let k2 = bloodshot.HairKnot3D { center: tip, v: 1.0, ..k0 }
+        let guide = bloodshot.HairGuide3D {
+            seed: 101u32 + i.to_u32() * 137u32, count: fu.cnt, radius: fu.rad, frizz: 0.05 + fu.curl * 0.2, clump: fu.clump, taper: 0.35
+        }
+        locks.guide(guide, [k0, k1, k2], [k0, k1, k2])?
+    }
+    bank.groom(move locks)?
+}
+
+@derive(Copy)
+priv struct Built { body: bloodshot.MeshId, fur: bloodshot.MeshId }
+
+@derive(Copy)
+priv struct Rig {
+    body: bloodshot.MeshId
+    fur: bloodshot.MeshId
+    eyes: bloodshot.MeshId
+    floor: bloodshot.MeshId
+    panel: bloodshot.MeshId
+}
+
+priv fn sculpt(mut g: bloodshot.Geometry3D, cell: f32) -> Built needs { std.tasks.Tasks, std.sys.Stdio } fails { bloodshot.Error } {
+    let lo = p3(-1.60, -0.02, -0.55)
+    let hi = p3(1.65, 2.30, 0.55)
+    let n = hi.sub(lo)
+    let grid = bloodshot.SdfGrid {
+        min: lo, max: hi
+        nx: (n.x / cell).to_u32(), ny: (n.y / cell).to_u32(), nz: (n.z / cell).to_u32()
+        lipschitz: 3.0, mesher: bloodshot.SdfMesher.SurfaceNets
+    }
+    let r = bloodshot.sdf_mesh_field_par(Camel { k: 0.0 }, grid, 0u32)?
+    std.sys.Stdio.eprintln("camel tris $(r.stats.tris)")
+    let mesh = r.mesh
+    bloodshot.sdf_recompute_normals(mut mesh, Camel { k: 0.0 }, cell * 0.5)
+    let pos = Vec.with_capacity<bloodshot.V3>(mesh.positions.len())
+    let nrm = Vec.with_capacity<bloodshot.V3>(mesh.positions.len())
+    for i in 0..mesh.positions.len() {
+        pos.push(mesh.positions[i])
+        nrm.push(mesh.normals[i])
+    }
+    let body = g.add(move mesh)
+    let fur = grooming(pos.view_of(), nrm.view_of(), cell, mut g)?
+    Built { body, fur }
+}
+
+impl bloodshot.Painter for Rig {
+    fn draw(c: Rig, sample: bloodshot.Sample, mut stage: bloodshot.Stage, mut v: ui.View<bloodshot.PreviewMsg>) {
+        v.stack("Camel", ui.Box { w: ui.Sizing.Fill, h: ui.Sizing.Fill }) { mut _v => () }
+        let f = sample.frame
+        // views: 0 side, 1 front, 2 front-3/4, 3 rear-3/4, 4 rear, 5 face
+        let clay = f >= 10
+        let fi = if clay { f - 10 } else { f }
+        let yaw = if fi == 0 { 0.0 } else if fi == 1 { -1.5708 } else if fi == 2 { -0.62 } else if fi == 3 { 2.5 } else if fi == 4 { 1.5708 } else if fi == 5 { 0.0 } else { -1.25 }
+        let xf = bloodshot.Transform3D {}.yaw(yaw)
+        let tgt = if fi >= 5 { xf.point(p3(0.75, 1.95, 0.0)) } else { p3(0.0, 1.05, 0.0) }
+        let dist = if fi >= 5 { 1.6 } else { 7.2 }
+        let fov = if fi >= 5 { 20.0 } else { 27.0 }
+        let eye = tgt.add(p3(0.0, 0.35, dist))
+        stage.scene3d.begin(bloodshot.Camera3D { eye, target: tgt, focus_distance: dist, fov_y_deg: fov }, bloodshot.Trace3D {
+            spp: 24u32, bounces: 6u32, sample_key: .Some(7u64 + f)
+            environment: p3(0.10, 0.105, 0.11)
+        })
+        if clay {
+            stage.scene3d.instance(c.body, xf, bloodshot.Material3D { albedo: p3(0.62, 0.60, 0.57), roughness: 0.62 })
+        } else {
+            stage.scene3d.instance(c.body, xf, bloodshot.Material3D { albedo: p3(0.38, 0.17, 0.06), roughness: 0.75 })
+            stage.scene3d.instance(c.fur, xf, bloodshot.Material3D {
+                fiber: true, albedo: p3(0.56, 0.25, 0.075), roughness: 0.72, shadow_group: 1u8
+            })
+        }
+        stage.scene3d.instance(c.eyes, xf.compose(bloodshot.Transform3D.at(eye_pos(1.0))), bloodshot.Material3D { albedo: p3(0.01, 0.006, 0.004), roughness: 0.08, clearcoat: 1.0, coat_roughness: 0.02 })
+        stage.scene3d.instance(c.eyes, xf.compose(bloodshot.Transform3D.at(eye_pos(-1.0))), bloodshot.Material3D { albedo: p3(0.01, 0.006, 0.004), roughness: 0.08, clearcoat: 1.0, coat_roughness: 0.02 })
+        stage.scene3d.instance(c.floor, bloodshot.Transform3D {}, bloodshot.Material3D { albedo: p3(0.18, 0.18, 0.185), roughness: 0.9 })
+        let up = p3(0.0, 1.0, 0.0)
+        stage.scene3d.area_light(c.panel, p3(-3.2, 4.5, 4.0), p3(0.0, 1.0, 0.0), up, 3.0, 3.0, p3(150.0, 148.0, 144.0))
+        stage.scene3d.set_light_ignore(1u8)
+        stage.scene3d.area_light(c.panel, p3(4.0, 2.5, 2.0), p3(0.0, 1.0, 0.0), up, 2.0, 3.0, p3(60.0, 66.0, 76.0))
+        stage.scene3d.set_light_ignore(1u8)
+        stage.scene3d.area_light(c.panel, p3(0.5, 3.0, -4.0), p3(0.0, 1.0, 0.0), up, 3.0, 2.0, p3(90.0, 90.0, 88.0))
+        stage.scene3d.set_light_ignore(1u8)
+    }
+}
+
+priv fn study() -> bloodshot.Scene<Rig> needs { std.tasks.Tasks, std.sys.Stdio } fails { bloodshot.Error } {
+    let g = bloodshot.Geometry3D {}
+    let built = sculpt(mut g, 0.008)?
+    let rig = Rig {
+        body: built.body
+        fur: built.fur
+        eyes: g.add(bloodshot.Mesh3D.sphere(0.0175, 3))
+        floor: g.add(bloodshot.Mesh3D.cyclorama(40.0, 12.0, -6.0, 3.0, 10.0))
+        panel: g.add(bloodshot.Mesh3D.panel())
+    }
+    let seq = bloodshot.Seq.new()
+    let _ = seq.beat("Camel")
+    seq.seek(bloodshot.ms(1000))
+    bloodshot.Scene<Rig> {
+        title: "Camel", duration_ns: bloodshot.ms(1000), rig, geometry: move g, audio: []
+        spec: bloodshot.CanvasSpec.hd1080p60().with_size_px(bloodshot.EvenPx(1280u32), bloodshot.EvenPx(720u32)), tl: seq.compile_timeline()?
+    }
+}
+
+pub fn main() -> u8 {
+    provide { bloodshot.FilmHost } {
+        let scene = try { provide { std.tasks.PoolTasks } { study()? } } catch { e => { std.sys.Stdio.eprintln(e.detail); return 1u8 } }
+        bloodshot.run_cli(scene)
+    }
+}
