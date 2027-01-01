@@ -75,8 +75,8 @@ def tube(name, rings, seg=36):
 
 # --------------------------------------------------------------------------- trunk
 TRUNK = [  # x, top, bottom, half width, top exponent
-    (-1.13, 1.42, 1.36, 0.07, 2.0),
-    (-1.08, 1.46, 1.33, 0.12, 2.1),
+    (-1.09, 1.42, 1.36, 0.07, 2.0),
+    (-1.05, 1.47, 1.33, 0.12, 2.1),
     (-1.02, 1.50, 1.30, 0.17, 2.2),
     (-0.92, 1.56, 1.31, 0.23, 2.3),
     (-0.82, 1.66, 1.30, 0.26, 2.3),
@@ -88,8 +88,10 @@ TRUNK = [  # x, top, bottom, half width, top exponent
     (0.38, 1.83, 0.99, 0.325, 2.3),
     (0.58, 1.72, 0.97, 0.29, 2.2),
     (0.76, 1.59, 1.07, 0.23, 2.1),
-    (0.88, 1.53, 1.18, 0.15, 2.0),
-    (0.94, 1.45, 1.28, 0.07, 2.0),
+    (0.86, 1.56, 1.10, 0.165, 2.0),
+    (0.95, 1.49, 1.13, 0.135, 2.0),
+    (1.03, 1.42, 1.16, 0.11, 2.0),
+    (1.09, 1.36, 1.20, 0.06, 2.0),
 ]
 
 
@@ -207,9 +209,9 @@ def tail():
 # --------------------------------------------------------------------------- neck and head
 NECK = [  # x, y, half height, half width  (fitted to the photo: deep low neck that rises to the head)
     (0.40, 1.52, 0.22, 0.150),
-    (0.60, 1.43, 0.245, 0.140),
-    (0.79, 1.325, 0.195, 0.140),
-    (1.00, 1.29, 0.20, 0.130),
+    (0.60, 1.43, 0.245, 0.135),
+    (0.79, 1.325, 0.195, 0.125),
+    (1.00, 1.29, 0.20, 0.115),
     (1.10, 1.375, 0.19, 0.120),
     (1.21, 1.465, 0.177, 0.112),
     (1.31, 1.565, 0.153, 0.104),
@@ -418,7 +420,7 @@ def build():
     sm = body.modifiers.new("joint_relax", 'SMOOTH'); sm.factor = 1.0; sm.iterations = 25; sm.vertex_group = "joint"
     bpy.ops.object.modifier_apply(modifier="joint_relax")
     # relax the neck root and the hind thigh / rump join (smooth, weighted by distance from a centre in x,y; z is squashed)
-    for nm_, (cx, cy, rad, its) in (("neckroot", (0.86, 1.28, 0.34, 30)), ("rumpjoin", (-0.50, 1.10, 0.26, 12)), ("withers", (0.62, 1.76, 0.22, 25)), ("shoulder", (0.55, 1.35, 0.26, 14))):
+    for nm_, (cx, cy, rad, its) in (("neckroot", (0.86, 1.28, 0.34, 30)), ("rumpjoin", (-0.50, 1.10, 0.26, 12)), ("withers", (0.62, 1.76, 0.22, 25)), ("necktop", (0.86, 1.55, 0.26, 40)), ("shoulder", (0.55, 1.35, 0.26, 14))):
         co = np.empty(len(body.data.vertices) * 3); body.data.vertices.foreach_get("co", co); co = co.reshape(-1, 3)
         c = np.array([cx, cy, 0.0]); sc = np.array([1, 1, 0.5])
         w = np.clip(1.0 - np.linalg.norm((co - c) * sc, axis=1) / rad, 0, 1)

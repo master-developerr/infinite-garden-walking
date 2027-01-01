@@ -95,7 +95,7 @@ function walk(t) {
     const f = cyc(t / T + ph), h = cyc(t / T + ph - 0.06);
     const fu = A * f.a, fl = -0.10 * f.lift, fk = -0.75 * f.lift, ff = -0.6 * (fu + fl + fk) + 0.2 * f.lift;
     rz('fu' + s, fu); rz('fl' + s, fl); rz('fk' + s, fk); rz('ff' + s, ff);
-    const hu = 0.95 * A * h.a, hl = -0.35 * h.lift, hk = 0.85 * h.lift, hf = -0.6 * (hu + hl + hk) + 0.15 * h.lift;
+    const hu = 0.95 * A * h.a, hl = -0.22 * h.lift, hk = 0.5 * h.lift, hf = -0.6 * (hu + hl + hk) + 0.15 * h.lift;
     rz('hu' + s, hu); rz('hl' + s, hl); rz('hk' + s, hk); rz('hf' + s, hf);
   }
   const bob = 0.012 * Math.cos(2 * th0 + 0.4);
