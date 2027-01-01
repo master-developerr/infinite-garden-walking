@@ -75,14 +75,15 @@ def tube(name, rings, seg=36):
 
 # --------------------------------------------------------------------------- trunk
 TRUNK = [  # x, top, bottom, half width, top exponent
-    (-0.95, 1.60, 1.40, 0.10, 2.2),
-    (-0.86, 1.72, 1.34, 0.19, 2.3),
-    (-0.72, 1.79, 1.27, 0.25, 2.4),
+    (-1.02, 1.50, 1.30, 0.17, 2.2),
+    (-0.92, 1.56, 1.31, 0.23, 2.3),
+    (-0.82, 1.66, 1.30, 0.26, 2.3),
+    (-0.72, 1.75, 1.27, 0.27, 2.4),
     (-0.52, 1.81, 1.19, 0.285, 2.5),
     (-0.30, 1.81, 1.12, 0.30, 2.5),
     (-0.08, 1.80, 1.05, 0.32, 2.4),
-    (0.15, 1.79, 1.00, 0.33, 2.4),
-    (0.38, 1.77, 0.96, 0.325, 2.3),
+    (0.15, 1.79, 1.03, 0.33, 2.4),
+    (0.38, 1.77, 0.99, 0.325, 2.3),
     (0.58, 1.72, 0.97, 0.29, 2.2),
     (0.76, 1.63, 1.07, 0.23, 2.1),
     (0.88, 1.53, 1.18, 0.15, 2.0),
@@ -148,9 +149,9 @@ FORE = [
 ]
 HIND = [
     (-0.58, 1.44, 0.17, 0.11, 2.0),  # inside rump
-    (-0.48, 1.28, 0.22, 0.14, 2.0),  # thigh
-    (-0.42, 1.06, 0.16, 0.115, 2.1),  # stifle
-    (-0.54, 0.86, 0.125, 0.092, 2.2),  # gaskin
+    (-0.48, 1.28, 0.30, 0.17, 2.0),  # thigh
+    (-0.42, 1.06, 0.18, 0.13, 2.1),  # stifle
+    (-0.54, 0.86, 0.14, 0.10, 2.2),  # gaskin
     (-0.70, 0.66, 0.085, 0.070, 2.2),  # lower gaskin toward hock
     (-0.74, 0.60, 0.090, 0.074, 2.0),  # hock (point)
     (-0.72, 0.44, 0.056, 0.054, 2.6),  # cannon
@@ -187,32 +188,31 @@ def blob(name, c, r, rot_z=0.0):
 def muscles():
     out = []
     for sg in (1, -1):
-        out.append(blob("haunch", (-0.60, 1.40, sg * 0.20), (0.19, 0.32, 0.105), -8))   # biceps femoris / gluteals
-        out.append(blob("scapula", (0.42, 1.44, sg * 0.23), (0.17, 0.27, 0.085), 12))   # shoulder blade mass
-        out.append(blob("brisket", (0.55, 1.06, sg * 0.09), (0.16, 0.10, 0.10), 0))
+        out.append(blob("haunch", (-0.62, 1.42, sg * 0.17), (0.17, 0.26, 0.06), -8))   # gluteal mass, low and broad
+        out.append(blob("brisket", (0.55, 1.10, sg * 0.09), (0.15, 0.08, 0.09), 0))
         out.append(blob("stifle", (-0.38, 1.10, sg * 0.20), (0.09, 0.10, 0.06), 0))
-        out.append(blob("triceps", (0.44, 1.24, sg * 0.22), (0.10, 0.20, 0.07), 6))      # triceps / deltoid
         out.append(blob("forearm", (0.475, 0.86, sg * 0.20), (0.05, 0.15, 0.05), 0))     # extensor mass
         out.append(blob("gaskin", (-0.58, 0.86, sg * 0.20), (0.07, 0.16, 0.06), -10))    # gastrocnemius
     return out
 
 
 def tail():
-    pts = [(-0.90, 1.62, 0.05, 0.05, 2.0), (-0.96, 1.46, 0.036, 0.036, 2.0),
-           (-0.99, 1.20, 0.028, 0.028, 2.0), (-1.00, 0.96, 0.024, 0.024, 2.0)]
+    pts = [(-0.92, 1.56, 0.070, 0.070, 2.0), (-1.00, 1.44, 0.050, 0.050, 2.0), (-1.05, 1.24, 0.034, 0.034, 2.0),
+           (-1.07, 1.02, 0.028, 0.028, 2.0), (-1.07, 0.90, 0.048, 0.050, 2.0), (-1.06, 0.78, 0.040, 0.042, 2.0), (-1.06, 0.72, 0.012, 0.012, 2.0)]
     return limb("tail", pts, 0.0, seg=16)
 
 
 # --------------------------------------------------------------------------- neck and head
-NECK = [  # x, y, height, width
-    (0.40, 1.58, 0.15, 0.12),
-    (0.58, 1.56, 0.17, 0.13),
-    (0.76, 1.51, 0.182, 0.132),
-    (0.97, 1.47, 0.150, 0.110),
-    (1.15, 1.56, 0.126, 0.093),
-    (1.29, 1.76, 0.120, 0.090),
-    (1.34, 1.88, 0.114, 0.084),
-    (1.365, 1.94, 0.104, 0.078),
+NECK = [  # x, y, half height, half width  (fitted to the photo: deep low neck that rises to the head)
+    (0.40, 1.52, 0.22, 0.150),
+    (0.60, 1.42, 0.27, 0.140),
+    (0.79, 1.335, 0.195, 0.140),
+    (1.00, 1.32, 0.172, 0.125),
+    (1.10, 1.41, 0.155, 0.115),
+    (1.21, 1.50, 0.142, 0.105),
+    (1.31, 1.59, 0.128, 0.098),
+    (1.36, 1.68, 0.122, 0.086),
+    (1.385, 1.73, 0.112, 0.082),
 ]
 
 
@@ -235,10 +235,15 @@ def neck(seg=32):
     return tube("neck", rings)
 
 
-HEAD_O = Vector((1.40, 2.01, 0.0))
-HEAD_A = Vector((0.955, -0.30, 0.0)).normalized()
-HEAD_U = Vector((0.30, 0.955, 0.0)).normalized()
-HEAD = [  # a, top u, bottom u, half width, exponent
+HEAD_O = Vector((1.376, 1.723, 0.0))
+HEAD_A = Vector((0.974, -0.225, 0.0)).normalized()
+HEAD_U = Vector((0.225, 0.974, 0.0)).normalized()
+def fa(a):
+    """compress the snout: photo measurement says poll-to-muzzle is 0.50 m, the first pass had 0.60 m"""
+    return a if a <= 0.12 else 0.12 + (a - 0.12) * 0.74
+
+
+HEAD_RAW = [  # a, top u, bottom u, half width, exponent
     (-0.16, 0.040, -0.040, 0.030, 2.0),   # occiput, tapers into the neck
     (-0.11, 0.075, -0.090, 0.062, 2.0),
     (-0.06, 0.108, -0.112, 0.080, 2.0),
@@ -246,16 +251,18 @@ HEAD = [  # a, top u, bottom u, half width, exponent
     (0.06, 0.132, -0.138, 0.099, 2.0),    # cheek, jaw angle
     (0.12, 0.120, -0.122, 0.100, 2.3),    # orbits
     (0.18, 0.102, -0.104, 0.088, 2.4),
-    (0.25, 0.088, -0.090, 0.072, 2.5),    # nasal bridge, convex
-    (0.33, 0.080, -0.090, 0.070, 2.5),
-    (0.40, 0.072, -0.098, 0.078, 2.4),    # muzzle, heavy lips
-    (0.46, 0.060, -0.104, 0.082, 2.3),
-    (0.51, 0.042, -0.106, 0.080, 2.2),
-    (0.545, 0.008, -0.100, 0.072, 2.1),   # blunt lip face
-    (0.568, -0.035, -0.090, 0.054, 2.0),
-    (0.578, -0.060, -0.080, 0.032, 2.0),
+    (0.25, 0.090, -0.092, 0.072, 2.5),    # nasal bridge: flat, then the muzzle drops steeply
+    (0.33, 0.087, -0.098, 0.072, 2.5),
+    (0.40, 0.081, -0.110, 0.078, 2.4),    # muzzle, heavy lips
+    (0.46, 0.071, -0.122, 0.082, 2.3),
+    (0.51, 0.050, -0.127, 0.080, 2.2),
+    (0.545, 0.012, -0.124, 0.072, 2.1),   # blunt lip face
+    (0.568, -0.035, -0.112, 0.054, 2.0),
+    (0.578, -0.065, -0.095, 0.032, 2.0),
 ]
-MOUTH = [(0.10, -0.075), (0.20, -0.066), (0.32, -0.058), (0.46, -0.060), (0.57, -0.068)]
+HEAD = [(fa(r[0]),) + r[1:] for r in HEAD_RAW]
+MOUTH_RAW = [(0.10, -0.080), (0.20, -0.074), (0.32, -0.070), (0.46, -0.078), (0.57, -0.088)]
+MOUTH = [(fa(a), m) for a, m in MOUTH_RAW]
 
 
 def mouth(a):
@@ -304,20 +311,20 @@ def head_local(a, u, z):
 def eyes():
     obs = []
     for sgn in (1, -1):
-        c = head_local(0.135, 0.050, sgn * 0.090)
+        c = head_local(fa(0.135), 0.008, sgn * 0.090)
         bpy.ops.mesh.primitive_uv_sphere_add(radius=0.024, location=c, segments=24, ring_count=16)
         obs.append(bpy.context.active_object)
         bpy.ops.mesh.primitive_torus_add(major_radius=0.029, minor_radius=0.008, location=c + Vector((0, 0, sgn * 0.003)),
                                          major_segments=32, minor_segments=10)
         obs.append(bpy.context.active_object)
         # brow ridge above the eye
-        bpy.ops.mesh.primitive_uv_sphere_add(radius=1.0, location=head_local(0.125, 0.090, sgn * 0.084), segments=20, ring_count=12)
+        bpy.ops.mesh.primitive_uv_sphere_add(radius=1.0, location=head_local(fa(0.125), 0.062, sgn * 0.084), segments=20, ring_count=12)
         br = bpy.context.active_object
         br.scale = (0.05, 0.011, 0.022)
         br.rotation_euler = (0, 0, math.radians(-12))
         obs.append(br)
     for sgn in (1, -1):  # nostril rims
-        bpy.ops.mesh.primitive_torus_add(major_radius=1.0, minor_radius=0.18, location=head_local(0.505, -0.012, sgn * 0.040),
+        bpy.ops.mesh.primitive_torus_add(major_radius=1.0, minor_radius=0.18, location=head_local(fa(0.505), -0.012, sgn * 0.040),
                                          major_segments=24, minor_segments=8)
         n = bpy.context.active_object
         n.scale = (0.022, 0.010, 0.008)
@@ -346,55 +353,100 @@ def ears():
 
 
 # --------------------------------------------------------------------------- assemble
+def write_landmarks():
+    import json
+    hl = lambda a, u: head_local(a, u, 0)
+    base = HEAD_O + HEAD_A * (-0.075) + HEAD_U * 0.060
+    up = Vector((-0.10, 1.0, 0.0)).normalized()
+    lm = {
+        "muzzle_tip": hl(fa(0.578), -0.070), "eye": hl(fa(0.135), 0.008), "poll": hl(0.0, 0.126),
+        "ear_tip": Vector((base.x + up.x * 0.104, base.y + up.y * 0.104, 0)), "jaw_angle": hl(0.06, -0.138),
+        "hump_apex": Vector((-0.14, 2.07, 0)), "knee_f": Vector((FORE[5][0], FORE[5][1], 0)),
+        "fetlock_f": Vector((FORE[8][0], FORE[8][1], 0)), "hock": Vector((HIND[5][0], HIND[5][1], 0)),
+        "fetlock_h": Vector((HIND[8][0], HIND[8][1], 0)),
+    }
+    json.dump({k: [round(v.x, 4), round(v.y, 4)] for k, v in lm.items()}, open(os.path.join(HERE, "_clay", "landmarks.json"), "w"), indent=1)
+
+
 def build():
     bpy.ops.wm.read_factory_settings(use_empty=True)
-    parts = [trunk(), neck(), jaw_loft(True), jaw_loft(False), tail()] + ears() + eyes() + muscles()
+    import camel_head
+    parts = [trunk(), neck(), tail()] + muscles()
     for sgn in (1, -1):
         parts.append(limb("fore", FORE, 0.17 * sgn))
         parts.append(limb("hind", HIND, 0.17 * sgn))
         parts.append(foot_pad(0.66, 1, 0.17 * sgn))
         parts.append(foot_pad(-0.65, 1, 0.17 * sgn))
-    # union: join then voxel remesh (fills overlaps into one watertight skin)
     bpy.ops.object.select_all(action='DESELECT')
     for o in parts:
         o.select_set(True)
     bpy.context.view_layer.objects.active = parts[0]
     bpy.ops.object.join()
-    ob = bpy.context.active_object
-    ob.name = "camel"
-    ob.data.remesh_voxel_size = 0.006
-    ob.data.remesh_voxel_adaptivity = 0.0
+    body = bpy.context.active_object
+    body.name = "body"
+    body.data.remesh_voxel_size = 0.006
+    body.data.remesh_voxel_adaptivity = 0.0
     bpy.ops.object.voxel_remesh()
-    # relax junctions and ring seams
-    sm = ob.modifiers.new("relax", 'SMOOTH')
-    sm.factor = 0.7
-    sm.iterations = 14
+    sm = body.modifiers.new("relax", 'SMOOTH'); sm.factor = 0.7; sm.iterations = 14
     bpy.ops.object.modifier_apply(modifier="relax")
+    import camel_body
+    camel_body.sculpt_body(body)
+    sm = body.modifiers.new("relax2", 'SMOOTH'); sm.factor = 0.3; sm.iterations = 2
+    bpy.ops.object.modifier_apply(modifier="relax2")
+    head = camel_head.build_head()
+    # union body + head (exact boolean keeps the head's 2.5 mm detail)
+    bpy.ops.object.select_all(action='DESELECT')
+    bpy.context.view_layer.objects.active = body
+    bo = body.modifiers.new("union", 'BOOLEAN')
+    bo.operation = 'UNION'; bo.solver = 'EXACT'; bo.object = head
+    bpy.ops.object.modifier_apply(modifier="union")
+    bpy.data.objects.remove(head)
+    # relax the neck/head junction only (vertex weights fall off with distance from the joint)
+    import numpy as np
+    me = body.data
+    n = len(me.vertices)
+    co = np.empty(n * 3); me.vertices.foreach_get("co", co); co = co.reshape(-1, 3)
+    j = np.array([1.30, 1.76, 0.0])
+    dist = np.sqrt(((co - j) * np.array([1.0, 1.0, 0.0])) ** 2 @ np.ones(3) + (np.abs(co[:, 2]) * 0.0) ** 2)
+    w = np.clip(1.0 - (np.linalg.norm(co * np.array([1, 1, 0.6]) - j * np.array([1, 1, 0.6]), axis=1) / 0.16), 0, 1)
+    vg = body.vertex_groups.new(name="joint")
+    for i in np.nonzero(w > 0.01)[0]:
+        vg.add([int(i)], float(w[i]), 'REPLACE')
+    sm = body.modifiers.new("joint_relax", 'SMOOTH'); sm.factor = 1.0; sm.iterations = 25; sm.vertex_group = "joint"
+    bpy.ops.object.modifier_apply(modifier="joint_relax")
+    ob = body
+    ob.name = "camel"
     bpy.ops.object.shade_smooth()
     # Y-up modelling space -> Blender Z-up: (x, y, z) -> (x, -z, y)
     ob.rotation_euler = (math.radians(90), 0, 0)
     bpy.ops.object.transform_apply(rotation=True)
     print("camel verts", len(ob.data.vertices), "faces", len(ob.data.polygons))
+    write_landmarks()
     bpy.ops.wm.save_as_mainfile(filepath=BLEND)
     bpy.ops.wm.obj_export(filepath=os.path.join(HERE, "_clay", "loft.obj"), export_selected_objects=True)
+    bpy.ops.object.select_all(action='DESELECT'); ob.select_set(True)
+    bpy.ops.export_scene.gltf(filepath=os.path.join(HERE, "_clay", "loft.glb"), export_format='GLB', use_selection=True, export_apply=False)
 
 
 VIEWS = {  # name: (yaw deg about Y around the camel centre, distance, height, lens mm, target)
     "side": (0, 9.0, 1.25, 60, (0.0, 1.05, 0.0)),
     "rear": (-90, 9.0, 1.25, 60, (0.0, 1.05, 0.0)),
     "front": (90, 9.0, 1.25, 60, (0.0, 1.05, 0.0)),
-    "front34": (-38, 8.0, 1.6, 55, (0.0, 1.05, 0.0)),
-    "rear34": (145, 8.0, 1.6, 55, (0.0, 1.05, 0.0)),
+    "front34": (38, 8.0, 1.6, 55, (0.0, 1.05, 0.0)),     # camera in front of the animal, on its left side
+    "rear34": (-38, 8.0, 1.6, 55, (0.0, 1.05, 0.0)),
     "head": (-15, 3.0, 2.15, 70, (1.55, 1.92, 0.0)),
     "head34": (-55, 2.6, 2.3, 70, (1.55, 1.92, 0.0)),
-    "headside": (0, 2.6, 2.05, 70, (1.55, 1.92, 0.0)),
+    "headside": (0, 1.6, 1.70, 85, (1.62, 1.70, 0.0)),
+    "headfront": (90, 1.6, 1.74, 85, (1.62, 1.70, 0.0)),
+    "head34b": (48, 1.6, 1.80, 85, (1.62, 1.70, 0.0)),
+    "headtop": (0, 0.01, 2.6, 85, (1.62, 1.70, 0.0)),
 }
 
 
 def render(views):
-    bpy.ops.wm.open_mainfile(filepath=BLEND)
+    bpy.ops.wm.open_mainfile(filepath=os.environ.get("BLEND_IN", BLEND))
     sc = bpy.context.scene
-    ob = bpy.data.objects["camel"]
+    ob = bpy.data.objects[os.environ.get("OBJ", "camel")]
     mat = bpy.data.materials.new("clay")
     mat.use_nodes = True
     b = mat.node_tree.nodes["Principled BSDF"]

@@ -1,0 +1,67 @@
+/// Grey clay studio render of the dromedary mesh built in Blender (tools/camel_loft.py),
+/// loaded through glTF. No fur, no colour, no displacement. Frame number selects the view.
+namespace bloodshot.camelclay
+
+priv fn p3(x: f32, y: f32, z: f32) -> bloodshot.V3 { bloodshot.v3(x, y, z) }
+
+@derive(Copy)
+priv struct Rig {
+    body: bloodshot.MeshId
+    world: bloodshot.Transform3D
+    floor: bloodshot.MeshId
+    panel: bloodshot.MeshId
+}
+
+impl bloodshot.Painter for Rig {
+    fn draw(c: Rig, sample: bloodshot.Sample, mut stage: bloodshot.Stage, mut v: ui.View<bloodshot.PreviewMsg>) {
+        v.stack("Camel", ui.Box { w: ui.Sizing.Fill, h: ui.Sizing.Fill }) { mut _v => () }
+        let fi = sample.frame
+        // 0 side, 1 front, 2 front-3/4, 3 rear-3/4, 4 rear, 5 face side, 6 face 3/4, 7 face front
+        let yaw = if fi == 0 { 0.0 } else if fi == 1 { -1.5708 } else if fi == 2 { -0.62 } else if fi == 3 { 2.5 } else if fi == 4 { 1.5708 } else if fi == 5 { 0.0 } else if fi == 6 { -0.85 } else { -1.5708 }
+        let xf = bloodshot.Transform3D {}.yaw(yaw)
+        let tgt = if fi >= 5 { xf.point(p3(1.62, 1.68, 0.0)) } else { p3(0.0, 1.05, 0.0) }
+        let dist = if fi >= 5 { 1.45 } else { 5.6 }
+        let fov = if fi >= 5 { 20.0 } else { 27.0 }
+        let eye = tgt.add(p3(0.0, 0.10, dist))
+        stage.scene3d.begin(bloodshot.Camera3D { eye, target: tgt, focus_distance: dist, fov_y_deg: fov }, bloodshot.Trace3D {
+            spp: 48u32, bounces: 5u32, sample_key: .Some(11u64 + fi)
+            environment: p3(0.16, 0.165, 0.17)
+        })
+        stage.scene3d.instance(c.body, xf.compose(c.world), bloodshot.Material3D { albedo: p3(0.62, 0.60, 0.57), roughness: 0.62 })
+        stage.scene3d.instance(c.floor, bloodshot.Transform3D {}, bloodshot.Material3D { albedo: p3(0.18, 0.18, 0.185), roughness: 0.9 })
+        let up = p3(0.0, 1.0, 0.0)
+        stage.scene3d.area_light(c.panel, p3(-3.2, 4.5, 4.0), p3(0.0, 1.0, 0.0), up, 3.0, 3.0, p3(150.0, 148.0, 144.0))
+        stage.scene3d.set_light_ignore(1u8)
+        stage.scene3d.area_light(c.panel, p3(4.0, 2.5, 2.0), p3(0.0, 1.0, 0.0), up, 2.0, 3.0, p3(60.0, 66.0, 76.0))
+        stage.scene3d.set_light_ignore(1u8)
+        stage.scene3d.area_light(c.panel, p3(0.5, 3.0, -4.0), p3(0.0, 1.0, 0.0), up, 3.0, 2.0, p3(90.0, 90.0, 88.0))
+        stage.scene3d.set_light_ignore(1u8)
+    }
+}
+
+priv fn study() -> bloodshot.Scene<Rig> needs { std.tasks.Tasks, std.sys.Stdio, std.sys.Fs } fails { bloodshot.Error } {
+    let g = bloodshot.Geometry3D {}
+    let placed = bloodshot.load_gltf_file(mut g, "/home/user/work/site/tools/_clay/loft.glb")?
+    let np = placed.len()
+    std.sys.Stdio.eprintln("glb parts $np")
+    let rig = Rig {
+        body: placed[0].part.mesh
+        world: placed[0].world
+        floor: g.add(bloodshot.Mesh3D.cyclorama(40.0, 12.0, -6.0, 3.0, 10.0))
+        panel: g.add(bloodshot.Mesh3D.panel())
+    }
+    let seq = bloodshot.Seq.new()
+    let _ = seq.beat("Camel")
+    seq.seek(bloodshot.ms(1000))
+    bloodshot.Scene<Rig> {
+        title: "Camel clay", duration_ns: bloodshot.ms(1000), rig, geometry: move g, audio: []
+        spec: bloodshot.CanvasSpec.hd1080p60().with_size_px(bloodshot.EvenPx(1280u32), bloodshot.EvenPx(720u32)), tl: seq.compile_timeline()?
+    }
+}
+
+pub fn main() -> u8 {
+    provide { bloodshot.FilmHost } {
+        let scene = try { provide { std.tasks.PoolTasks } { study()? } } catch { e => { std.sys.Stdio.eprintln(e.detail); return 1u8 } }
+        bloodshot.run_cli(scene)
+    }
+}
