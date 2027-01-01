@@ -256,11 +256,12 @@ HEAD_RAW = [  # a, top u, bottom u, half width, exponent
     (0.25, 0.090, -0.092, 0.072, 2.5),    # nasal bridge: flat, then the muzzle drops steeply
     (0.33, 0.087, -0.098, 0.072, 2.5),
     (0.40, 0.081, -0.110, 0.078, 2.4),    # muzzle, heavy lips
-    (0.46, 0.071, -0.122, 0.082, 2.3),
-    (0.51, 0.050, -0.127, 0.080, 2.2),
-    (0.545, 0.012, -0.124, 0.072, 2.1),   # blunt lip face
-    (0.568, -0.035, -0.112, 0.054, 2.0),
-    (0.578, -0.065, -0.095, 0.032, 2.0),
+    (0.46, 0.072, -0.120, 0.084, 2.3),
+    (0.51, 0.058, -0.122, 0.089, 2.2),
+    (0.545, 0.036, -0.116, 0.089, 2.1),   # blunt, deep lip face (upper lip overhangs)
+    (0.570, 0.004, -0.104, 0.079, 2.0),
+    (0.585, -0.038, -0.088, 0.058, 2.0),
+    (0.592, -0.062, -0.074, 0.034, 2.0),
 ]
 HEAD = [(fa(r[0]),) + r[1:] for r in HEAD_RAW]
 MOUTH_RAW = [(0.10, -0.080), (0.20, -0.074), (0.32, -0.070), (0.46, -0.078), (0.57, -0.088)]
@@ -416,6 +417,16 @@ def build():
         vg.add([int(i)], float(w[i]), 'REPLACE')
     sm = body.modifiers.new("joint_relax", 'SMOOTH'); sm.factor = 1.0; sm.iterations = 25; sm.vertex_group = "joint"
     bpy.ops.object.modifier_apply(modifier="joint_relax")
+    # relax the neck root and the hind thigh / rump join (smooth, weighted by distance from a centre in x,y; z is squashed)
+    for nm_, (cx, cy, rad, its) in (("neckroot", (0.86, 1.28, 0.34, 30)), ("rumpjoin", (-0.50, 1.10, 0.26, 12)), ("withers", (0.62, 1.76, 0.22, 25)), ("shoulder", (0.55, 1.35, 0.26, 14))):
+        co = np.empty(len(body.data.vertices) * 3); body.data.vertices.foreach_get("co", co); co = co.reshape(-1, 3)
+        c = np.array([cx, cy, 0.0]); sc = np.array([1, 1, 0.5])
+        w = np.clip(1.0 - np.linalg.norm((co - c) * sc, axis=1) / rad, 0, 1)
+        vg = body.vertex_groups.new(name=nm_)
+        for i in np.nonzero(w > 0.01)[0]:
+            vg.add([int(i)], float(w[i]), 'REPLACE')
+        m_ = body.modifiers.new(nm_, 'SMOOTH'); m_.factor = 1.0; m_.iterations = its; m_.vertex_group = nm_
+        bpy.ops.object.modifier_apply(modifier=nm_)
     ob = body
     ob.name = "camel"
     bpy.ops.object.shade_smooth()

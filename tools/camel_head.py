@@ -26,13 +26,12 @@ def eyeballs():
         c = C.head_local(EYE_A, EYE_U, sgn * EYE_Z)
         bpy.ops.mesh.primitive_uv_sphere_add(radius=0.0235, location=c, segments=40, ring_count=24)
         obs.append(bpy.context.active_object)
-        # lid ring: oval rim, heavier on the upper side
-        for (du, sx, sy, minor) in ((0.0, 1.18, 0.80, 0.0075), (0.0045, 1.10, 0.62, 0.0065)):
-            cc = C.head_local(EYE_A, EYE_U + du, sgn * (EYE_Z + 0.006))
-            bpy.ops.mesh.primitive_torus_add(major_radius=0.0255, minor_radius=minor, location=cc, major_segments=48, minor_segments=12)
+        # lids: two flattened ovals pressed around the eyeball so the eye reads as one almond, not a ring
+        for (du, rx, ry, rz_) in ((0.0065, 0.0285, 0.0170, 0.0235), (-0.0075, 0.0255, 0.0120, 0.0230)):
+            cc = C.head_local(EYE_A, EYE_U + du, sgn * (EYE_Z + 0.0025))
+            bpy.ops.mesh.primitive_uv_sphere_add(radius=1.0, location=cc, segments=40, ring_count=24)
             t = bpy.context.active_object
-            # torus axis is Z (across the head); squash vertically and align the long axis with the head axis
-            t.scale = (sx, sy, 1.0)
+            t.scale = (rx, ry, rz_)
             t.rotation_euler = (0, 0, math.atan2(C.HEAD_A.y, C.HEAD_A.x))
             obs.append(t)
     return obs
@@ -64,11 +63,11 @@ def ears():
         base = C.HEAD_O + C.HEAD_A * (-0.075) + C.HEAD_U * 0.060
         up = Vector((-0.10, 1.0, 0.0)).normalized()          # ear axis: up and a little back
         pts = []
-        for k, t in enumerate((0.0, 0.032, 0.068, 0.100, 0.122)):
+        for k, t in enumerate((0.0, 0.030, 0.062, 0.090, 0.108)):
             p = base + up * t
             pts.append(Vector((p.x, p.y, sgn * (0.040 + 0.40 * t))))
         P = C.spline(pts, 6)
-        R = C.spline([0.034, 0.052, 0.056, 0.044, 0.016], 6)    # half width: rounded leaf, widest ~55% up
+        R = C.spline([0.030, 0.044, 0.048, 0.038, 0.014], 6)    # half width: rounded leaf, widest ~55% up
         phi = math.radians(26)                                     # broad face looks outward and forward
         rings = []
         for i, p in enumerate(P):
@@ -76,7 +75,7 @@ def ears():
             t = i / (len(P) - 1)
             for j in range(24):
                 th = 2 * math.pi * j / 24
-                w, th_ = R[i], 0.33 * R[i]
+                w, th_ = R[i], 0.34 * R[i]
                 lx, lz = w * math.cos(th), th_ * math.sin(th)
                 cup = 0.55 * th_ * (1.0 - (abs(math.cos(th))) ** 2) * (1 if math.sin(th) > 0 else 0)
                 dx = lx * math.cos(phi) - (lz - sgn * 0) * math.sin(phi) * sgn
@@ -102,7 +101,7 @@ def sculpt(ob):
     dr = np.hypot(a - EYE_A, u - EYE_U)
     ang = np.arctan2(u - EYE_U, a - EYE_A)                     # 0 = towards nose, +90 deg = up
     # orbital rim (bony ring) with a heavier upper brow
-    d += (0.0045 + 0.0035 * smoothstep(0.0, 1.0, np.sin(ang))) * np.exp(-((dr - 0.047) / 0.010) ** 2) * side
+    d += (0.0018 + 0.0032 * smoothstep(0.0, 1.0, np.sin(ang))) * np.exp(-((dr - 0.050) / 0.014) ** 2) * side
     # supra-orbital fullness and the dip behind the brow
     d += 0.005 * np.exp(-(((a - EYE_A + 0.01) / 0.05) ** 2 + ((u - EYE_U - 0.06) / 0.022) ** 2)) * side
     # forehead dome and nasal stop
@@ -114,7 +113,7 @@ def sculpt(ob):
     # masseter (jaw muscle) and the jaw edge
     d += 0.010 * np.exp(-(((a - 0.035) / 0.05) ** 2 + ((u + 0.088) / 0.042) ** 2)) * side
     # nostril slit + raised rim
-    for (p0, p1) in (((0.330, 0.058), (0.385, 0.032)),):
+    for (p0, p1) in (((0.355, 0.034), (0.425, 0.000)),):
         dn, _ = seg_dist(a, u, p0, p1)
         m_ = smoothstep(0.015, 0.04, az)
         d -= 0.0085 * np.exp(-(dn / 0.0032) ** 2) * m_

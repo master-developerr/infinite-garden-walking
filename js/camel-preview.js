@@ -80,20 +80,22 @@ if (FUR && !CLAY) {
   }
 }
 
-// ---- the walk: a pace (both legs of one side move together), computed per frame
-const T = 2.4, A = 0.30, QZ = new THREE.Quaternion(), QX = new THREE.Quaternion(), ez = new THREE.Vector3(0, 0, 1), ex = new THREE.Vector3(1, 0, 0);
+// ---- the walk: a pace (both legs of one side move together). Stance is a steady backward sweep so the feet do not slide; swing is a smooth lift and reach.
+const T = 2.0, A = 0.34, D = 0.62, LEG = 1.3, SPEED = (2 * A * LEG) / (D * T);
+const QZ = new THREE.Quaternion(), QX = new THREE.Quaternion(), ez = new THREE.Vector3(0, 0, 1), ex = new THREE.Vector3(1, 0, 0);
 const rz = (b, a, roll = 0) => { QZ.setFromAxisAngle(ez, a); QX.setFromAxisAngle(ex, roll); byName[b].quaternion.copy(QZ).multiply(QX); };
 const pos0 = byName.root.position.clone();
-const rest = (t) => { for (const b of bones) b.quaternion.identity(); byName.root.position.copy(pos0); };
+const rest = () => { for (const b of bones) b.quaternion.identity(); byName.root.position.copy(pos0); };
+const smooth = (x) => x * x * (3 - 2 * x);
+const cyc = (u) => { u -= Math.floor(u); return u < D ? { a: 1 - (2 * u) / D, lift: 0 } : { a: -1 + 2 * smooth((u - D) / (1 - D)), lift: Math.sin((Math.PI * (u - D)) / (1 - D)) }; };
 function walk(t) {
   rest();
   const th0 = (2 * Math.PI * t) / T;
-  for (const [s, ph] of [['L', 0], ['R', Math.PI]]) {
-    const th = th0 + ph, sw = Math.max(0, Math.cos(th)), sw2 = sw * sw;
-    const fu = A * Math.sin(th), fk = -0.6 * sw2 - 0.04 * sw, fl = -0.12 * sw;
-    rz('fu' + s, fu); rz('fl' + s, fl); rz('fk' + s, fk); rz('ff' + s, -0.6 * (fu + fl + fk) + 0.15 * sw);
-    const thh = th - 0.35, sh = Math.max(0, Math.cos(thh)), sh2 = sh * sh;
-    const hu = 0.85 * A * Math.sin(thh), hl = -0.32 * sh2, hk = 0.75 * sh2, hf = -0.6 * (hu + hl + hk) + 0.15 * sh;
+  for (const [s, ph] of [['L', 0], ['R', 0.5]]) {
+    const f = cyc(t / T + ph), h = cyc(t / T + ph - 0.06);
+    const fu = A * f.a, fl = -0.10 * f.lift, fk = -0.75 * f.lift, ff = -0.6 * (fu + fl + fk) + 0.2 * f.lift;
+    rz('fu' + s, fu); rz('fl' + s, fl); rz('fk' + s, fk); rz('ff' + s, ff);
+    const hu = 0.95 * A * h.a, hl = -0.35 * h.lift, hk = 0.85 * h.lift, hf = -0.6 * (hu + hl + hk) + 0.15 * h.lift;
     rz('hu' + s, hu); rz('hl' + s, hl); rz('hk' + s, hk); rz('hf' + s, hf);
   }
   const bob = 0.012 * Math.cos(2 * th0 + 0.4);
@@ -122,7 +124,7 @@ const clock = new THREE.Clock(); let time = num('t', 0);
 function frame() {
   const dt = Math.min(clock.getDelta(), 0.05);
   if (!STILL) { time += dt; if (!drag && !q.has('ang')) ang += dt * 0.08; }
-  walk(time); uOff.value = -0.85 * time; place();
+  walk(time); uOff.value = -SPEED * time; place();
   renderer.render(scene, cam);
   if (!STILL) requestAnimationFrame(frame);
 }
