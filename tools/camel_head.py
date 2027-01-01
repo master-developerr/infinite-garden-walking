@@ -64,12 +64,12 @@ def ears():
         base = C.HEAD_O + C.HEAD_A * (-0.075) + C.HEAD_U * 0.060
         up = Vector((-0.10, 1.0, 0.0)).normalized()          # ear axis: up and a little back
         pts = []
-        for k, t in enumerate((0.0, 0.028, 0.060, 0.088, 0.104)):
+        for k, t in enumerate((0.0, 0.032, 0.068, 0.100, 0.122)):
             p = base + up * t
             pts.append(Vector((p.x, p.y, sgn * (0.040 + 0.40 * t))))
         P = C.spline(pts, 6)
-        R = C.spline([0.030, 0.046, 0.050, 0.038, 0.014], 6)    # half width: rounded leaf, widest ~55% up
-        phi = math.radians(38)                                     # broad face looks outward and forward
+        R = C.spline([0.034, 0.052, 0.056, 0.044, 0.016], 6)    # half width: rounded leaf, widest ~55% up
+        phi = math.radians(26)                                     # broad face looks outward and forward
         rings = []
         for i, p in enumerate(P):
             ring = []
