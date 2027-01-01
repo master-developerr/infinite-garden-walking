@@ -43,7 +43,7 @@
 **Writing.** Plain and short, sentence case. Every line says something that can be checked: who does it, what you get, when. One main action everywhere, "Send a brief", with the promise beside it: a strategist replies within one working day. No labels above headings but the one "FAQ", no figures we cannot support, client quotes unchanged, no long dashes. The headline is pictures of letters in the scene and a real `h1` in the page.
 
 ## Studio
-`node tools/_studio.mjs tools/studio.list.js`, then `python tools/_studio.py`: photographs astronaut and dunes from any side on a transparent ground, for `images/walk-clear.webp` (32 pictures of the walk) and `images/scene/{face,away,away-tall}.webp`. Do this again after the suit or the sand has changed.
+`node tools/_studio.mjs tools/studio.list.js`, then `python tools/_studio.py`: photographs astronaut and dunes from any side on a transparent ground, for `images/scene/{face,away,away-tall}.webp`. Do this again after the suit or the sand has changed.
 
 ## Phones: no empty band
 The screen of a phone grows when the browser's bars slide away. Every pinned screen (opening, people, planet) is `100lvh` tall, and what stands at its foot is lifted by `--bars`, the part still hidden. The opening keeps its framing (`hs` in `js/main.js`) and shows more sand below. On phones nothing is stretched to a screen height: the client pages are as tall as their words, and the films follow the work at once. Test both states: `SV=.83 node tools/_site.mjs w412x862 …` (bars away) and `SV=.83 DV=.83 LV=1.206 … w412x715` (bars shown).
@@ -89,3 +89,11 @@ Everything overlaps: `index.html` asks for the model, the Earth and (on touch sc
 `index.html`, `css/site.css` and `js/site.js` are edited directly. The old generators `tools/_v13.py` and `_build12.py` would overwrite them and must not be run.
 
 **Clarity.** The astronaut has to be as crisp as the founders: clean white cloth, deep folds, a firm outline against the white page (`cloth` in `js/suit.js`). Pictures are drawn with every pixel the screen has; only small graphics chips walk in with at least 80 % and turn to 100 % as soon as the astronaut stands (`js/main.js`). After a change of the suit take the pictures for the planet again (`tools/_studio.mjs`, `tools/_studio.py`).
+
+## "From idea to launch": what to turn to tune it
+The astronaut walks on the planet with the same jointed body as the opening (`js/globe.js`, `js/stride.js`, `js/gait.js`). Everything is driven by time, not by the scroll position: scrolling only moves the goal.
+- `js/stride.js`: `CRUISE`, `FAST` (steps per second, slow walk and the fastest it will go when the visitor jumps far), `SPEEDUP`, `SLOWDOWN`, `READY`, `ROLL`, `SWING`, `CLOSE` (how long the last step and the settling take), `HIPS`, `TURN`; for the waiting body `BREATH` (in, out, pause), `SHIFT` (change of stance), `LOOK` (glances of the helmet), `GESTURE` (small gestures), and the arm clocks and amplitudes in `body()` (the numbers in `drift(...)`).
+- `js/wind.js`: `WIND.BREEZE`, `PATCH` (how uneven the air is), `GUST` (strength), `FRONT` (how fast a gust crosses), `EVERY` and `LASTS` (seconds).
+- `js/prints.js`: `PRINT.LIFE` (seconds for a print to fill to 1/e of its depth; about 2.3 times that is how long it stays plainly visible), `PRINT.WIND` (how fast edges are rounded).
+- `js/globe.js`: grain counts (`NA` ground grains, `ND` gust streaks, `NE` haze, `NF` foreground, `DUST` pool; `Q` = 0.55 on touch screens), `gain` and `tone` of each layer in `sow()`, the boot shadows in `boots()` (shader), the body shadow (`uL` direction, blur in `shade()`, opacity `.40`), how deep a flat boot sinks (`0.011`) and how he leans on slopes (`0.45`, `0.30`), dust per step in `puff()`.
+- With `prefers-reduced-motion` nothing moves: he stands grounded, no grains, no dust. A device that keeps 26 ms or more per picture for three seconds gets half the grains and a lighter pixel ratio (`slow` in `frame()`); the body is not simplified.

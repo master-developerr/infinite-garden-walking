@@ -9,10 +9,11 @@ const OFF = 0.61, HEEL = [-0.070, -0.125], BALL = [0.127, -0.125];       // OFF:
 const tilt = line([[0, 0.34], [0.075, 0], [0.34, 0], [0.47, -0.24], [OFF, -0.98], [0.66, -1.06], [0.76, -0.50], [0.86, 0.02], [0.95, 0.30], [1, 0.34]]);       // of the foot: + the toes point up
 const about = ([f, h], a) => [-(f * Math.cos(a) - h * Math.sin(a)), -(f * Math.sin(a) + h * Math.cos(a))];       // from the point it rolls over to the ankle
 const start = 0.265;       // how far ahead of the hips the heel lands
-function leg(p) {       // p: 0 to 1, from one landing of this foot to the next. at: metres ahead of where the heel landed, and height
+function leg(p, len = LONG * 2) {       // p: 0 to 1, from one landing of this foot to the next. at: metres ahead of where the heel landed, and height. len: how far the next heel lands ahead of this one (a whole stride, or a shorter one for the first and the last step)
   const a = tilt(p), rest = BALL[0] - HEEL[0]; if (p < OFF) { const heel = a > 0, [f, h] = about(heel ? HEEL : BALL, a); return { f: f + (heel ? 0 : rest), h, a, toe: soft(0.33, 0.42, p) * -Math.min(0, a) * 0.92 }; }
-  const s = (p - OFF) / (1 - OFF), [f0, h0] = about(BALL, tilt(OFF)), [f1, h1] = about(HEEL, tilt(1)), x0 = f0 + rest, x1 = f1 + LONG * 2, d = x1 - x0, u = s * s, w = u * s, f = (2 * w - 3 * u + 1) * x0 + (w - 2 * u + s) * d * 0.80 + (3 * u - 2 * w) * x1 + (w - u) * d * 0.20; return { f, h: mix(h0, h1, soft(0, 1, s)) + 0.052 * Math.pow(Math.sin(Math.PI * Math.pow(s, 0.68)), 1.3), a, toe: (1 - soft(0, 0.22, s)) * -tilt(OFF) * 0.92 };
+  const s = (p - OFF) / (1 - OFF), [f0, h0] = about(BALL, tilt(OFF)), [f1, h1] = about(HEEL, tilt(1)), x0 = f0 + rest, x1 = f1 + len, d = x1 - x0, u = s * s, w = u * s, f = (2 * w - 3 * u + 1) * x0 + (w - 2 * u + s) * d * 0.80 + (3 * u - 2 * w) * x1 + (w - u) * d * 0.20; return { f, h: mix(h0, h1, soft(0, 1, s)) + 0.052 * Math.pow(Math.sin(Math.PI * Math.pow(s, 0.68)), 1.3), a, toe: (1 - soft(0, 0.22, s)) * -tilt(OFF) * 0.92 };
 }
+export { leg, about, tilt, HEEL, BALL, OFF, start as LEAD };       // js/stride.js builds the first and the last step from the same curves
 // w: steps walked (a whole number: a heel lands; even ones are the right one). yaw: 0 looks along -z. from: where the hips were at w = 0. calm: 0 stands, 1 walks
 export function gait(w, yaw = 0, from = V(), { arms = 1, live = 0 } = {}) {
   const c = w / 2, tau = Math.PI * 2, feet = {}, turn = (v) => v.applyAxisAngle(UP, yaw), hipsF = w * LONG + 0.012 * Math.sin(tau * w);
