@@ -204,7 +204,10 @@ export class Desert {
   hold(h) { const to = this.toward ||= V(); to.subVectors(this.knotAt(), this.home).normalize(); return this.home.clone().addScaledVector(to, this.reach * (1 - h)); }       // the upper hand, h: 0 reached out, 1 pulled in
   knotAt() { return this.letters.planet.clone().add(this.knot).setY(this.letters.planet.y + this.knot.y + (this.Ey ?? this.high)); }
   tick(dt, half = false) {       // one small step of everything
-    const a = this.act, was = a.hL, tug = a.tug; this.clock += dt; this.time += dt; this.tl.time(Math.min(this.clock, LENGTH)); const L = this.letters, both = Math.min(a.gL, a.gR), free = 1 - soft(0.02, 0.22, this.a), pull = this.pull = Math.pow(Math.max(0, Math.sin((this.clock - LENGTH) * 0.95)), 2) * soft(LENGTH, LENGTH + 1.5, this.clock) * free;
+    const a = this.act, was = a.hL, tug = a.tug; this.clock += dt; this.time += dt; this.tl.time(Math.min(this.clock, LENGTH)); const L = this.letters, free = 1 - soft(0.02, 0.22, this.a);
+    // once the headline hangs he greets whoever is watching: every nine seconds the lower hand lets go of the rope and waves
+    { const c = this.clock - LENGTH - 1.6, ph = ((c % 9) + 9) % 9; this.wave = c > 0 ? soft(0, 0.55, ph) * (1 - soft(2.7, 3.3, ph)) * free : 0; a.gR *= 1 - this.wave; }
+    const both = Math.min(a.gL, a.gR), pull = this.pull = Math.pow(Math.max(0, Math.sin((this.clock - LENGTH) * 0.95)), 2) * soft(LENGTH, LENGTH + 1.5, this.clock) * free * (1 - (this.wave || 0));
     if (a.hL > was && both > 0.9) this.held = Math.max(0, this.held - (a.hL - was) * this.need / 3); // once the planet hangs in the headline he keeps it there: a slow pull every few seconds that goes through his body, the rope and the planet
     const goal = this.rise(this.held) - 0.018 * pull, f = 30; this.Ev += ((goal - this.Ey) * f * f - this.Ev * 2 * 0.72 * f) * dt; this.Ey += this.Ev * dt; if (!(Math.abs(this.Ey - goal) < 60)) { this.Ey = goal; this.Ev = 0; this.swing.a = this.swing.v = 0; } L.step(dt, this.Ey, this.Ev);
     const E = this.knotAt(), hi = this.hold(a.hL).addScaledVector(this.toward, -0.022 * pull), lo = this.home.clone().addScaledVector(this.toward, this.reach * (1 - a.hR) - 0.022 * pull).add(this.down); this.hi = hi; this.lo = lo; E.y += this.lift || 0;
@@ -219,6 +222,8 @@ export class Desert {
     const hips = V(mix(0.215, 0.02, b) - 0.150 * l + shift, 0.985 - 0.035 * b - 0.060 * l + breath * 0.003 - 0.012 * Math.sin(Math.PI * b), mix(0.075, 0.035, b) - 0.02 * l), dir = l - 0.25;
     const p = { yaw: STAND, hips, tilt: [0.17 * l, 0.04 * w, 0.02 * (1 - b)], chest: [0.30 * l + 0.012 * breath - 0.05 * q, 0.16 * w + 0.18 * a.gL * (1 - a.hL) - 0.05 * dir * b, -0.05 * a.gL + 0.03 * w], head: [0.40 * a.look * (1 - 0.40 * a.watch) + 0.05 * l + 0.05 * q + 0.02 * Math.sin(t * 0.6), 0.52 * w - 0.34 * a.look * (1 - a.watch) - 0.42 * a.watch - 0.05 + 0.06 * Math.sin(t * 0.43) * a.watch, -0.03 * a.look + 0.13 * q * (1 - a.look)], feet,       // head: a little to one side while he wonders
       hands: Object.fromEntries([['R', this.lo, 1], ['L', this.hi, -1]].map(([S, at, k]) => [S, { free: [0.05 + 0.18 * q, 0.22 + 0.16 * q + 0.012 * breath, 0.32 + 0.95 * q], hold: at || this.home, along: this.along(S), g: soft(0, 1, a['g' + S]), shut: a['s' + S], open: Math.max(a['o' + S], 0.55 * q * (1 - a['g' + S])), roll: 1.15 * q * (1 - a['g' + S]), curl: GRIP }])) };
+    // the wave: the lower hand lets go of the rope and goes up beside his head, facing the viewer, and swings from side to side
+    const wv = this.wave || 0; if (wv > 0.001) { const h = p.hands.R, m = this.camera.matrixWorld.elements, right = V(m[0], m[1], m[2]), toward = V(m[8], m[9], m[10]); h.hold = V(hips.x, 1.74 + 0.03 * Math.sin(t * 4.5), hips.z).addScaledVector(right, -0.30 + 0.075 * Math.sin(t * 9)).addScaledVector(toward, 0.24); h.g = soft(0, 0.9, wv); h.shut = 0; h.open = wv; h.along = V(0, 1, 0); }
     if (this.a > 0) this.stand(p, breath); this.suit.pose(p);
   }
   // after the rope: he lets go, stands up straight and lowers his arms while the camera comes closer; at the cards he lays his hands on them
