@@ -5,6 +5,7 @@ import { Prints, READ } from './prints.js';
 import { Suit, two } from './suit.js';
 import { bake } from './bake.js';
 import { Stride } from './stride.js';
+import { Wind } from './wind.js';
 import { LONG } from './gait.js';
 
 const R = 48, K = R / 8, STEP = 0.465 / K, PHI = 65 * Math.PI / 180;       // STEP: the angle from one thing to the next; PHI: the astronaut walks to the right and a little towards us
@@ -32,7 +33,7 @@ export async function planet(canvas, { calm = false, base = './' } = {}) {
   const grain = new THREE.DataTexture(new Uint8Array([128, 128, 128, 255]), 1, 1); grain.needsUpdate = true; const suit = new Suit(grain, false), worn = suit.light; suit.stand(); scene.add(suit.group); worn.uSun.value.copy(sun); worn.uSunny.value.copy(sun); worn.uSky.value = 0.12; worn.tNear.value = new THREE.WebGLCubeRenderTarget(4).texture;       // the same body that opens the page: 21 bones, folds in the cloth, a mirror for a visor
 
   // ---------------------------------------------------------------- the sand: broad light from the land itself, ripples and grains worked out for every dot, and the prints of the boots behind
-  const uniforms = { uSun: { value: sun }, uAxis: { value: AXIS }, uAngle: { value: 0 }, uHim: { value: new THREE.Vector2() }, uTime: { value: 0 }, tShade: { value: null }, uShade: { value: new THREE.Vector3(-1.4, -1.0, 6.4) }, uFade: { value: new THREE.Vector2(0, 1) }, tPrint: { value: prints.ok ? prints.texture : null }, uPrints: { value: prints.ok ? 1 : 0 } }, ground = new THREE.BufferGeometry(), n = new THREE.Vector3(), t = new THREE.Vector3(), b = new THREE.Vector3(), bump = (v, to) => to.copy(v).multiplyScalar(R + land(v) + heightAt(v)), pause = () => new Promise((r) => setTimeout(r, 0));
+  const uniforms = { uSun: { value: sun }, uAxis: { value: AXIS }, uAngle: { value: 0 }, uHim: { value: new THREE.Vector2() }, uTime: { value: 0 }, tShade: { value: null }, uShade: { value: new THREE.Vector3(-1.4, -1.0, 6.4) }, uFade: { value: new THREE.Vector2(0, 1) }, tPrint: { value: prints.ok ? prints.texture : null }, uBoot: { value: [new THREE.Vector4(0, 0, 1, 0), new THREE.Vector4(0, 0, 1, 0)] }, uPrints: { value: prints.ok ? 1 : 0 } }, ground = new THREE.BufferGeometry(), n = new THREE.Vector3(), t = new THREE.Vector3(), b = new THREE.Vector3(), bump = (v, to) => to.copy(v).multiplyScalar(R + land(v) + heightAt(v)), pause = () => new Promise((r) => setTimeout(r, 0));
   // only the belt that ever comes into view: ALONG x ACROSS points, from behind the first thing to beyond the last
   const ALONG = 520, ACROSS = 170, FROM = 1.65 / K, SPAN = FROM * 2 + STEP * 5, WIDE = 2.2 / K, at = new Float32Array((ALONG + 1) * (ACROSS + 1) * 3), nor = at.slice(), face = [], p0 = new THREE.Vector3(), p1 = new THREE.Vector3(), p2 = new THREE.Vector3(), e = 0.012 / K; let rested = performance.now();
   for (let i = 0, k = 0; i <= ALONG; i++) {
@@ -43,7 +44,8 @@ export async function planet(canvas, { calm = false, base = './' } = {}) {
     }
     if (performance.now() - rested > 7) { await pause(); rested = performance.now(); }
   }
-  ground.setAttribute('position', new THREE.BufferAttribute(at, 3)); ground.setAttribute('normal', new THREE.BufferAttribute(nor, 3)); ground.setIndex(face); ball.add(new THREE.Mesh(ground, new THREE.ShaderMaterial({ uniforms, transparent: true, side: THREE.DoubleSide, vertexShader: 'varying vec3 vG, vL, vW; void main() { vL = position; vG = normal; vec4 w = modelMatrix * vec4(position, 1.); vW = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }', fragmentShader: `precision highp float; varying vec3 vG, vL, vW; uniform vec3 uSun, uAxis; uniform float uAngle; uniform vec2 uFade; uniform vec2 uHim; uniform float uTime; uniform sampler2D tShade; uniform vec3 uShade;
+  ground.setAttribute('position', new THREE.BufferAttribute(at, 3)); ground.setAttribute('normal', new THREE.BufferAttribute(nor, 3)); ground.setIndex(face); ball.add(new THREE.Mesh(ground, new THREE.ShaderMaterial({ uniforms, transparent: true, side: THREE.DoubleSide, vertexShader: 'varying vec3 vG, vL, vW; void main() { vL = position; vG = normal; vec4 w = modelMatrix * vec4(position, 1.); vW = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }', fragmentShader: `precision highp float; varying vec3 vG, vL, vW; uniform vec3 uSun, uAxis; uniform float uAngle; uniform vec2 uFade; uniform vec2 uHim; uniform float uTime; uniform sampler2D tShade; uniform vec3 uShade; uniform vec4 uBoot[2];
+    float boots(vec2 xz) { float k = 0.; for (int i = 0; i < 2; i++) { vec4 b = uBoot[i]; float lift = smoothstep(.02, .30, b.z); vec2 d = xz - b.xy + vec2(.82, .57) * b.z * 1.3, f = vec2(-sin(b.w), -cos(b.w)); vec2 q = vec2(dot(d, f) - .01, dot(d, vec2(-f.y, f.x))) / vec2(.19, .085); float r = length(q), e = mix(.16, .95, lift); k += mix(.50, .12, lift) * (1. - smoothstep(1. - e, 1. + e, r)) + mix(.16, .02, lift) * exp(-r * r * .35) * (1. - lift) + .10 * (1. - lift) * exp(-r * r * .12); } return min(k, .72); }       // under each boot its own shadow, sharp and dark at the sand and softer and lighter as the boot rises, thrown away from the sun; and a little occlusion round a boot that stands
     float shade(vec2 xz) { vec2 q = (xz - uShade.xy) / uShade.z + .5; if (q.x < 0. || q.y < 0. || q.x > 1. || q.y > 1.) return 0.; vec2 m = texture2D(tShade, q).rg; float r = mix(.006, .050, m.g), sum = 0.; for (int i = 0; i < 12; i++) { float a = float(i) * 2.39996, d = sqrt((float(i) + .5) / 12.); vec2 o = vec2(cos(a), sin(a)) * d * r; sum += texture2D(tShade, q + o).r; } return mix(m.r, sum / 12., smoothstep(.0, .3, m.g)); }
     float h2(vec2 p) { return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); } float n2(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f); return mix(mix(h2(i), h2(i + vec2(1., 0.)), f.x), mix(h2(i + vec2(0., 1.)), h2(i + vec2(1., 1.)), f.x), f.y); }
     ${READ}
@@ -53,7 +55,7 @@ export async function planet(canvas, { calm = false, base = './' } = {}) {
       float walked = way - uAngle * ${R.toFixed(1)} - dot(uHim, east.xz), hollow = 0.; vec3 pr = prints(vec2(way, side), hollow) * smoothstep(-4.7, -3.7, walked); hollow *= smoothstep(-4.7, -3.7, walked); float foot = hollow * .22; N = normalize(N + (along * pr.x + uAxis * -pr.y) * 3.2);       // the prints are a simulated height field (js/prints.js): the light sees its slopes, and the hollows are a little darker
       float s = sin(uAngle), co = cos(uAngle); vec3 W = N * co + cross(uAxis, N) * s + uAxis * dot(uAxis, N) * (1. - co);
       float lit = dot(W, uSun), l = smoothstep(-.10, .78, lit); vec3 c = mix(vec3(.700, .570, .450), vec3(.952, .858, .725), l); c *= 1. + grain * .12; c *= .86 + .14 * smoothstep(0., 2.6, length(vL) - ${R.toFixed(1)}) + .0; c = mix(c, vec3(.78, .46, .30) * (.55 + .45 * l), .20 * (1. - l)); c += glint * .12 * l; c *= 1. - foot * .34; c = mix(c, c * vec3(.88, .84, .82), foot * .5);
-      vec3 p = vW; float sh = shade(p.xz); c *= 1. - .40 * sh; c *= 1. - .34 * exp(-(pow((p.x - uHim.x - .02) * 3.6, 2.) + pow((p.z - uHim.y + .01) * 6.5, 2.)));
+      vec3 p = vW; float sh = shade(p.xz); c *= (1. - .40 * sh) * (1. - boots(p.xz)); c *= 1. - .34 * exp(-(pow((p.x - uHim.x - .02) * 3.6, 2.) + pow((p.z - uHim.y + .01) * 6.5, 2.)));
       float rr = length(p.xz), far = smoothstep(3., 12., rr) * .62; c = mix(c, vec3(.985, .955, .905), far); gl_FragColor = vec4(c, smoothstep(uFade.x, uFade.y, gl_FragCoord.y) * (1. - smoothstep(10.5, 14.5, rr))); }` })));
 
   // ---------------------------------------------------------------- the six things, in the ink, coral and apricot of the page, on white
@@ -75,39 +77,94 @@ export async function planet(canvas, { calm = false, base = './' } = {}) {
   const blob = new THREE.Mesh(new THREE.PlaneGeometry(2.2, 1).rotateX(-Math.PI / 2), new THREE.ShaderMaterial({ transparent: true, depthWrite: false, vertexShader: 'varying vec2 v; void main() { v = uv * 2. - 1.; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }', fragmentShader: 'varying vec2 v; void main() { float a = 1. - smoothstep(.1, 1., length(v)); gl_FragColor = vec4(.30, .20, .10, a * a * .42); }' })); things.forEach((o) => { const b = blob.clone(); b.position.set(-0.25, 0.035, -0.10); o.add(b); });
 
   // ---------------------------------------------------------------- the astronaut is placed in pose() below, foot by foot
-  // ---------------------------------------------------------------- dust: a very small puff where a boot lands, a few grains that lift, drift with the wind and settle
-  const DUST = 140, dp = new Float32Array(DUST * 3), dv = new Float32Array(DUST * 3), da = new Float32Array(DUST).fill(9), dz = new Float32Array(DUST), dust = new THREE.BufferGeometry(); let dn = 0, px_ = 100;
-  dust.setAttribute('position', new THREE.BufferAttribute(dp, 3)); dust.setAttribute('age', new THREE.BufferAttribute(da, 1)); dust.setAttribute('size', new THREE.BufferAttribute(dz, 1));
-  const grains = new THREE.Points(dust, new THREE.ShaderMaterial({ transparent: true, depthWrite: false, depthTest: false, uniforms: { uPx: { value: 100 } }, vertexShader: 'attribute float age, size; uniform float uPx; varying float vA; void main() { vA = (1. - smoothstep(.1, 1.15, age)) * smoothstep(0., .06, age); vec4 v = modelViewMatrix * vec4(position, 1.); gl_PointSize = max(1.2, size * (1. + age * 1.6) * uPx * 34. / max(-v.z, 1.)); gl_Position = projectionMatrix * v; }', fragmentShader: 'varying float vA; void main() { float d = length(gl_PointCoord - .5) * 2.; float a = (1. - smoothstep(.2, 1., d)) * vA * .24; gl_FragColor = vec4(vec3(.80, .66, .50) * a, a); }', blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor })); grains.frustumCulled = false; grains.renderOrder = 4; scene.add(grains);
-  const SQ = STEP * R, ground3 = (a, l, y = 0) => new THREE.Vector3(EAST.x * (a - stride.s) + AXIS.x * l, hill((a) / SQ) - (a - stride.s) ** 2 / (2 * R) + y, EAST.z * (a - stride.s) + AXIS.z * l);       // where a point of the path (a metres along it, l across it) lies in the scene
-  const puff = (e) => {       // a boot lands or pushes off: the print it leaves in the sand, and the few grains it lifts
-    const at_ = ground3(e.a, e.l, 0.025), push = e.kind === 'push', n_ = push ? 4 + Math.floor(e.speed * 7) : 3 + Math.floor(e.speed * 4), back = EAST.clone().multiplyScalar(-stride.dir);
-    for (let i = 0; i < n_; i++) { const k = dn++ % DUST, a = Math.random() * 6.283, sp = 0.04 + Math.random() * 0.14, kick = push ? (0.25 + e.speed * 0.5) * (0.5 + Math.random()) : 0.03; at_.toArray(dp, k * 3); dp[k * 3] += (Math.random() - 0.5) * 0.16; dp[k * 3 + 1] += Math.random() * 0.03; dp[k * 3 + 2] += (Math.random() - 0.5) * 0.1; dv[k * 3] = Math.cos(a) * sp + 0.05 + back.x * kick; dv[k * 3 + 1] = (push ? 0.10 : 0.04) + Math.random() * (push ? 0.16 : 0.09); dv[k * 3 + 2] = Math.sin(a) * sp * 0.6 + back.z * kick; da[k] = 0; dz[k] = 0.007 + Math.random() * 0.012; }
+  // ---------------------------------------------------------------- the astronaut is placed in pose() below, foot by foot
+  // ---------------------------------------------------------------- one wind (js/wind.js) for all of it; x is metres along the path from where he stands, l metres across it (towards us), and the whole ground slides under him as he walks
+  const EAST = new THREE.Vector3().crossVectors(UP, AXIS).normalize(), Y0 = Math.PI + PHI, stride = new Stride(), wind = new Wind();       // Y0: the way the body faces when it looks along the path (towards EAST)
+  const SQ = STEP * R, gy = (x, l = 0) => hill((stride.s + x) / SQ) - x * x / (2 * R) + 0.30 * soft(1.1, 5.5, l), ground3 = (a, l, y = 0) => new THREE.Vector3(EAST.x * (a - stride.s) + AXIS.x * l, gy(a - stride.s, 0) + y, EAST.z * (a - stride.s) + AXIS.z * l);       // where a point of the path (a metres along it, l across it) lies in the scene
+  const coarse = matchMedia('(pointer: coarse)').matches, Q = coarse ? 0.55 : 1;       // the phone gets about half the grains; the body is never reduced
+  const sand = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, depthTest: false, uniforms: { uPx: { value: 100 } }, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor,
+    vertexShader: 'attribute float age, size, tone, stretch, gain; uniform float uPx; varying float vA, vT, vS, vK, vG; void main() { vG = gain; vA = (1. - smoothstep(.1, 1.15, age)) * smoothstep(0., .06, age); vT = tone; vS = stretch; vK = smoothstep(.06, .30, size); vec4 v = modelViewMatrix * vec4(position, 1.); gl_PointSize = max(1.4, size * (1. + age * 1.6) * uPx * 34. / max(-v.z, 1.)); gl_Position = projectionMatrix * v; }',       // age: 0 to 1.15, fades in and out; stretch: a long thin grain lies along the wind
+    fragmentShader: 'varying float vA, vT, vS, vK, vG; void main() { vec2 c = (gl_PointCoord - .5) * 2.; float d = length(vec2(c.x, c.y * vS)); float a = (1. - smoothstep(mix(.5, .0, vK), 1., d)) * vA * vG * .9; gl_FragColor = vec4(mix(vec3(.40, .27, .16), vec3(.99, .93, .80), vT) * a, a); }' });       // dusty brown to pale sand: never white, never black
+  const sandFar = (() => { const m = sand.clone(); m.depthTest = true; m.uniforms = sand.uniforms; return m; })(), cloud = (n, mat = sand, order = 3) => { const g = new THREE.BufferGeometry(), o = { pos: new Float32Array(n * 3), age: new Float32Array(n).fill(9), size: new Float32Array(n).fill(0.01), tone: new Float32Array(n).fill(0.5), stretch: new Float32Array(n).fill(1), gain: new Float32Array(n).fill(0.6) }; g.setAttribute('position', new THREE.BufferAttribute(o.pos, 3)); g.setAttribute('age', new THREE.BufferAttribute(o.age, 1)); g.setAttribute('size', new THREE.BufferAttribute(o.size, 1)); g.setAttribute('tone', new THREE.BufferAttribute(o.tone, 1)); g.setAttribute('stretch', new THREE.BufferAttribute(o.stretch, 1)); g.setAttribute('gain', new THREE.BufferAttribute(o.gain, 1)); const p = new THREE.Points(g, mat); p.frustumCulled = false; p.renderOrder = order; scene.add(p); o.g = g; o.points = p; return o; };
+  const rnd = (a, b) => a + Math.random() * (b - a), pushed = (o) => { for (const k in o.g.attributes) o.g.attributes[k].needsUpdate = true; };
+
+  // the dust a boot throws up: a few grains that lift, drift with the wind and settle, and now and then a soft wisp (grains live 0.2 to 0.8 s, wisps 0.5 to 1.3 s)
+  const DUST = Math.round(140 * Q), D = cloud(DUST, sand, 4), dv = new Float32Array(DUST * 3), dl = new Float32Array(DUST).fill(1); let dn = 0;
+  const puff = (e) => {       // a boot lands or pushes off: the print it leaves in the sand, and the grains it lifts (more for a hard step, few for the last soft one)
+    const at_ = ground3(e.a, e.l, 0.012), push = e.kind === 'push', sp_ = clamp(e.speed), back = EAST.clone().multiplyScalar(-stride.dir), n_ = push ? 2 + Math.round(sp_ * 3 + Math.random()) : clamp(Math.round(3 + sp_ * 9 + Math.random() * 2), 3, 14), wisps = push ? 0 : (sp_ > 0.5 ? 1 + Math.floor(Math.random() * 3) : (sp_ > 0.2 ? 1 : 0));
+    for (let i = 0; i < n_ + wisps; i++) {
+      const k = dn++ % DUST, wisp = i >= n_, a = Math.random() * 6.283, sp = wisp ? 0.02 + Math.random() * 0.05 : 0.04 + Math.random() * 0.14 * (0.5 + sp_), kick = push ? (0.25 + sp_ * 0.5) * (0.5 + Math.random()) : 0.03;
+      at_.toArray(D.pos, k * 3); D.pos[k * 3] += (Math.random() - 0.5) * 0.16; D.pos[k * 3 + 1] += Math.random() * 0.02; D.pos[k * 3 + 2] += (Math.random() - 0.5) * 0.1;
+      dv[k * 3] = Math.cos(a) * sp + 0.05 + back.x * kick; dv[k * 3 + 1] = wisp ? 0.04 + Math.random() * 0.05 : (push ? 0.05 : 0.04) + Math.random() * (push ? 0.10 : 0.10) * (0.4 + sp_); dv[k * 3 + 2] = Math.sin(a) * sp * 0.6 + back.z * kick;
+      D.age[k] = 0; dl[k] = (wisp ? rnd(0.5, 1.3) : rnd(0.2, 0.8)) / 1.2; D.size[k] = wisp ? rnd(0.14, 0.26) : 0.010 + Math.random() * 0.016; D.tone[k] = wisp ? rnd(0.6, 0.9) : (Math.random() < 0.5 ? rnd(0.05, 0.25) : rnd(0.8, 1)); D.stretch[k] = wisp ? 1 : rnd(1, 1.7); D.gain[k] = wisp ? 0.30 : 0.8;
+    }
     if (!push) { prints.stamp(e.a, e.l, clamp(0.75 + e.speed * 0.5, 0.6, 1.3)); prints.wake(4); }
   };
-  function sift(dt) { for (let k = 0; k < DUST; k++) { if (da[k] >= 9) continue; da[k] += dt / (0.9 + (k % 5) * 0.12); if (da[k] > 1.2) { da[k] = 9; continue; } dp[k * 3] += dv[k * 3] * dt; dp[k * 3 + 1] += dv[k * 3 + 1] * dt; dp[k * 3 + 2] += dv[k * 3 + 2] * dt; dv[k * 3] *= 1 - dt * 1.6; dv[k * 3 + 1] -= dt * 0.22; dv[k * 3 + 2] *= 1 - dt * 1.6; if (dv[k * 3 + 1] < -0.03) dv[k * 3 + 1] = -0.03; } dust.attributes.position.needsUpdate = true; dust.attributes.age.needsUpdate = true; dust.attributes.size.needsUpdate = true; }
+  function sift(dt, ds) {
+    const moved = Math.abs(ds) > 0.5;
+    for (let k = 0; k < DUST; k++) {
+      if (D.age[k] >= 9) continue; D.age[k] += dt / dl[k]; if (D.age[k] > 1.2 || moved) { D.age[k] = 9; continue; }
+      const i = k * 3, x = D.pos[i] * EAST.x + D.pos[i + 2] * EAST.z, l = D.pos[i] * AXIS.x + D.pos[i + 2] * AXIS.z, air = wind.sample(x, l), drag = 1 - Math.exp(-dt * 1.8);       // grains ride the wind the more they are lifted; they lose their own speed to drag
+      D.pos[i] += dv[i] * dt - EAST.x * ds; D.pos[i + 1] += dv[i + 1] * dt; D.pos[i + 2] += dv[i + 2] * dt - EAST.z * ds;
+      dv[i] += (wind.vx * EAST.x + wind.vz * AXIS.x - dv[i]) * drag * 0.7; dv[i + 2] += (wind.vx * EAST.z + wind.vz * AXIS.z - dv[i + 2]) * drag * 0.7; dv[i + 1] -= dt * 0.40; if (dv[i + 1] < -0.10) dv[i + 1] = -0.10;
+      const floor_ = gy(x, l) + 0.004; if (D.pos[i + 1] < floor_) { D.pos[i + 1] = floor_; dv[i + 1] = 0; dv[i] *= 0.6; dv[i + 2] *= 0.6; } void air;       // it settles back onto the sand
+    }
+    pushed(D);
+  }
 
-  // ---------------------------------------------------------------- the wind: loose grains skip along the sand and drift past his boots; gusts come and go
-  const BR = 70, bp = new Float32Array(BR * 3), bv = new Float32Array(BR * 3), ba = new Float32Array(BR).fill(0.62), bz = new Float32Array(BR), breeze = new THREE.BufferGeometry();
-  const sow = (k, anywhere) => { bp[k * 3] = (anywhere ? Math.random() - 0.5 : -0.5 - Math.random() * 0.15) * 12; bp[k * 3 + 1] = Math.random() * 0.06; bp[k * 3 + 2] = -1.4 + Math.random() * 4.4; bv[k * 3] = 0.5 + Math.random() * 0.9; bv[k * 3 + 1] = 0; bv[k * 3 + 2] = (Math.random() - 0.5) * 0.12; bz[k] = 0.0035 + Math.random() * 0.005; };
-  for (let k = 0; k < BR; k++) sow(k, true);
-  breeze.setAttribute('position', new THREE.BufferAttribute(bp, 3)); breeze.setAttribute('age', new THREE.BufferAttribute(ba, 1)); breeze.setAttribute('size', new THREE.BufferAttribute(bz, 1));
-  const drift = new THREE.Points(breeze, grains.material); drift.frustumCulled = false; drift.renderOrder = 3; scene.add(drift);
-  function blow(dt) { if (calm) return; const gust = 0.75 + 0.55 * Math.sin(now * 0.45) * Math.sin(now * 0.17 + 1), base = 0; for (let k = 0; k < BR; k++) { const i = k * 3; bp[i] += bv[i] * gust * dt; bp[i + 2] += bv[i + 2] * dt; bv[i + 1] -= dt * 0.9; bp[i + 1] += bv[i + 1] * dt; if (bp[i + 1] < 0) { bp[i + 1] = 0; bv[i + 1] = (0.05 + Math.random() * 0.22) * (Math.random() < 0.5 ? 1 : 0.3); } if (bp[i] > 6.2) sow(k, false); } breeze.attributes.position.needsUpdate = true; drift.position.set(0, base + 0.02, 0); }
+  // the loose sand of the desert, in four layers
+  //  A  grains that creep and skip along the ground, following its contour; a grain moves only when the air is fast enough for its weight, so they go in clusters, and a gust sets them all going
+  //  D  thin soft streaks that a gust lifts from the surface and carries across
+  //  E  very faint, large, slow haze far behind the path, for depth
+  //  F  a few streaks that cross close in front of the boots
+  const NA = Math.round(64 * Q), ND = Math.round(24 * Q), NE = Math.round(22 * Q), NF = Math.max(4, Math.round(8 * Q)), N = NA + ND + NE + NF, oD = NA, oE = NA + ND, oF = NA + ND + NE, X0 = -7, X1 = 5.5, XW = X1 - X0;
+  const air = cloud(N), hz = cloud(N, sandFar, 2), ax = new Float32Array(N), al = new Float32Array(N), ay = new Float32Array(N), avx = new Float32Array(N), avl = new Float32Array(N), avy = new Float32Array(N), thr = new Float32Array(N), ph = new Float32Array(N); let low = 0, hold = 0;
+  const sow = (i, anywhere) => {
+    ax[i] = anywhere ? rnd(X0, X1) : (i < oE ? X0 : 0) + rnd(0, 1.2); ph[i] = Math.random() * 6.28; avx[i] = avl[i] = avy[i] = 0; air.tone[i] = rnd(0.15, 0.95);
+    if (i < oD) { al[i] = rnd(-2.2, 2.6); ay[i] = gy(ax[i], al[i]) + 0.003; air.size[i] = Math.random() < 0.2 ? rnd(0.034, 0.05) : rnd(0.02, 0.032); air.stretch[i] = rnd(2, 3.6); air.age[i] = rnd(0.35, 0.55); air.gain[i] = 1.0; air.tone[i] = Math.random() < 0.5 ? rnd(0.05, 0.25) : rnd(0.8, 1); thr[i] = rnd(0.42, 0.80); }
+    else if (i < oE) { air.age[i] = 9; }       // wisps are made when a gust comes
+    else if (i < oF) { ax[i] = anywhere ? rnd(X0 - 4, X1 + 3) : X0 - 4 + rnd(0, 1); al[i] = rnd(-9, -3.6); ay[i] = rnd(0.15, 0.7); hz.size[i] = rnd(0.22, 0.5); hz.stretch[i] = rnd(1.5, 2.4); hz.tone[i] = rnd(0.6, 0.9); hz.age[i] = rnd(0.80, 0.92); hz.gain[i] = 0.45; air.age[i] = 9; }
+    else { al[i] = rnd(1.8, 3.0); ay[i] = gy(ax[i], al[i]) + rnd(0.01, 0.05); air.size[i] = rnd(0.08, 0.15); air.stretch[i] = rnd(4, 7); air.age[i] = rnd(0.40, 0.5); air.gain[i] = 0.5; air.tone[i] = rnd(0.7, 1); }
+  };
+  for (let i = 0; i < N; i++) sow(i, true);
+  if (calm) { air.points.visible = false; hz.points.visible = false; D.points.visible = false; }       // with reduced motion nothing drifts
+  function blow(dt, ds) {
+    wind.update(dt); const t = wind.t;
+    for (let i = 0; i < N; i++) {
+      if (low && (i & 1)) { air.age[i] = 9; hz.age[i] = 9; continue; }       // a slow device drops every second grain
+      if (i >= oD && i < oE) {       // D: a streak is born where a gust is strong, goes on with it and is gone when the gust has passed
+        if (air.age[i] >= 9) { const x = rnd(X0, X1 - 1); if (wind.gust(x) > 0.25 && Math.random() < dt * 9) { ax[i] = x; al[i] = rnd(-2.0, 2.6); ay[i] = 0; air.size[i] = rnd(0.45, 0.9); air.stretch[i] = rnd(18, 34); air.tone[i] = rnd(0.7, 1); air.gain[i] = 0.45; ph[i] = Math.random() * 6.28; air.age[i] = 1.1; } if (air.age[i] >= 9) continue; }
+        const g = wind.sample(ax[i], al[i]); ax[i] += wind.vx * 1.15 * dt - ds; al[i] += wind.vz * dt; if (g < 0.03 || ax[i] > X1 + 1 || ax[i] < X0 - 1) { air.age[i] = 9; continue; }
+        air.age[i] = 1.15 - 0.55 * clamp(g * 1.8); ay[i] = gy(ax[i], al[i]) + 0.012 + 0.03 * g + 0.012 * Math.sin(t * 2 + ph[i]);
+      } else if (i >= oE && i < oF) {       // E: the haze hardly moves
+        wind.sample(ax[i], al[i]); ax[i] += wind.vx * 0.22 * dt - ds * 0.35; al[i] += wind.vz * 0.10 * dt; while (ax[i] > X1 + 3) ax[i] -= XW + 7; while (ax[i] < X0 - 4) ax[i] += XW + 7;
+      } else {       // A and F
+        const fore = i >= oF; wind.sample(ax[i], al[i]); const sp = Math.hypot(wind.vx, wind.vz), gate = fore ? 1 : soft(thr[i] - 0.09, thr[i] + 0.09, sp), k = fore ? 1.5 : 0.45 + 0.55 * thr[i];
+        avx[i] += (wind.vx * gate * k - avx[i]) * Math.min(1, dt * 2.4); avl[i] += (wind.vz * gate * k - avl[i]) * Math.min(1, dt * 2.4); ax[i] += avx[i] * dt - ds; al[i] += avl[i] * dt;
+        const g0 = gy(ax[i], al[i]) + (fore ? 0.02 : 0.003);
+        if (!fore && ay[i] <= g0 + 0.002 && gate > 0.5 && Math.random() < dt * (1.2 + 3 * wind.g)) avy[i] = rnd(0.3, 0.85) * (1 + 0.6 * wind.g);       // it skips
+        avy[i] -= dt * 5.5; ay[i] += avy[i] * dt; if (ay[i] < g0) { ay[i] = g0; avy[i] = avy[i] < -0.25 && Math.random() < 0.4 ? -avy[i] * 0.35 : 0; }
+        while (ax[i] > X1) { ax[i] -= XW; al[i] = fore ? rnd(1.8, 3.0) : rnd(-2.2, 2.6); air.tone[i] = Math.random() < 0.5 ? rnd(0.05, 0.25) : rnd(0.8, 1); thr[i] = rnd(0.42, 0.80); } while (ax[i] < X0) { ax[i] += XW; al[i] = fore ? rnd(1.8, 3.0) : rnd(-2.2, 2.6); air.tone[i] = Math.random() < 0.5 ? rnd(0.05, 0.25) : rnd(0.8, 1); thr[i] = rnd(0.42, 0.80); }
+        if (fore) air.age[i] = 0.45 - 0.08 * wind.g;
+      }
+      const Tp = i >= oE && i < oF ? hz : air; Tp.pos[i * 3] = EAST.x * ax[i] + AXIS.x * al[i]; Tp.pos[i * 3 + 1] = ay[i] + (Tp === hz ? 0.10 * Math.sin(t * 0.21 + ph[i]) : 0); Tp.pos[i * 3 + 2] = EAST.z * ax[i] + AXIS.z * al[i];
+    }
+    pushed(air); pushed(hz);
+  }
 
   // ---------------------------------------------------------------- one step at a time
-  const EAST = new THREE.Vector3().crossVectors(UP, AXIS).normalize(), Y0 = Math.PI + PHI, stride = new Stride();       // Y0: the way the body faces when it looks along the path (towards EAST)
-  let angle = 0, goal = 0, now = 0, last = 0, on = false, step = 0; const grown = things.map(() => 0), hipsAt = new THREE.Vector3();
+  let prevS = null, angle = 0, goal = 0, now = 0, last = 0, on = false, step = 0; const grown = things.map(() => 0), hipsAt = new THREE.Vector3();
   function place(B) {       // the body of js/stride.js, in the frame of the path, into the scene: every boot at the height of the ground under it
     const s = B.hips.a, dir = stride.dir, at = (a, l, y = 0) => new THREE.Vector3(EAST.x * (a - s) + AXIS.x * l, hill(a / SQ) - (a - s) ** 2 / (2 * R) + y, EAST.z * (a - s) + AXIS.z * l), slope = (a) => Math.atan((hill((a + 0.2) / SQ) - hill((a - 0.2) / SQ)) / 0.4) * dir;       // slope: + when the way climbs in front of him
-    const feet = {}; let mean = 0; for (const S of 'RL') { const f = B.feet[S], k = S === 'R' ? 1 : -1, flat = 1 - soft(0.13, 0.19, f.h), sunk = 0.011 * flat * (1 - Math.min(1, Math.abs(f.pitch) * 2.5)), body = f.turned !== undefined ? Y0 - (stride.turn.from + f.turned) : Y0 - B.psi; feet[S] = { at: at(f.a, f.l, f.h - sunk), yaw: body - 0.10 * k, pitch: f.pitch + slope(f.a) * (0.25 + 0.75 * flat), toe: f.toe }; mean += hill(f.a / SQ) / 2; }
+    const feet = {}; let mean = 0; for (const S of 'RL') { const f = B.feet[S], k = S === 'R' ? 1 : -1, flat = 1 - soft(0.13, 0.19, f.h), sunk = 0.011 * flat * (1 - Math.min(1, Math.abs(f.pitch) * 2.5)), body = f.turned !== undefined ? Y0 - (stride.turn.from + f.turned) : Y0 - B.psi; feet[S] = { at: at(f.a, f.l, f.h - sunk), yaw: body - 0.10 * k, rise: Math.max(0, f.h - 0.125), pitch: f.pitch + slope(f.a) * (0.25 + 0.75 * flat), toe: f.toe }; mean += hill(f.a / SQ) / 2; }
+    uniforms.uBoot.value.forEach((v, i) => { const F = feet['RL'[i]]; v.set(F.at.x, F.at.z, F.rise, F.yaw); });
     const hips = at(s, B.hips.l); hips.y = mean + B.hips.y; hipsAt.copy(hips); const lean = slope(s);       // on a climb he leans into it, going down a little back
     const hand = (S) => ({ free: B.free[S], hold: hips.clone(), along: UP, g: 0, wrist: B.wrist[S], ease: B.ease[S] });
     suit.pose({ yaw: Y0 - B.psi, hips, tilt: [B.tilt[0] - 0.45 * lean, B.tilt[1], B.tilt[2]], chest: [B.chest[0] - 0.30 * lean, B.chest[1], B.chest[2]], head: B.head, feet, hands: { R: hand('R'), L: hand('L') } });
   }
   function pose(dt, still) {
     if (!still) stride.update(dt, goal); const B = stride.body(still ? 0 : dt); angle = stride.s / R; for (const e of stride.events) if (!calm) puff(e);
-    sift(dt); blow(dt); ball.quaternion.setFromAxisAngle(AXIS, angle); uniforms.uAngle.value = angle; uniforms.uHim.value.set(0, 0); uniforms.uTime.value = now; const way = stride.s; if (Math.abs(way - (prints.last ?? way)) > 0.9) prints.clear(); prints.last = way; prints.update(dt, way); uniforms.tPrint.value = prints.texture;
+    const ds = stride.s - (prevS ?? stride.s); prevS = stride.s; stride.gust = wind.g; if (!calm) { sift(dt, ds); blow(dt, Math.abs(ds) > 1 ? 0 : ds); } ball.quaternion.setFromAxisAngle(AXIS, angle); uniforms.uAngle.value = angle; uniforms.uHim.value.set(0, 0); uniforms.uTime.value = now; const way = stride.s; if (Math.abs(way - (prints.last ?? way)) > 0.9) prints.clear(); prints.last = way; prints.update(dt, way); uniforms.tPrint.value = prints.texture;
     ground_.y = hill(stride.s / SQ); ground_.s = (hill((stride.s + 0.2) / SQ) - hill((stride.s - 0.2) / SQ)) / 0.4; place(B); if (!still) suit.flow(dt); worn.uSlide.value = stride.s * 0.16;
     things.forEach((o, k) => { const want = k === step ? 1 : 0; grown[k] += (want - grown[k]) * (calm ? 1 : 1 - Math.exp(-dt * 7)); const sunk = soft(0.78, 1.25, angle / STEP - k); o.visible = sunk < 1; o.scale.setScalar(0.72 + 0.38 * grown[k]); o.children[0].position.y = (calm ? 0 : grown[k] * (0.035 + 0.035 * Math.sin(now * 1.6))) - sunk * 1.7; });       // the thing of this step is a little larger and floats; one that lies far behind has sunk into the sand
   }
@@ -119,12 +176,13 @@ export async function planet(canvas, { calm = false, base = './' } = {}) {
   const caster = new THREE.Mesh(suit.body.geometry, cast); caster.frustumCulled = false; seen.add(caster); uniforms.tShade.value = shade.texture; uniforms.uShade.value = SHADE;
   const shadePass = () => { caster.geometry = suit.body.geometry; cast.uniforms.uG.value.set(0, ground_.y, ground_.s); const was = renderer.getRenderTarget(); renderer.setRenderTarget(shade); renderer.setClearColor(0x000000, 0); renderer.clear(); renderer.render(seen, camera); renderer.setRenderTarget(was); renderer.setClearColor(0xffffff, 0); };
   const draw = () => { shadePass(); renderer.render(scene, camera); };
-  function frame(ms) { const dt = Math.min(0.05, last ? (ms - last) / 1000 : 0); last = ms; now += dt; pose(dt); draw(); }
+  let slow = 0, cap = 2;       // a device that cannot keep up for three seconds gets half the grains and a lighter picture; the body is not simplified
+  function frame(ms) { const raw = last ? (ms - last) / 1000 : 0, dt = Math.min(0.05, raw); last = ms; now += dt; slow = raw > 0.026 && raw < 0.25 ? slow + 1 : Math.max(0, slow - 1); if (slow > 150 && !low) { low = 1; cap = 1.25; wide0 = 0; resize(); } pose(dt); draw(); }
   const breath = () => new Promise((done) => setTimeout(done, 40)), touch = matchMedia('(pointer: coarse)').matches, small = /Intel(?!.*Arc)|UHD|Iris|Mali|Adreno|PowerVR|SwiftShader/i.test((() => { const gl = renderer.getContext(), x = gl.getExtension('WEBGL_debug_renderer_info'); return x ? gl.getParameter(x.UNMASKED_RENDERER_WEBGL) : ''; })()); let ready = false, wide0 = 0, tall0 = 0;
   // the boots stand on a fixed point of the screen; one metre is m pixels there
   function resize() {
-    const w = canvas.clientWidth, h = canvas.clientHeight; if (!w || !h || (touch && w === wide0 && h <= tall0)) return; wide0 = w; tall0 = h; renderer.setPixelRatio(Math.min(devicePixelRatio, small && !touch ? 1.5 : 2)); renderer.setSize(w, h, false);
-    const up = w < h * 0.9 || w <= 700, m = up ? Math.min(h * 0.16, w * 0.29) : Math.min(h * 0.185, w * 0.108), fx = up ? w * 0.29 : w * 0.60, fy = up ? h * 0.72 : h * 0.76, D = 34, tilt = 0.27, near = 1, k = near / D / m; grains.material.uniforms.uPx.value = m * renderer.getPixelRatio(); camera.projectionMatrix.makePerspective(-fx * k, (w - fx) * k, fy * k, (fy - h) * k, near, 80); camera.projectionMatrixInverse.copy(camera.projectionMatrix).invert();
+    const w = canvas.clientWidth, h = canvas.clientHeight; if (!w || !h || (touch && w === wide0 && h <= tall0)) return; wide0 = w; tall0 = h; renderer.setPixelRatio(Math.min(devicePixelRatio, cap, small && !touch ? 1.5 : 2)); renderer.setSize(w, h, false);
+    const up = w < h * 0.9 || w <= 700, m = up ? Math.min(h * 0.16, w * 0.29) : Math.min(h * 0.185, w * 0.108), fx = up ? w * 0.29 : w * 0.60, fy = up ? h * 0.72 : h * 0.76, D = 34, tilt = 0.27, near = 1, k = near / D / m; sand.uniforms.uPx.value = m * renderer.getPixelRatio(); camera.projectionMatrix.makePerspective(-fx * k, (w - fx) * k, fy * k, (fy - h) * k, near, 80); camera.projectionMatrixInverse.copy(camera.projectionMatrix).invert();
     camera.matrix.makeRotationX(-tilt).setPosition(0, Math.sin(tilt) * D, Math.cos(tilt) * D); camera.matrix.decompose(camera.position, camera.quaternion, camera.scale); camera.matrixWorld.copy(camera.matrix); camera.matrixWorldInverse.copy(camera.matrix).invert(); const r = renderer.getPixelRatio(); uniforms.uFade.value.set(0, h * r * 0.17); if (ready && !on) draw();
   }
   const made = Promise.all([suit.load(null, true, (t) => renderer.initTexture(t)), bake(renderer, true, true, sun, { sand: 512, weave: 1024, around: 1024 })]); new ResizeObserver(resize).observe(canvas); resize(); stride.snap(0); pose(0.016, true); await breath(); const [, maps] = await made; worn.tWeave.value = maps.weave; worn.tAround.value = maps.around; worn.uWide.value = maps.around.image.width; pose(0.016, true); await breath(); await renderer.compileAsync(scene, camera); await breath(); draw(); ready = true;
@@ -132,6 +190,6 @@ export async function planet(canvas, { calm = false, base = './' } = {}) {
     turn(u, now_ = calm) { goal = u * SQ; step = Math.round(u); if (now_) { stride.snap(goal); pose(0.016, true); draw(); } },       // u: 0 to 5, in steps
     run(v) { on = v && !calm; last = 0; renderer.setAnimationLoop(on ? frame : null); },
     advance(sec) { for (let t = 0; t < sec - 1e-6; t += 1 / 60) { now += 1 / 60; pose(1 / 60); } draw(); },       // for the tests: time passes at 60 frames a second
-    puff, prints, renderer, suit, stride, look: () => ({ angle, step, tris: renderer.info.render.triangles }),
+    puff, prints, renderer, suit, stride, wind, sand, sandFar, air, hz, D, scene, sands: () => { let low_ = 0, skip = 0, wisp = 0, dust = 0; for (let i = 0; i < oD; i++) { if (ay[i] - gy(ax[i], al[i]) < 0.036) low_++; } for (let i = oD; i < oE; i++) if (air.age[i] < 9) wisp++; for (let k = 0; k < DUST; k++) if (D.age[k] < 9) dust++; return { grains: oD, nearGround: low_ / oD, wisps: wisp, dust, total: N, gust: wind.g, t: wind.t, next: wind.next }; }, look: () => ({ angle, step, tris: renderer.info.render.triangles }),
   };
 }

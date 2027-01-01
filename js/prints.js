@@ -6,7 +6,7 @@
 // (34 degrees at rest, 31 while it flows). Details of what a print in loose sand looks like (deepest at the heel, the walls falling inwards, a heap behind the toe) are from tracking and forensic footwear notes.
 import * as THREE from 'three';
 
-export const PRINT = { L: 6.4, W: 1.6, NX: 1280, NY: 320 };       // metres along the walk (the field wraps round), metres across, cells
+export const PRINT = { L: 6.4, W: 1.6, NX: 1280, NY: 320, LIFE: 16, WIND: 1.2 };       // LIFE: seconds in which drifting sand fills a hollow to 1/e of its depth (a print is plain to see for about 2.3 times that); WIND: how fast the wind rounds off edges       // metres along the walk (the field wraps round), metres across, cells
 const VERT = 'varying vec2 vUv; void main() { vUv = uv; gl_Position = vec4(position.xy, 0., 1.); }';
 const COMMON = `uniform sampler2D tS; uniform vec2 uTexel; varying vec2 vUv; const float L = ${PRINT.L.toFixed(2)}, W = ${PRINT.W.toFixed(2)};
   float hash(vec2 p) { return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); } float vnoise(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f); return mix(mix(hash(i), hash(i + vec2(1., 0.)), f.x), mix(hash(i + vec2(0., 1.)), hash(i + vec2(1., 1.)), f.x), f.y); }`;
@@ -33,7 +33,7 @@ export class Prints {
         float x = vUv.x * L, back = x - uAhead; back -= L * floor(back / L); if (back < .14) { gl_FragColor = vec4(0.); return; }       // the strip that comes round to the front is smooth sand again
         gl_FragColor = vec4(h + net, s.g, s.b, 1.); }`, { uRepose: { value: Math.tan(33 * Math.PI / 180) * PRINT.L / PRINT.NX }, uAhead: { value: 0 }, uK: { value: 0.11 } });
     // 3. the wind: very slowly the edges of old prints are rounded off
-    this.windM = mat(`uniform float uWind; void main() { vec4 s = texture2D(tS, vUv); float m = (texture2D(tS, vUv + vec2(uTexel.x, 0.)).r + texture2D(tS, vUv - vec2(uTexel.x, 0.)).r + texture2D(tS, vUv + vec2(0., uTexel.y)).r + texture2D(tS, vUv - vec2(0., uTexel.y)).r) * .25; gl_FragColor = vec4(mix(s.r, m, uWind), s.g, s.b, 1.); }`, { uWind: { value: 0.01 } });
+    this.windM = mat(`uniform float uWind, uFill; void main() { vec4 s = texture2D(tS, vUv); float m = (texture2D(tS, vUv + vec2(uTexel.x, 0.)).r + texture2D(tS, vUv - vec2(uTexel.x, 0.)).r + texture2D(tS, vUv + vec2(0., uTexel.y)).r + texture2D(tS, vUv - vec2(0., uTexel.y)).r) * .25; gl_FragColor = vec4(mix(s.r, m, uWind) * (1. - uFill), s.g, s.b, 1.); }`, { uWind: { value: 0.01 }, uFill: { value: 0 } });
     this.clear(); this.fresh = true;
   }
   get texture() { return this.a.texture; }
@@ -46,7 +46,7 @@ export class Prints {
     if (!this.ok) return; const was = this.r.autoClear; this.r.autoClear = true; this.way = way; this.slideM.uniforms.uAhead.value = way + 1.4;
     for (const [w, s, k] of this.pending.splice(0)) { this.stampM.uniforms.uAt.value.set(w, s, 0); this.stampM.uniforms.uJit.value.set((Math.random() - 0.5) * 0.18, k * (0.85 + 0.3 * Math.random())); this.pass(this.stampM); }
     // the sand needs a few passes while it is fresh: many at first, one or two when all is quiet
-    const n = this.left > 0 ? 4 : 2; this.left = Math.max(0, this.left - dt); for (let i = 0; i < n; i++) this.pass(this.slideM); this.windM.uniforms.uWind.value = Math.min(0.02, dt * 0.5); this.pass(this.windM); this.r.autoClear = was;
+    const n = this.left > 0 ? 4 : 2; this.left = Math.max(0, this.left - dt); for (let i = 0; i < n; i++) this.pass(this.slideM); this.windM.uniforms.uWind.value = Math.min(0.06, dt * PRINT.WIND); this.windM.uniforms.uFill.value = dt / PRINT.LIFE; this.pass(this.windM); this.r.autoClear = was;
   }
   wake(seconds = 3) { this.left = Math.max(this.left, seconds); }
 }

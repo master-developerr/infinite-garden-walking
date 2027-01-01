@@ -11,13 +11,15 @@ const CRUISE = 1.55, FAST = 2.5, ENDS = 0.95, SPEEDUP = 2.6, SLOWDOWN = 3.4;    
 const READY = 0.42, ROLL = 0.17, SWING = 0.52, CLOSE = 0.86, HIPS = 0.74, TURN = 1.12;       // seconds
 const side = (S) => (S === 'R' ? 1 : -1), other = (S) => (S === 'R' ? 'L' : 'R');
 const hermite = (p0, p1, v0, v1, T, t) => { const s = clamp(t / T), u = s * s, w = u * s; return (2 * w - 3 * u + 1) * p0 + (w - 2 * u + s) * v0 * T + (3 * u - 2 * w) * p1 + (w - u) * v1 * T; };
+// what to tune for the waiting body (seconds): BREATH in, out, pause; SHIFT between changes of stance; LOOK between glances of the helmet; GESTURE between small gestures
+const BREATH = { IN: [1.6, 2.2], OUT: [2.1, 3.0], REST: 0.4 }, SHIFT = [5, 11], LOOK = [3.5, 11.5], GESTURE = [12, 30];
 const TURNS = [[0.08, 0.40, Math.PI / 2], [0.27, 0.60, Math.PI / 2], [0.46, 0.78, Math.PI], [0.66, 0.98, Math.PI]];       // the four little steps of a turn on the spot: [from, to, angle]; the feet take them in turn
 
 export class Stride {
   constructor() {
     this.dir = 1; this.psi = 0; this.s = 0; this.mode = 'idle'; this.t = 0; this.time = 0; this.events = []; this.lead = 'R'; this.wv = 0; this.w = 0; this.off = 0; this.vel = 0;
     this.foot = { R: { H: 0.03 - FLAT, l: HALF, roll: 0 }, L: { H: -0.03 - FLAT, l: -HALF, roll: 0 } };
-    this.load = 0; this.loadTo = 0; this.nextShift = 5; this.act = null; this.nextAct = 3; this.keep = null; this.seed = Math.random() * 40;
+    this.load = 0; this.loadTo = 0; this.nextShift = 5; this.act = null; this.nextLook = 5 + Math.random() * 4; this.nextGest = 14 + Math.random() * 8; this.lastAct = null; this.br = { t: 0, in: 1.9, out: 2.5, rest: 0.2, a: 1 }; this.brv = 0; this.brl = 0; this.gust = 0; this.gs = 0; this.gk = Math.random() < 0.5 ? -1 : 1; this.keep = null; this.seed = Math.random() * 40;
   }
   snap(goal) { this.s = goal; this.mode = 'idle'; this.t = 0; this.wv = 0; this.vel = 0; this.dir = 1; this.psi = 0; this.foot = { R: { H: goal + 0.03 - FLAT, l: HALF, roll: 0 }, L: { H: goal - 0.03 - FLAT, l: -HALF, roll: 0 } }; this.keep = null; this.events.length = 0; }
   planted(F) { const [f, h] = about(HEEL, F.roll); return { a: F.H + this.dir * f, l: F.l, h, pitch: F.roll, toe: 0, yaw: 0 }; }
@@ -37,10 +39,20 @@ export class Stride {
   idle(dt) {
     for (const S of 'RL') { const F = this.foot[S]; if (F.roll > 0.002) { F.roll *= Math.exp(-dt * 11); if (F.roll < 0.003) F.roll = 0; } }
     this.s = (this.planted(this.foot.R).a + this.planted(this.foot.L).a) / 2;
-    this.nextShift -= dt; if (this.nextShift <= 0) { this.loadTo = (this.loadTo > 0 ? -1 : 1) * (0.45 + Math.random() * 0.55); this.nextShift = 4 + Math.random() * 6; }
-    this.load += (this.loadTo - this.load) * (1 - Math.exp(-dt * 1.7));
-    this.nextAct -= dt; if (!this.act && this.nextAct <= 0) { const kind = ['look', 'look', 'up', 'wrist', 'deep', 'shoulders'][Math.floor(Math.random() * 6)]; this.act = { kind, k: Math.random() < 0.5 ? -1 : 1, t: 0, dur: { look: 3.4, up: 3.0, wrist: 3.4, deep: 2.6, shoulders: 2.2 }[kind] }; }
-    if (this.act && (this.act.t += dt) >= this.act.dur) { this.act = null; this.nextAct = 3.5 + Math.random() * 5.5; }
+    this.nextShift -= dt; if (this.nextShift <= 0) { this.loadTo = (this.loadTo > 0 ? -1 : 1) * (0.45 + Math.random() * 0.55); this.nextShift = SHIFT[0] + Math.random() * (SHIFT[1] - SHIFT[0]); }       // a change of stance every 5 to 11 s, over about two seconds
+    this.load += (this.loadTo - this.load) * (1 - Math.exp(-dt * 1.4));
+    this.nextLook -= dt; this.nextGest -= dt;
+    if (!this.act && (this.nextGest <= 0 || this.nextLook <= 0)) {       // the helmet looks about every 6 to 15 s; a small gesture comes every 12 to 30 s; never the same one twice running
+      const gesture = this.nextGest <= 0, kinds = (gesture ? ['wrist', 'shoulders', 'down'] : ['look', 'up', 'look', 'down']).filter((k) => k !== this.lastAct), kind = kinds[Math.floor(Math.random() * kinds.length)];
+      this.act = { kind, gesture, k: Math.random() < 0.5 ? -1 : 1, t: 0, dur: { look: 3.4, up: 3.0, down: 3.2, wrist: 3.4, shoulders: 2.2 }[kind] * (0.85 + Math.random() * 0.3) };
+    }
+    if (this.act && (this.act.t += dt) >= this.act.dur) { this.lastAct = this.act.kind; if (this.act.gesture) this.nextGest = GESTURE[0] + Math.random() * (GESTURE[1] - GESTURE[0]); else this.nextLook = LOOK[0] + Math.random() * (LOOK[1] - LOOK[0]); this.nextGest = Math.max(this.nextGest, 3); this.nextLook = Math.max(this.nextLook, 3); this.act = null; }
+  }
+  // breathing: in 1.6 to 2.2 s, out 2.1 to 3 s, a pause of up to 0.4 s; every breath a little different. brv: -1 (out) to 1 (in); brl: the same a moment later, for the arms and the hands
+  breathe(dt) {
+    const B = this.br; B.t += dt; const T = B.in + B.out + B.rest; if (B.t >= T) { B.t -= T; B.in = BREATH.IN[0] + Math.random() * (BREATH.IN[1] - BREATH.IN[0]); B.out = BREATH.OUT[0] + Math.random() * (BREATH.OUT[1] - BREATH.OUT[0]); B.rest = Math.random() * BREATH.REST; B.a = 0.85 + Math.random() * 0.30; }
+    const v = B.t < B.in ? (1 - Math.cos(Math.PI * B.t / B.in)) / 2 : B.t < B.in + B.out ? (1 + Math.cos(Math.PI * (B.t - B.in) / B.out)) / 2 : 0;
+    this.brv = (2 * v - 1) * B.a; this.brl += (this.brv - this.brl) * (1 - Math.exp(-dt * 3.2)); this.gs += (this.gust - this.gs) * (1 - Math.exp(-dt * 3));
   }
   // the first step: the front foot rolls over its toes, swings through and lands as the next foot of the walk; the hips are carried along
   begin(goal) {
@@ -76,7 +88,7 @@ export class Stride {
     const c = this.cl, dir = this.dir; this.s = dir * hermite(c.hips0, c.hips1, c.v0, 0, HIPS, this.t);
     if (this.t < CLOSE) return;
     const roll = 0.16 * Math.exp(-(CLOSE - ROLL * 0.8 - SWING) * 9); this.foot[c.front] = { H: dir * c.Hf, l: dir * side(c.front) * HALF, roll: 0 }; this.foot[c.rear] = { H: dir * c.Hnew, l: dir * side(c.rear) * HALF, roll };
-    this.mode = 'idle'; this.t = 0; this.time = 0; this.nextAct = 2.5 + Math.random() * 2; this.nextShift = 3; this.load = 0; this.loadTo = 0.35 * side(c.rear); this.act = null;
+    this.mode = 'idle'; this.t = 0; this.time = 0; this.nextLook = 3 + Math.random() * 3; this.nextGest = Math.max(this.nextGest, 6); this.nextShift = 3; this.load = 0; this.loadTo = 0.35 * side(c.rear); this.act = null;
   }
   // ---- turning back: he turns where he stands, in four little steps, and faces the way he came from
   around() { const o = {}; for (const S of 'RL') { const a = this.planted(this.foot[S]); o[S] = [a.a - this.s, a.l]; } this.mode = 'turn'; this.t = 0; this.turn = { o, from: this.dir > 0 ? 0 : Math.PI, order: [this.lead, other(this.lead), this.lead, other(this.lead)] }; this.act = null; }
@@ -86,9 +98,11 @@ export class Stride {
   }
   // ---------------------------------------------------------------- the whole body in the frame of the path: a along the path, l across it (to the right of a body that faces +a), y above the ground
   body(dt) {
-    const dir = this.dir, m = this.mode, time = this.time + this.seed, breath = Math.sin(time * 1.7), sway = 0.011 * Math.sin(time * 0.52) + 0.004 * Math.sin(time * 0.23 + 1), L = this.load, at = (u, x) => ({ a: dir * u, l: dir * x });
-    const R0 = { hips: [0.028 * L, 0.990 + breath * 0.004], tilt: [0, sway * 1.2, sway * 1.9 + 0.045 * L], chest: [0.020 * breath, -sway * 1.5, -sway * 1.4 - 0.02 * L], head: [0.03 + 0.015 * Math.sin(time * 0.6), 0.05 * Math.sin(time * 0.43) + 0.03 * Math.sin(time * 0.19), -0.02 * L], free: {}, wrist: {}, ease: { R: 1, L: 1 } };
-    for (const S of 'RL') { const s = side(S); R0.free[S] = [-0.03 + 0.014 * Math.sin(time * 1.7 - 0.5) + sway * 1.6 * s, 0.34 + 0.012 * breath, 0.36 + 0.02 * Math.sin(time * 0.61 + s)]; R0.wrist[S] = 0.05 * Math.sin(time * 0.7 + s); }
+    if (dt > 0) this.breathe(dt); const dir = this.dir, m = this.mode, time = this.time + this.seed, breath = this.brv, bl = this.brl, gs = this.gs, sway = 0.011 * Math.sin(time * 0.52) + 0.004 * Math.sin(time * 0.23 + 1), L = this.load, at = (u, x) => ({ a: dir * u, l: dir * x });
+    const R0 = { hips: [0.028 * L, 0.990 + breath * 0.003], tilt: [0, sway * 1.2, sway * 1.9 + 0.045 * L + 0.012 * gs * this.gk], chest: [0.026 * breath + 0.028 * gs, -sway * 1.5, -sway * 1.4 - 0.02 * L], head: [0.03 + 0.015 * Math.sin(time * 0.6) - 0.006 * bl + 0.10 * gs, 0.05 * Math.sin(time * 0.43) + 0.03 * Math.sin(time * 0.19) + 0.09 * gs * this.gk, -0.02 * L], free: {}, wrist: {}, ease: { R: 1, L: 1 } };
+    for (const S of 'RL') {       // each arm has its own clocks (slow, not multiples of each other), its own swell of amplitude, and follows the breath a moment after the chest
+      const s = side(S), f = S === 'R' ? 0.4 : 2.3, swell = 0.75 + 0.25 * Math.sin(time * 0.09 + f), drift = (a, b, c) => swell * (0.6 * Math.sin(time * a + f) + 0.4 * Math.sin(time * b + 2.1 * f + c));
+      R0.free[S] = [-0.03 + 0.012 * bl + sway * 1.6 * s + 0.030 * drift(0.41 * (1 + 0.11 * s), 0.173 * (1 - 0.07 * s), 0), 0.34 + 0.012 * bl + 0.03 * gs + 0.022 * drift(0.29 * (1 - 0.09 * s), 0.117, 1.3), 0.36 + 0.035 * drift(0.53, 0.217 * (1 + 0.1 * s), 2.4)]; R0.wrist[S] = 0.04 * drift(0.67 * (1 + 0.08 * s), 0.31, 0.7); }
     const feet = {}, taken = (g) => ({ hips: [g.hips.x, g.hips.y], tilt: g.tilt, chest: g.chest, head: g.head, free: { R: g.hands.R.free, L: g.hands.L.free }, wrist: { R: g.hands.R.wrist, L: g.hands.L.wrist }, ease: { R: g.hands.R.ease, L: g.hands.L.ease } });
     let P = R0, psi = this.psi, walking = 0;
     if (m === 'idle' || m === 'ready') for (const S of 'RL') feet[S] = this.planted(this.foot[S]);
@@ -108,9 +122,9 @@ export class Stride {
       const A = this.act, u = A.t / A.dur, env = soft(0, 0.3, u) * soft(1, 0.7, u); P = { ...R0, hips: R0.hips.slice(), head: R0.head.slice(), chest: R0.chest.slice(), free: { R: R0.free.R.slice(), L: R0.free.L.slice() } };
       if (A.kind === 'look') { P.head = add(P.head, [-0.02, 0.62 * A.k * env, 0.04 * A.k * env]); P.chest = add(P.chest, [0, 0.20 * A.k * env, 0]); }
       else if (A.kind === 'up') { P.head = add(P.head, [-0.42 * env, 0.10 * A.k * env, 0]); P.chest = add(P.chest, [-0.05 * env, 0, 0]); }
-      else if (A.kind === 'deep') { const e2 = Math.sin(Math.PI * u) ** 2; P.chest = add(P.chest, [-0.05 * e2, 0, 0]); P.hips[1] += 0.006 * e2; P.head = add(P.head, [-0.05 * env, 0, 0]); }
+      else if (A.kind === 'down') { P.head = add(P.head, [0.34 * env, 0.20 * A.k * env, 0]); P.chest = add(P.chest, [0.03 * env, 0.06 * A.k * env, 0]); }       // a look at his own footprints
       else if (A.kind === 'shoulders') { const e2 = Math.sin(Math.PI * u) ** 2; P.chest = add(P.chest, [0, 0.07 * A.k * e2, 0.05 * A.k * e2]); P.free.R = add(P.free.R, [0.10 * e2, 0.06 * e2, 0]); P.free.L = add(P.free.L, [-0.08 * e2, 0.06 * e2, 0]); }
-      else if (A.kind === 'wrist') { P.head = add(P.head, [0.30 * env, -0.22 * env, 0]); P.chest = add(P.chest, [0.05 * env, -0.10 * env, 0]); P.free.L = lerp(P.free.L, [1.05, 0.35, 1.55], env); P.free.R = add(P.free.R, [0.05 * env, 0, 0]); }
+      else if (A.kind === 'wrist') { P.head = add(P.head, [0.30 * env, -0.22 * env, 0]); P.chest = add(P.chest, [0.05 * env, -0.10 * env, 0]); P.free.L = lerp(P.free.L, [0.62, 0.16, 1.70], env); P.free.R = add(P.free.R, [0.05 * env, 0, 0]); }
     }
     // arms, head and shoulders arrive a little after the hips do: momentum
     const K = this.keep ||= { tilt: P.tilt.slice(), chest: P.chest.slice(), head: P.head.slice(), free: { R: P.free.R.slice(), L: P.free.L.slice() }, hips: P.hips.slice() }, f = (r) => 1 - Math.exp(-dt * r), fast = m === 'walk' ? 16 : 7;
