@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import { fx } from './fx.js';
 
-const FILE = 'man-d8490447.bin', SHEETS = ['sheet-9744f19d.webp', 'sheet-s-a84e3d1a.webp'], HIGHS = ['high-1ca6e09f.webp', 'high-s-9d70027a.webp'], SPAN = 1.9048, V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
+const FILE = 'man-6ca18d4e.bin', SHEETS = ['sheet-cf96838b.webp', 'sheet-s-9e2dad0a.webp'], HIGHS = ['high-f7bf2576.webp', 'high-s-d6b241b1.webp'], SPAN = 1.8692, V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
 const ARMB = ['Upper', 'Fore', 'Hand', 'A0', 'B0', 'A1', 'B1', 'A2', 'B2', 'A3', 'B3', 'Thumb', 'Tip'], LEGB = ['Thigh', 'Shin', 'Foot', 'Toe'], BONES = ['Hips', 'Chest', 'Head', ...ARMB.map((b) => b + 'R'), ...ARMB.map((b) => b + 'L'), ...LEGB.map((b) => b + 'R'), ...LEGB.map((b) => b + 'L')], NB = BONES.length;       // fingers 0 (little) to 3 (index), two bones each
 const J = { Hips: V(0, 1.00, -0.02), Chest: V(0, 1.17, -0.01), Neck: V(0, 1.625, -0.015) }; for (const [S, k] of [['R', 1], ['L', -1]]) Object.assign(J, { ['Shoulder' + S]: V(0.222 * k, 1.500, 0.004), ['Elbow' + S]: V(0.306 * k, 1.280, 0.004), ['Wrist' + S]: V(0.357 * k, 1.022, -0.082), ['Hip' + S]: V(0.112 * k, 0.965, -0.02), ['Knee' + S]: V(0.167 * k, 0.525, -0.016), ['Ankle' + S]: V(0.190 * k, 0.125, 0.045), ['Ball' + S]: V(0.196 * k, 0.030, -0.082) });
 const UP = V(0, 1, 0), X = V(1, 0, 0), basis = (x, y, z) => new THREE.Matrix4().makeBasis(x, y, z), cross = (a, b) => V().crossVectors(a, b), away = (v, d) => v.clone().addScaledVector(d, -v.dot(d)).normalize();

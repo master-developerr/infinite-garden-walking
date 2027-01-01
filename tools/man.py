@@ -42,7 +42,7 @@ def suit_(P, low):                                              # cut 8 to 10 % 
     if low: return smax(smax(da-fa, v-.243, .010), HEM-.012-u, .006)*.85
     fl = .0095*EASE+.0050*st(y, .50, .66)*st(y, 1.0, .90)+n1*.0014+.0035*ring(y-.525, .085)*st(-(P[..., 2]+.02), -.02, .06)-.009*st(y, .215, .140)
     ft = (.0085+.0035*st(y, 1.08, 1.0))*EASE*st(q[..., 0]*0+np.abs(y-1.11), .0, .06)*st(y, 1.64, 1.52)+n1*.0016-.002*ring(y-1.086, .006); leg_ = smax(dl-fl, .134-y, .010); up = smax(smax(da-fa, u-HEM, .006), 1.30-y, .004)
-    return smin(smin(dt-ft, leg_, .035), up, .022)*.85
+    return smin(smin(dt-ft, leg_, .035), up, .010)*.85
 def cloth(P): return suit_(P, False)
 def sleeve(P): return suit_(P, True)
 def face(P, a, b): return smax(a, b, .006)
@@ -152,7 +152,7 @@ PARTS = [('cloth', cloth, (-.42, .11, -.23), (.42, 1.67, .21), .0106, CLOTH, Non
 FINE = ('shell', 'chestp', 'rim', 'clip', 'packd', 'packv', 'buckles', 'buckle', 'strap', 'belt', 'knobs', 'couple', 'ports', 'pods')
 def pair(n, a, b, w): return np.full(n, bi(a)), np.full(n, bi(b)), w.astype(F)
 def weigh(V):
-    n = len(V); W = np.zeros((n, len(BONES)), F); q = V; arm_ = st(np.minimum(torso(V), leg(q))-arm(q), -.040, .045)*st(V[:, 1], 1.30, 1.34); s, e = J['Shoulder'], J['Elbow']; u, L = seg(q, s, e); a1 = arm_*st(u*L, -.080, .080); leg_ = st(V[:, 1], 1.030, .880)*st(q[:, 0], .0, .055); l2 = st(V[:, 1], .525+.105, .525-.105); up = st(V[:, 1], .98, 1.14); body = (1-a1)*(1-leg_)
+    n = len(V); W = np.zeros((n, len(BONES)), F); q = V; arm_ = st(np.minimum(torso(V), leg(q))-arm(q), -.012, .012)*st(V[:, 1], 1.30, 1.34); s, e = J['Shoulder'], J['Elbow']; u, L = seg(q, s, e); a1 = arm_*st(u*L, -.030, .015); leg_ = st(V[:, 1], 1.030, .880)*st(q[:, 0], .0, .055); l2 = st(V[:, 1], .525+.105, .525-.105); up = st(V[:, 1], .98, 1.14); body = (1-a1)*(1-leg_)
     for b, x in (('Chest', body*up), ('Hips', body*(1-up)), ('UpperR', a1), ('ThighR', (1-a1)*leg_*(1-l2)), ('ShinR', (1-a1)*leg_*l2)): W[:, bi(b)] += x
     o = np.argsort(-W, 1)[:, :2]; w = np.take_along_axis(W, o, 1); w /= w.sum(1, keepdims=True); return o[:, 0], o[:, 1], w[:, 1]
 def weigh_glove(V):
