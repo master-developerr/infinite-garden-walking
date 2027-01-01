@@ -146,7 +146,7 @@ if (!calm) {
 
 // ---------------------------------------------------------------- the planet: built shortly before it is seen, drawn only while it is
 const globe = $('#globe'); let seen = false;
-if (!navigator.connection?.saveData) scene.then(() => setTimeout(() => fetch('./images/walk-clear.webp', { priority: 'low' }).then((r) => r.blob()).catch(() => {}), 800));       // its largest file comes quietly after the opening, so that "Process" in the menu does not lead to an empty sky
+if (!navigator.connection?.saveData) scene.then(() => setTimeout(() => import('./suit.js').then(({ SMALL }) => SMALL.forEach((f) => fetch('./textures/' + f, { priority: 'low' }).catch(() => {}))), 800));       // the astronaut of the planet is the same body as the opening: his two lighter sheets come quietly after the opening, so that "Process" in the menu does not lead to an empty sky
 let build = () => { build = () => {}; import('./globe.js').then((m) => m.planet(globe, { calm })).then((p) => { planet = p; if (/^(localhost|127\.0\.0\.1)$/.test(location.hostname)) window.planetDebug = p; p.turn(turn, true); p.run(seen); }).catch((e) => { console.info('No planet here:', e.message); globe.hidden = true; }); };
 let rest = 0; const calmly = () => { clearTimeout(rest); rest = setTimeout(() => { removeEventListener('scroll', calmly); build(); }, 260); };
 const before = (margin, act) => new IntersectionObserver((all, me) => { if (all.at(-1).isIntersecting) { me.disconnect(); act(); } }, { rootMargin: margin }).observe(process);
