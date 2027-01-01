@@ -1,7 +1,7 @@
 # Media Hues – website
 
 The site of Media Hues, a Dubai marketing agency with a production studio inside. It opens on an astronaut who
-walks into a desert and pulls the words "Colouring your growth" down from the sky on a rope, drawn live in the browser with three.js and GSAP. Plain HTML, CSS and JavaScript, no build step.
+walks into a desert and calls the words "Colouring your growth" down from the sky letter by letter with his hand, drawn live in the browser with three.js and GSAP. Plain HTML, CSS and JavaScript, no build step.
 
 ## Open it
 
