@@ -160,7 +160,7 @@ export class Desert {
   }
   programs() { const r = this.r, tone = [r.toneMapping, r.outputColorSpace], hidden = [this.floor, ...this.cards]; hidden.forEach((m) => { m.visible = true; }); r.toneMapping = THREE.NeutralToneMapping; r.outputColorSpace = THREE.SRGBColorSpace; const all = r.compileAsync(this.scene, this.camera); [r.toneMapping, r.outputColorSpace] = tone; hidden.forEach((m) => { m.visible = false; }); return all; }
   async load(progress) {
-    const map = new THREE.TextureLoader().loadAsync(new URL('../textures/earth-75508857.webp', import.meta.url).href), suit = this.suit.load(progress, !this.large, (t) => this.r.initTexture(t)), making = bake(this.r, this.low, matchMedia('(pointer: coarse)').matches, SUN); this.begin();
+    const map = new THREE.TextureLoader().loadAsync(new URL('../textures/earth-1c3162cf.webp', import.meta.url).href), suit = this.suit.load(progress, !this.large, (t) => this.r.initTexture(t)), making = bake(this.r, this.low, matchMedia('(pointer: coarse)').matches, SUN); this.begin();
     const [, , t, maps] = await Promise.all([suit, this.letters.load(), map, making, this.r.compileAsync(this.sand.room, this.sand.eye)]); t.colorSpace = THREE.NoColorSpace; t.anisotropy = 4; t.premultiplyAlpha = false;
     this.sand.light.uniforms.tSand.value = maps.sand; this.suit.light.tWeave.value = maps.weave; this.suit.light.tAround.value = maps.around; this.suit.light.uWide.value = maps.around.image.width; this.earth.ball.material.uniforms.tMap.value = t; return this;
   }

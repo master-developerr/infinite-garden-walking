@@ -1,3 +1,12 @@
 tools
 reference
 *.md
+# paused camel work and test pages: kept in git, not served to visitors
+camel-test.html
+clay.html
+camel-shot.mjs
+clay-shot.mjs
+js/camel.js
+js/ride.js
+js/ground.js
+models/camel-*
