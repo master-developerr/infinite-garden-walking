@@ -18,15 +18,17 @@ Then open http://localhost:5174. Opening `index.html` by double-click does not w
 ## The page, from top to bottom
 
 Loading: the bars of the logo fill up · the desert and the headline · the camera comes close: three numbers counted in dots · the camera goes round: five services as cards, the astronaut behind them ·
-the three bars of the logo open into three panels, one for each founder · work ·
+the three founders on white cards · selected work as a row of cards ·
 three full-screen films in parallax, each drifting far behind its moving window · from idea to launch, over a planet of sand · in their words · brands · questions · a low footer.
+On wide screens one scroll is one section, and inside "From idea to launch" one scroll is one step.
 
-The look follows one system, written down in `DESIGN.md`: one desert, one astronaut: a white sky, sand, blue ink, one typeface.
+The look follows one system, written down in `DESIGN.md`: one desert, one astronaut: a white sky, sand, blue ink, one typeface, and one range of colour from pink to blue (no orange).
 
-- All words are in `index.html`, `privacy.html` and `terms.html`. Look and sizes: `css/site.css`. Header glass, scroll stories, films and pop-ups: `js/site.js`.
+- All words are in `index.html`, `privacy.html` and `terms.html`. Look and sizes: `css/site.css`, and `css/pages.css` for people, work, steps, quotes, brands and questions. Header glass, scroll stories, films and pop-ups: `js/site.js`.
 - **Own films:** replace `media/<name>-1920.mp4` (large screens), `-960.mp4` (small ones), `-tall.mp4` (upright phones, 760 x 1080) and the stills `<name>.webp` and `<name>-tall.webp`. The ones here are from Mixkit under its Stock Video Free License (items 50639, 4188 and 52427), which allows commercial use.
 - **The brief** opens the visitor's own mail program, addressed to hello@mediahues.com. To send it straight from the page, post the form to a form service in the `submit` handler of `js/site.js`.
-- **The planet** (`js/globe.js`) follows the scrollbar: `STEP` is the angle from one thing to the next, `MAKE` builds the six objects. The astronaut on it is the real jointed body of the opening (`js/suit.js`), walked by `js/stride.js`: a state machine (idle, ready, first step, walk with the cycle of `js/gait.js`, last step, settle, turn round) that keeps every boot on the ground where it landed, puts each boot at the height of the path under it, prints the sand and lifts the dust. His shadow is his own body flattened along the sun.
+- **Selected work:** add a project to the list in `js/projects.js`; card, counter and pop-up are made from it.
+- **The planet** (`js/globe.js`) is driven by time; a scroll only sets the next goal. `STEP` is the angle from one thing to the next, `MAKE` builds the six objects. The astronaut on it is the real jointed body of the opening (`js/suit.js`), walked by `js/stride.js`: a state machine (idle, ready, first step, walk with the cycle of `js/gait.js`, last step, settle, turn round) that keeps every boot on the ground where it landed, puts each boot at the height of the path under it, prints the sand and lifts the dust. His shadow is his own body flattened along the sun.
 - **The logo** is drawn by `tools/logo.py` and pasted as a small drawing into the pages.
 - **Numbers:** change the text and both `data-n` in `index.html`; `js/dots.js` draws as many dots.
 - **The people:** `images/team/<name>.webp`, black and white, cut out, about 830 px high.
@@ -47,11 +49,13 @@ and three.js for a year, so a changed texture or three.js version needs a new fi
 
 | File | What it does |
 | --- | --- |
-| `js/dots.js` | the dots of the numbers and the print screen behind the people |
+| `js/site.js` | header glass, one scroll one section, the steps, films, pop-ups, the brief |
+| `js/showcase.js`, `js/projects.js` | the cards of the selected work, and the list they are made from |
+| `js/pages.js` | founders coming up, the pale words behind the sections |
+| `js/dots.js` | the dots of the numbers |
 | `js/main.js` | the picture behind the opening: the canvas, loading, parallax, automatic resolution |
 | `js/desert.js` | dunes, light, planet, the performance and the camera |
-| `js/suit.js` | the astronaut on 21 bones, woven cloth, gold mirroring visor and badge |
-| `js/rope.js` | the rope |
+| `js/suit.js` | the astronaut on 37 bones, woven cloth, gold mirroring visor and badge |
 | `js/letters.js` | the headline |
 | `js/bake.js` | sand, cloth weave and the desert that the visor mirrors, made while loading |
 | `js/light.js` | paper colour and mist |
@@ -61,5 +65,9 @@ and three.js for a year, so a changed texture or three.js version needs a new fi
 | `js/walk.js` | what page and scene tell each other |
 | `js/unpack.js` | rebuilds the packed suit in a background thread |
 | `js/globe.js` | the planet of "From idea to launch" |
+| `js/stride.js`, `js/gait.js` | how the astronaut walks and waits |
+| `js/wind.js`, `js/prints.js` | the wind and the footprints on the planet |
+| `js/rope.js` | the rope of an earlier opening: still built, never shown |
+| `js/camel.js`, `js/ride.js`, `js/ground.js`, `js/globe-planet.js` | an earlier opening and an earlier planet, not used by the page |
 
 How the parts are made and rebuilt is written in `DESIGN.md` under "The desert".

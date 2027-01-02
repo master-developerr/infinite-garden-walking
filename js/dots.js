@@ -1,5 +1,5 @@
 // The dot of the i, drawn many times: the numbers as real quantities. They draw only while they are seen.
-const { gsap } = window, clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v)), HUES = ['#14213a', '#f36c4c', '#fbb97c'];
+const { gsap } = window, clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v)), HUES = ['#14213a', '#7a4cf0', '#f0407f'];
 
 // ---------------------------------------------------------------- numbers: one dot for each year, brand and event, all of one size, so the fields can be compared at a glance
 export function numbers(box, { calm }) {

@@ -5,6 +5,7 @@
 // After: Sumner, O'Brien and Hodgins, "Animating sand, mud and snow" (1998), who stamp a boot into a height field and let the sand relax; and the angle of repose used for sand in real-time games
 // (34 degrees at rest, 31 while it flows). Details of what a print in loose sand looks like (deepest at the heel, the walls falling inwards, a heap behind the toe) are from tracking and forensic footwear notes.
 import * as THREE from 'three';
+import { ahead } from './bake.js';
 
 export const PRINT = { L: 6.4, W: 1.6, NX: 1280, NY: 320, LIFE: 16, WIND: 1.2 };       // LIFE: seconds in which drifting sand fills a hollow to 1/e of its depth (a print is plain to see for about 2.3 times that); WIND: how fast the wind rounds off edges       // metres along the walk (the field wraps round), metres across, cells
 const VERT = 'varying vec2 vUv; void main() { vUv = uv; gl_Position = vec4(position.xy, 0., 1.); }';
@@ -36,6 +37,7 @@ export class Prints {
     this.windM = mat(`uniform float uWind, uFill; void main() { vec4 s = texture2D(tS, vUv); float m = (texture2D(tS, vUv + vec2(uTexel.x, 0.)).r + texture2D(tS, vUv - vec2(uTexel.x, 0.)).r + texture2D(tS, vUv + vec2(0., uTexel.y)).r + texture2D(tS, vUv - vec2(0., uTexel.y)).r) * .25; gl_FragColor = vec4(mix(s.r, m, uWind) * (1. - uFill), s.g, s.b, 1.); }`, { uWind: { value: 0.01 }, uFill: { value: 0 } });
     this.clear(); this.fresh = true;
   }
+  async ready() { if (!this.ok) return; for (const m of [this.stampM, this.slideM, this.windM]) { this.quad.material = m; await ahead(this.r, this.scene, this.cam, true); } }       // the three programs, prepared beside the page before the first step
   get texture() { return this.a.texture; }
   clear() { if (!this.ok) return; const r = this.r, was = r.getRenderTarget(), c = new THREE.Color(), a = r.getClearAlpha(); r.getClearColor(c); r.setClearColor(0x000000, 0); for (const t of [this.a, this.b]) { r.setRenderTarget(t); r.clear(); } r.setRenderTarget(was); r.setClearColor(c, a); }
   pass(m) { const r = this.r, was = r.getRenderTarget(); m.uniforms.tS.value = this.a.texture; this.quad.material = m; r.setRenderTarget(this.b); r.render(this.scene, this.cam); r.setRenderTarget(was); [this.a, this.b] = [this.b, this.a]; }
@@ -43,7 +45,8 @@ export class Prints {
   stamp(way, side, weight = 1) { if (this.ok) this.pending.push([way, side, weight]); }
   // way: where the astronaut stands along the walk; dt: seconds
   update(dt, way) {
-    if (!this.ok) return; const was = this.r.autoClear; this.r.autoClear = true; this.way = way; this.slideM.uniforms.uAhead.value = way + 1.4;
+    if (!this.ok) return; this.due = (this.due || 0) + dt; if (this.due < 1 / 62 && !this.pending.length) return; dt = Math.min(this.due, 0.05); this.due = 0; const was = this.r.autoClear;       // sixty times a second is enough, however fast the screen is: the sand then also slides equally fast everywhere
+ this.r.autoClear = true; this.way = way; this.slideM.uniforms.uAhead.value = way + 1.4;
     for (const [w, s, k] of this.pending.splice(0)) { this.stampM.uniforms.uAt.value.set(w, s, 0); this.stampM.uniforms.uJit.value.set((Math.random() - 0.5) * 0.18, k * (0.85 + 0.3 * Math.random())); this.pass(this.stampM); }
     // the sand needs a few passes while it is fresh: many at first, one or two when all is quiet
     const n = this.left > 0 ? 4 : 2; this.left = Math.max(0, this.left - dt); for (let i = 0; i < n; i++) this.pass(this.slideM); this.windM.uniforms.uWind.value = Math.min(0.06, dt * PRINT.WIND); this.windM.uniforms.uFill.value = dt / PRINT.LIFE; this.pass(this.windM); this.r.autoClear = was;
@@ -55,5 +58,5 @@ export class Prints {
 export const READ = /* glsl */ `
   uniform sampler2D tPrint; uniform float uPrints;
   vec3 prints(vec2 q, out float hollow) { vec2 suv = vec2(q.x / ${PRINT.L.toFixed(2)}, q.y / ${PRINT.W.toFixed(2)} + .5); hollow = 0.; if (uPrints < .5 || suv.y < .01 || suv.y > .99) return vec3(0.); vec2 e = vec2(1. / ${PRINT.NX}., 1. / ${PRINT.NY}.);
-    float c = texture2D(tPrint, suv).r, l = texture2D(tPrint, suv - vec2(e.x, 0.)).r, r = texture2D(tPrint, suv + vec2(e.x, 0.)).r, d = texture2D(tPrint, suv - vec2(0., e.y)).r, u = texture2D(tPrint, suv + vec2(0., e.y)).r, edge = smoothstep(0., .08, suv.y) * (1. - smoothstep(.92, 1., suv.y));
+    float c = textureLod(tPrint, suv, 0.).r, l = textureLod(tPrint, suv - vec2(e.x, 0.), 0.).r, r = textureLod(tPrint, suv + vec2(e.x, 0.), 0.).r, d = textureLod(tPrint, suv - vec2(0., e.y), 0.).r, u = textureLod(tPrint, suv + vec2(0., e.y), 0.).r, edge = smoothstep(0., .08, suv.y) * (1. - smoothstep(.92, 1., suv.y));
     hollow = clamp(-c * 11., 0., 1.) * edge; return vec3((r - l) / (2. * ${(PRINT.L / PRINT.NX).toFixed(5)}), (u - d) / (2. * ${(PRINT.W / PRINT.NY).toFixed(5)}), c) * edge; }`;

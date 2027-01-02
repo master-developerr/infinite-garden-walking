@@ -29,15 +29,15 @@ Merged pull requests: #1 to #8 (site rounds, footprints), #10 (astronaut opening
 Not done / known limits:
 - If the visitor scrolls again **in the middle of a stop**, the stop finishes first (about 0.9 s) instead of blending back into walking.
 - No backpack motion (the model has no separate pack bone).
-- Never seen on a real GPU: real frame rate, a five-minute phone session, clicking stages rapidly on the live page. Adaptive quality exists (`slow` in `frame()` of `js/globe.js`) but was not tuned on real hardware.
+- Seen on real graphics chips since 2027-01-02, on Robin's laptop only (Intel UHD and RTX 4050, see "Speed" in `DESIGN.md`), including rapid clicks on the steps. Still never seen on a real phone.
 - The targets (the six objects) sink into slopes with a straight cut edge; left as is.
-- Suspected, unverified: desktop nav anchors can stop at the numbers/services stop because `settle()` in `js/site.js` snaps back.
+- The menu links were suspected to stop at the wrong section. Checked with real clicks on 2027-01-02: all of them rest exactly where they should.
 
 ## 5. Open questions for Robin (ask him, do not guess)
 1. Are the brand logos in the brands section (Adobe, Apple, Nike and others) **real clients**? If not, the grid should be removed.
 2. The link preview picture `images/share.jpg` still shows the old rope scene. Renew it? (`og:image:alt` in `index.html` still describes the rope picture on purpose; change it together with the picture.)
 3. Camel: continue later or drop? (paused, see section 2).
-4. His own copy of the repo on his Windows PC is behind: he needs `git pull`.
+4. (Done 2027-01-02: his copy of the repo on his Windows PC is up to date.)
 
 ## 6. Gotchas
 - `vercel.json` allows scripts only from `'self'` plus two inline scripts by hash. If an inline script in `index.html` changes, renew its `sha256-` hash or the browser blocks it.
