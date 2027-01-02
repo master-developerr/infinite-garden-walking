@@ -1,4 +1,4 @@
 User-agent: *
 Allow: /
 
-Sitemap: https://infinite-garden-walking.vercel.app/sitemap.xml
+Sitemap: https://mediahuesuae.com/sitemap.xml
