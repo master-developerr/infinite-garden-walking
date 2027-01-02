@@ -3,7 +3,7 @@
 import * as THREE from 'three';
 import { Prints, READ } from './prints.js';
 import { Suit, two } from './suit.js';
-import { ahead, bake, idle } from './bake.js';
+import { ahead, bake, chip, idle } from './bake.js';
 import { Stride } from './stride.js';
 import { Wind } from './wind.js';
 
@@ -26,7 +26,7 @@ const land = (n) => {       // dunes: a flat way for the path, three long crests
 };
 
 export async function planet(canvas, { calm = false, still = async () => {} } = {}) {
-  const renderer = new THREE.WebGLRenderer({ canvas, alpha: true, antialias: true, powerPreference: 'high-performance' }); renderer.setClearColor(0xffffff, 0); renderer.toneMapping = THREE.NoToneMapping; renderer.debug.checkShaderErrors = /[?&]dev\b/.test(location.search); const prints = new Prints(renderer), small = /Intel(?!.*Arc)|UHD|Iris|Mali|Adreno|PowerVR|SwiftShader/i.test((() => { const gl = renderer.getContext(), x = gl.getExtension('WEBGL_debug_renderer_info'); return x ? gl.getParameter(x.UNMASKED_RENDERER_WEBGL) : ''; })());       // small: a weak graphics chip
+  const renderer = new THREE.WebGLRenderer({ canvas, alpha: true, antialias: true, powerPreference: 'high-performance' }); renderer.setClearColor(0xffffff, 0); renderer.toneMapping = THREE.NoToneMapping; renderer.debug.checkShaderErrors = /[?&]dev\b/.test(location.search); const prints = new Prints(renderer), small = /Intel(?!.*Arc)|UHD|Iris|Mali|Adreno|PowerVR|SwiftShader/i.test(chip(renderer.getContext()));       // small: a weak graphics chip
   const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(), ball = new THREE.Group(), sun = new THREE.Vector3(0.80, 0.44, 0.58).normalize(); camera.matrixAutoUpdate = false; scene.add(ball); ball.position.y = -R;
   const lamp = new THREE.DirectionalLight(0xfff4e4, 2.6); lamp.position.copy(sun).multiplyScalar(10); scene.add(lamp, new THREE.HemisphereLight(0xffffff, 0xe2c7a2, 2.0));
   const grain = new THREE.DataTexture(new Uint8Array([128, 128, 128, 255]), 1, 1); grain.needsUpdate = true; const suit = new Suit(grain, false), worn = suit.light; suit.stand(); scene.add(suit.group); worn.uSun.value.copy(sun); worn.uSunny.value.copy(sun); worn.uSky.value = 0.12; worn.tNear.value = new THREE.WebGLCubeRenderTarget(4).texture;       // the same body that opens the page: 41 bones, folds in the cloth, a mirror for a visor

@@ -3,10 +3,11 @@ import * as THREE from 'three';
 import { walk } from './walk.js';
 import { Desert, LENGTH } from './desert.js';
 import { FX } from './fx.js';
+import { chip } from './bake.js';
 
 const $ = (s) => document.querySelector(s), stage = $('#stage'), hero = $('#hero'), clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
 const renderer = new THREE.WebGLRenderer({ canvas: stage, antialias: true, alpha: true, powerPreference: 'high-performance' }); renderer.toneMapping = THREE.NoToneMapping; renderer.outputColorSpace = THREE.LinearSRGBColorSpace; renderer.setClearColor(new THREE.Color(0.992, 0.992, 0.990), 0); renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFShadowMap;       // nothing is painted where the cards lie: the page shows through
-const gl = renderer.getContext(), dbg = gl.getExtension('WEBGL_debug_renderer_info'), gpu = dbg ? gl.getParameter(dbg.UNMASKED_RENDERER_WEBGL) : '', low = /Intel(?!.*Arc)|UHD|Iris|Mali|Adreno|PowerVR|SwiftShader|llvmpipe|Basic Render/i.test(gpu) || matchMedia('(pointer: coarse)').matches;
+const gl = renderer.getContext(), gpu = chip(gl), low = /Intel(?!.*Arc)|UHD|Iris|Mali|Adreno|PowerVR|SwiftShader|llvmpipe|Basic Render/i.test(gpu) || matchMedia('(pointer: coarse)').matches;
 const calm = matchMedia('(prefers-reduced-motion: reduce)').matches, wish = /[?&]4k\b/.test(location.search), late = low || /[?&]plain\b/.test(location.search) ? null : import('./after.js'), desert = new Desert(renderer, low, !low || wish);
 
 // ------------------------------------------------------------------ where everything stands, in pixels of the page. hs: the height that shows while the bars of a phone are there
@@ -19,7 +20,7 @@ function resize(w = hero.clientWidth, h = $('#scene').clientHeight) {
 }
 // parallax: pointer, or a tilted phone, on top of a slow drift
 addEventListener('pointermove', (e) => { if (e.pointerType !== 'touch') { lean.x = e.clientX / innerWidth * 2 - 1; lean.y = 1 - e.clientY / innerHeight * 2; } }, { passive: true }); document.documentElement.addEventListener('pointerleave', () => { lean.x = lean.y = 0; }); let level = null;
-addEventListener('deviceorientation', (e) => { if (e.gamma === null || matchMedia('(pointer: fine)').matches) return; level ??= [e.gamma, e.beta]; level[0] += (e.gamma - level[0]) * 0.01; level[1] += (e.beta - level[1]) * 0.01; lean.x = clamp((e.gamma - level[0]) / 22, -1, 1); lean.y = clamp((e.beta - level[1]) / 22, -1, 1); });
+if (!matchMedia('(pointer: fine)').matches) addEventListener('deviceorientation', (e) => { if (e.gamma === null) return; level ??= [e.gamma, e.beta]; level[0] += (e.gamma - level[0]) * 0.01; level[1] += (e.beta - level[1]) * 0.01; lean.x = clamp((e.gamma - level[0]) / 22, -1, 1); lean.y = clamp((e.beta - level[1]) / 22, -1, 1); });
 
 let last = 0, slow = 16, warm = 0, drawn = 0, full = 1, tired = 16, ceiling = 1, seen = true, ready = false, spotY = 0, moved = 0, time = 0, rank = low ? 0 : 2;       // slow: how long a picture takes. One long pause (a file is being unpacked) counts little. Too slow for a while: first a level of effects less, then fewer pixels
 function advance(dt) {

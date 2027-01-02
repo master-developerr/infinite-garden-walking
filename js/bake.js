@@ -2,6 +2,9 @@
 // Every map tiles. Red and green: the slope of the surface (a normal map), blue: its height, alpha: how open it lies to the sky (ambient occlusion).
 import * as THREE from 'three';
 
+// the name of the graphics chip. Firefox tells it straight away, the others only through the extension
+export const chip = (gl) => { const name = gl.getParameter(gl.RENDERER), x = /^(WebKit|Mozilla)/.test(name) && gl.getExtension('WEBGL_debug_renderer_info'); return x ? gl.getParameter(x.UNMASKED_RENDERER_WEBGL) : name; };
+
 const TOOLS = /* glsl */ `precision highp float; varying vec2 vUv;
   vec2 hash2(vec2 p) { vec3 q = fract(vec3(p.xyx) * vec3(.1031, .1030, .0973)); q += dot(q, q.yzx + 33.33); return fract((q.xx + q.yz) * q.zy); }
   float noise(vec2 u, float n) { vec2 p = u * n, i = floor(p), f = fract(p), w = f * f * f * (f * (f * 6. - 15.) + 10.); vec2 a = hash2(mod(i, n)) * 2. - 1., b = hash2(mod(i + vec2(1., 0.), n)) * 2. - 1., c = hash2(mod(i + vec2(0., 1.), n)) * 2. - 1., d = hash2(mod(i + 1., n)) * 2. - 1.; return mix(mix(dot(a, f), dot(b, f - vec2(1., 0.)), w.x), mix(dot(c, f - vec2(0., 1.)), dot(d, f - 1.), w.x), w.y); }

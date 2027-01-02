@@ -32,7 +32,7 @@ function build() {
 function open(i) { const d = $(`#w-${shown[i].id}`); if (d) d.showModal(); }
 
 // the row: the middle card full size, the others smaller, side by side, fading out towards the edges. It is a ring: after the last project comes the first again. Worked out in pixels, so it fits every width
-const SCALE = [1, 0.66, 0.54, 0.46, 0.4], FADE = [1, 1, 0.55, 0.22, 0]; let seen = [];
+const SCALE = [1, 0.66, 0.54, 0.46, 0.4], FADE = [1, 1, 0.55, 0.22, 0]; let seen = [], aimed = -1;
 function place(now) {
   const W = deck.clientWidth, H = deck.clientHeight, narrow = innerWidth <= 820, n = cards.length; deck.classList.toggle('rail', narrow);
   if (narrow) { cards.forEach((c) => { for (const k of ['transform', 'opacity', 'width', 'height', 'zIndex', 'pointerEvents']) c.style[k] = ''; c.classList.remove('on'); c.removeAttribute('aria-hidden'); c.style.removeProperty('--wash'); }); mark(); return; }
@@ -47,7 +47,7 @@ function place(now) {
   mark();
 }
 function mark() { $$('button', dots).forEach((b, i) => b.setAttribute('aria-current', i === at)); $('.now', root).textContent = `${pad(at + 1)} / ${pad(shown.length)}`; }
-const go = (i) => { const n = cards.length; if (!n) return; at = (i % n + n) % n; place(); };
+const go = (i) => { const n = cards.length; if (!n) return; at = (i % n + n) % n; place(); if (deck.classList.contains('rail')) { const c = cards[at]; aimed = at; deck.scrollTo({ left: c.offsetLeft - (deck.clientWidth - c.offsetWidth) / 2, behavior: calm ? 'instant' : 'smooth' }); } };       // on a phone the row itself is moved
 
 // filter chips: only when there is more than one kind of work
 function chipsFor() {
@@ -60,13 +60,13 @@ function chipsFor() {
 $('.prev', root).addEventListener('click', () => go(at - 1)); $('.next', root).addEventListener('click', () => go(at + 1));
 root.addEventListener('keydown', (e) => { if (e.key === 'ArrowLeft') { go(at - 1); e.preventDefault(); } else if (e.key === 'ArrowRight') { go(at + 1); e.preventDefault(); } });
 const drag = { on: false, x: 0, moved: false };
-deck.addEventListener('pointerdown', (e) => { if (e.pointerType === 'mouse' && e.button) return; drag.on = true; drag.x = e.clientX; drag.moved = false; });
+deck.addEventListener('pointerdown', (e) => { aimed = -1; if (e.pointerType === 'mouse' && e.button) return; drag.on = true; drag.x = e.clientX; drag.moved = false; });
 addEventListener('pointermove', (e) => { if (!drag.on || deck.classList.contains('rail')) return; const dx = e.clientX - drag.x; if (Math.abs(dx) > 8) drag.moved = true; if (Math.abs(dx) > deck.clientWidth * 0.07) { go(at + (dx < 0 ? 1 : -1)); drag.x = e.clientX; } });
 addEventListener('pointerup', () => { drag.on = false; setTimeout(() => { drag.moved = false; }, 0); }); addEventListener('pointercancel', () => { drag.on = false; });
 // sideways wheel or trackpad swipe on the row
 let wheeled = 0; deck.addEventListener('wheel', (e) => { if (Math.abs(e.deltaX) <= Math.abs(e.deltaY) || deck.classList.contains('rail')) return; e.preventDefault(); const now = performance.now(); if (now - wheeled < 420) return; wheeled = now; go(at + Math.sign(e.deltaX)); }, { passive: false });
 // on a phone the cards are a row you swipe; the one in the middle counts
-deck.addEventListener('scroll', () => { if (!deck.classList.contains('rail')) return; const r = deck.getBoundingClientRect(), mid = r.left + r.width / 2; let best = 0, far = 1e9; cards.forEach((c, i) => { const b = c.getBoundingClientRect(), d = Math.abs(b.left + b.width / 2 - mid); if (d < far) { far = d; best = i; } }); if (best !== at) { at = best; mark(); } }, { passive: true });
+deck.addEventListener('scroll', () => { if (!deck.classList.contains('rail')) return; const r = deck.getBoundingClientRect(), mid = r.left + r.width / 2; let best = 0, far = 1e9; cards.forEach((c, i) => { const b = c.getBoundingClientRect(), d = Math.abs(b.left + b.width / 2 - mid); if (d < far) { far = d; best = i; } }); if (aimed === best) aimed = -1; if (aimed < 0 && best !== at) { at = best; mark(); } }, { passive: true });
 
 chipsFor(); build(); new ResizeObserver(() => place(true)).observe(deck);
 // let the carousel come up when it is reached (the css does the moving, see .deck.in)
@@ -79,6 +79,6 @@ if (calm) deck.classList.add('in'); else new IntersectionObserver((all, me) => {
   new IntersectionObserver((all) => { seen = all.at(-1).isIntersecting; }, { threshold: 0.5 }).observe(root);
   if (!calm) setInterval(() => {
     if (!seen || document.hidden || $('dialog[open]') || performance.now() - touched < 4000 || drag.on || !cards.length) return;
-    if (deck.classList.contains('rail')) { const n = (at + 1) % cards.length, c = cards[n]; deck.scrollTo({ left: n ? c.offsetLeft - (deck.clientWidth - c.offsetWidth) / 2 : 0, behavior: 'smooth' }); at = n; mark(); } else go(at + 1);
+    go(at + 1);
   }, 2000);
 }
