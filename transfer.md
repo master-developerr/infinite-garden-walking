@@ -4,7 +4,7 @@ Written 2027-01-02. The repository is **public**, so this file holds no password
 
 ## 1. What this is
 - The website of **Media Hues**, a marketing agency in Dubai with its own production studio (ads, video, reels, posters, websites, events; English and Arabic; slogan "Colouring Your Growth"). The owner and only decision-maker is **Robin** (GitHub `master-developerr`).
-- Repo: `github.com/master-developerr/infinite-garden-walking` (the name is left over from an old experiment). Live site: `https://infinite-garden-walking.vercel.app`, deployed by Vercel from `main` (every pull request also gets a preview).
+- Repo: `github.com/master-developerr/infinite-garden-walking` (the name is left over from an old experiment). Live site: `https://infinite-garden-walking.vercel.app`, deployed by Vercel from `main`; prepared on 2027-01-02 to run on Hostinger as `https://mediahuesuae.com` (see Hosting in `README.md`) (every pull request also gets a preview).
 - The page opens on a 3D astronaut who walks into a desert and calls the headline down letter by letter, then: three numbers, five services, the three founders, work carousel, three film windows, **"From idea to launch"** (six steps on a planet of sand: Brief, Call, Plan, Shoot, Launch, Read), testimonials, brands, questions, footer.
 - Stack: plain HTML, CSS and ES modules, **no build step**, three.js r170 and GSAP 3.15 served from `vendor/`, Vercel static hosting. No tests framework.
 

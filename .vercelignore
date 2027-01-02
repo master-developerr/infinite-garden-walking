@@ -11,3 +11,5 @@ js/ride.js
 js/ground.js
 models/camel-*
 js/globe-planet.js
+# rules for Hostinger
+.htaccess

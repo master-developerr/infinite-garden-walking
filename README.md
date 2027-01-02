@@ -32,8 +32,9 @@ The look follows one system, written down in `DESIGN.md`: one desert, one astron
 - **The logo** is drawn by `tools/logo.py` and pasted as a small drawing into the pages.
 - **Numbers:** change the text and both `data-n` in `index.html`; `js/dots.js` draws as many dots.
 - **The people:** `images/team/<name>.webp`, black and white, cut out, about 830 px high.
-- **Search and sharing:** `robots.txt`, `sitemap.xml`, `llms.txt`, the page head and `images/share.jpg`. All carry the address of the live site: when the domain changes, replace `infinite-garden-walking.vercel.app` in these files and in the three pages.
-- **Security:** `vercel.json` sends a strict content policy. The two scripts written into `index.html` are allowed by their fingerprint: after changing one of them, its `sha256-` value there must be renewed, or the browser will refuse it (its console prints the new value).
+- **Search and sharing:** `robots.txt`, `sitemap.xml`, `llms.txt`, the page head and `images/share.jpg`. All carry the address `mediahuesuae.com`, as do the three pages and `.htaccess`.
+- **Hosting:** `.htaccess` holds the rules for Hostinger (Git deploy of `main` into `public_html`): security and cache headers, the 404 page, one address without www, where the pages of the old site went, and what is not for visitors (tools, notes, paused camel). `vercel.json` and `.vercelignore` say the same to Vercel: change both. The small `.htaccess` files in the folders only set how long browsers keep them. A file put into `public_html` by hand may be deleted by the next deploy.
+- **Security:** `vercel.json` and `.htaccess` send a strict content policy. The two scripts written into `index.html` are allowed by their fingerprint: after changing one of them, its `sha256-` value in both must be renewed, or the browser will refuse it (its console prints the new value).
 - **The performance:** the times are in `compose` in `js/desert.js`; `LANDED` in `js/site.js` is the moment the text around the headline appears.
 - New version of a library, model or texture: give the file a new name. Browsers keep `vendor/`, `models/`, `textures/` and `fonts/` for a year.
 - Scroll animation: GSAP 3.15 with ScrollTrigger and SplitText, served from `vendor/gsap/`.

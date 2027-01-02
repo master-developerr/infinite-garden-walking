@@ -1,0 +1,4 @@
+# file names change with the content, so browsers may keep these for a year
+<IfModule mod_headers.c>
+Header set Cache-Control "public, max-age=31536000, immutable"
+</IfModule>

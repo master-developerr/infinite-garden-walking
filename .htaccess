@@ -1,0 +1,66 @@
+# Rules for Hostinger (LiteSpeed / Apache). Vercel has the same ones in vercel.json: whoever changes one changes the other.
+Options -Indexes
+DirectoryIndex index.html
+ErrorDocument 404 /404.html
+ErrorDocument 403 /404.html
+
+<IfModule mod_mime.c>
+AddType text/javascript .js
+AddType image/webp .webp
+AddType image/svg+xml .svg
+AddType font/woff2 .woff2
+AddType video/mp4 .mp4
+AddType application/octet-stream .bin
+AddDefaultCharset utf-8
+</IfModule>
+
+<IfModule mod_rewrite.c>
+RewriteEngine On
+RewriteBase /
+
+# certificates are renewed through this folder: never touch it
+RewriteRule ^\.well-known/ - [L]
+
+# one address: https, without www
+RewriteCond %{HTTP_HOST} ^www\. [NC]
+RewriteRule ^ https://mediahuesuae.com%{REQUEST_URI} [R=301,L]
+RewriteCond %{HTTPS} !=on
+RewriteCond %{HTTP:X-Forwarded-Proto} !=https
+RewriteRule ^ https://%{HTTP_HOST}%{REQUEST_URI} [R=301,L]
+
+# working files and the paused camel are in the repository, but not for visitors
+RewriteRule (^|/)\. - [R=404,L]
+RewriteRule ^(tools|reference|backup|node_modules)(/|$) - [R=404,L]
+RewriteRule \.(md|py|sh|mjs|npz|blood|bundle)$ - [R=404,L,NC]
+RewriteRule ^vercel\.json$ - [R=404,L]
+RewriteRule ^(js/(camel|ride|ground|globe-planet)\.js|models/camel-.*)$ - [R=404,L]
+
+# addresses of the site before January 2027: each goes to the part of the page that took its place
+# (only when a visitor asks for index.html by name: the server itself opens it for /, and would go round in circles)
+RewriteCond %{THE_REQUEST} \s/index\.html[\s?]
+RewriteRule ^index\.html$ / [R=301,L]
+RewriteRule ^(services)(/.*)?$ /#services-at [R=301,NE,L]
+RewriteRule ^(work)(/.*)?$ /#showcase [R=301,NE,L]
+RewriteRule ^(about)(/.*)?$ /#people [R=301,NE,L]
+RewriteRule ^(testimonials)(/.*)?$ /#words [R=301,NE,L]
+RewriteRule ^(pricing)(/.*)?$ /#contact [R=301,NE,L]
+RewriteRule ^(faq)(/.*)?$ /#faq [R=301,NE,L]
+RewriteRule ^(trending)(/.*)?$ / [R=301,L]
+RewriteRule ^privacy(/.*)?$ /privacy.html [R=301,L]
+RewriteRule ^terms(/.*)?$ /terms.html [R=301,L]
+</IfModule>
+
+<IfModule mod_headers.c>
+Header always set Content-Security-Policy "default-src 'self'; script-src 'self' 'sha256-g0SVx7m1UYjc6yDyiHDfRfXImKcmBTZSvJOn8bshiWg=' 'sha256-wwOnNHc5BKgJc0hd0QGVJAQAuYfuK+2gLKjT4NA87I0='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self'; font-src 'self'; connect-src 'self' data: blob:; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self' mailto:; frame-ancestors 'none'"
+Header always set X-Content-Type-Options "nosniff"
+Header always set X-Frame-Options "DENY"
+Header always set Referrer-Policy "strict-origin-when-cross-origin"
+Header always set Permissions-Policy "camera=(), microphone=(), geolocation=(), payment=(), usb=()"
+Header always set Strict-Transport-Security "max-age=31536000"
+# pages, scripts and styles are asked for anew each time, so a change is seen at once. The folders with big files have their own rule
+Header set Cache-Control "public, max-age=0, must-revalidate"
+</IfModule>
+
+<IfModule mod_deflate.c>
+AddOutputFilterByType DEFLATE text/html text/css text/javascript application/javascript application/json image/svg+xml text/plain application/xml
+</IfModule>

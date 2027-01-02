@@ -4,9 +4,9 @@
 
 ## Pages
 
-- [Home](https://infinite-garden-walking.vercel.app/): services, founders, selected work, how a project runs, client words and common questions
-- [Privacy](https://infinite-garden-walking.vercel.app/privacy.html): how personal data is handled
-- [Terms](https://infinite-garden-walking.vercel.app/terms.html): terms of use and of work
+- [Home](https://mediahuesuae.com/): services, founders, selected work, how a project runs, client words and common questions
+- [Privacy](https://mediahuesuae.com/privacy.html): how personal data is handled
+- [Terms](https://mediahuesuae.com/terms.html): terms of use and of work
 
 ## Common questions
 
