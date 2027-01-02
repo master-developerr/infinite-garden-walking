@@ -36,7 +36,7 @@ export class Suit {
   }
   async load(progress, small, give) {
     const [sheet, high] = this.pics || this.fetch(small), sign = badge(); this.pics = null;
-    const laid = [['tSheet', sheet, THREE.SRGBColorSpace], ['tHigh', high, THREE.NoColorSpace]].map(async ([k, p, space]) => { const t = new THREE.Texture(await p); t.flipY = false; t.colorSpace = space; t.anisotropy = !small ? 16 : k === 'tSheet' ? 2 : 1; t.needsUpdate = true; this.light[k].value = t; give(t); }); laid.forEach((p) => p.catch(() => {}));       // each goes to the graphics chip as soon as it is here
+    const laid = [['tSheet', sheet, THREE.SRGBColorSpace], ['tHigh', high, THREE.NoColorSpace]].map(async ([k, p, space]) => { const t = new THREE.Texture(await p); t.flipY = false; t.colorSpace = space; t.anisotropy = !small ? 16 : k === 'tSheet' ? 2 : 1; t.needsUpdate = true; this.light[k].value = t; await give(t); }); laid.forEach((p) => p.catch(() => {}));       // each goes to the graphics chip as soon as it is here
     const r = await fetch(new URL('../models/' + FILE, import.meta.url)); if (!r.ok) throw new Error('astronaut ' + r.status); const all = +r.headers.get('content-length') || 218e3, parts = [], from = r.body.getReader(); for (let n = 0, c; !(c = await from.read()).done;) { parts.push(c.value); n += c.value.length; progress?.(Math.min(1, n / all)); }
     const worker = new Worker(new URL('./unpack.js', import.meta.url)), buf = await new Blob(parts).arrayBuffer(), d = await new Promise((yes, no) => { worker.onmessage = ({ data }) => data.error ? no(new Error(data.error)) : yes(data); worker.onerror = no; worker.postMessage(buf, [buf]); }); worker.terminate(); this.build(d);
     await Promise.all(laid); this.light.tSign.value = await sign; return this;
