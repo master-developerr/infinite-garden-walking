@@ -35,7 +35,7 @@ Not done / known limits:
 
 ## 5. Open questions for Robin (ask him, do not guess)
 1. Are the brand logos in the brands section (Adobe, Apple, Nike and others) **real clients**? If not, the grid should be removed.
-2. The link preview picture `images/share.jpg` still shows the old rope scene. Renew it? (`og:image:alt` in `index.html` still describes the rope picture on purpose; change it together with the picture.)
+2. Done on 2027-01-02: the link preview picture `images/share.jpg` shows the scene as it is now.
 3. Camel: continue later or drop? (paused, see section 2).
 4. (Done 2027-01-02: his copy of the repo on his Windows PC is up to date.)
 
@@ -64,7 +64,7 @@ These are git-ignored on purpose. The new chat will not have them; **ask Robin**
 | Astronaut model (skinned mesh, 41 bones) | `models/man-57894d57.bin` (0.4 MB) | built by `tools/man.py`, `drape.py`, `skin.py`, `paint.py`, `pack15.py`; name set in `js/suit.js` line 5 and the preload in `index.html` |
 | Astronaut cloth textures (large and small, colour and detail) | `textures/sheet-221eafd4.webp`, `sheet-s-be114095.webp`, `high-02c79b86.webp`, `high-s-d4279f1c.webp` | same pipeline (`paint.py`, `pack15.py`); the `-s-` ones are the small sheets for phones and the planet |
 | Earth texture | `textures/earth-1c3162cf.webp`, for phones `earth-s-b753445e.webp` (half the size) | `tools/earth.py` from the public Natural Earth outline `tools/land-50m.json` (`land-110m.json` too) |
-| Logo, icons, share picture | `images/logo.svg`, `logo-white.svg`, `logo.png`, `icon.svg`, `icon-48.png`, `icon-180.png`, `images/share.jpg` | logo drawn by `tools/logo.py`; `share.jpg` is OLD (rope scene), see open question 2 |
+| Logo, icons, share picture | `images/logo.svg`, `logo-white.svg`, `logo.png`, `icon.svg`, `icon-48.png`, `icon-180.png`, `images/share.jpg` | logo drawn by `tools/logo.py`; `share.jpg` taken from the scene by `tools/stills.mjs` and `tools/stills.py` |
 | Still pictures of the scene | `images/scene/` (away, first, first-square, first-tall, numbers) | `first*` and `numbers` are taken from the running page by `tools/stills.mjs` and `tools/stills.py`; `away.webp` (404 page) came from the studio scripts, which are NOT in GitHub (section 7) |
 | Founders | `images/team/*.webp` (3 files) | their own photographs, black and white, cut out |
 | Client work | `images/work/*.webp` (cars-on-location, dubai-residences, gourmet-gifting, 6 each) and `images/brand.webp`, `digital.webp`, `events.webp`, `tech.webp`, `video.webp` | the agency's own work pictures; listed in `js/projects.js` |

@@ -43,7 +43,7 @@
 **Writing.** Plain and short, sentence case. Every line says something that can be checked: who does it, what you get, when. One main action everywhere, "Send a brief", with the promise beside it: a strategist replies within one working day. No labels above headings but the one "FAQ", no figures we cannot support, client quotes unchanged, no long dashes. The headline is pictures of letters in the scene and a real `h1` in the page.
 
 ## Studio
-`node tools/stills.mjs`, then `python tools/stills.py`: takes the still pictures of the opening and of the numbers (`first*.webp`, `numbers.webp`) out of the running page, for visitors without WebGL, without scripts or with reduced motion. Run it again whenever the scene changes.
+`node tools/stills.mjs`, then `python tools/stills.py`: takes the still pictures of the opening and of the numbers (`first*.webp`, `numbers.webp`) and the picture of a shared link (`images/share.jpg`) out of the running page, for visitors without WebGL, without scripts or with reduced motion. Run it again whenever the scene changes.
 
 `node tools/_studio.mjs tools/studio.list.js`, then `python tools/_studio.py`: photographs astronaut and dunes from any side on a transparent ground, for `images/scene/away.webp`. It is the picture of the page for wrong addresses (`404.html`).
 
@@ -86,8 +86,6 @@ All of it is code; no film, no bought model.
 Everything overlaps: `index.html` asks for the model, the Earth and (on touch screens) the small sheets at once; after a rebuild their names there must match `js/suit.js` and `js/desert.js`. `begin` in `js/desert.js` lets the graphics chip prepare its programs with a stand-in shape while the files come down; the shadow and finishing programs are prepared under the conditions they are drawn in, otherwise they are made twice. Pictures below the opening have low priority, the posters of the films come last.
 
 ## Still pictures
-`node tools/_still.mjs`, then `python tools/_still.py`, (with `GPU=--force_high_performance_gpu` on a laptop with two graphics chips) draw the pictures for devices without 3D from the scene itself: `images/scene/first*.webp`, `numbers.webp` and `images/share.jpg`.
-
 `index.html`, `css/site.css` and `js/site.js` are edited directly. The old generators `tools/_v13.py` and `_build12.py` would overwrite them and must not be run.
 
 **Clarity.** The astronaut has to be as crisp as the founders: clean white cloth, deep folds, a firm outline against the white page (`cloth` in `js/suit.js`). Pictures are drawn with every pixel the screen has; only small graphics chips walk in with at least 80 % and turn to 100 % as soon as the astronaut stands (`js/main.js`).
