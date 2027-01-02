@@ -1,19 +1,20 @@
 // Everything on the page but the opening scene (js/main.js): loading, the name that becomes the header, bands of hue, scroll stories, planet, pop-ups. Motion runs on GSAP.
 import { walk } from './walk.js';
 import { numbers } from './dots.js';
+if (!window.gsap || !window.ScrollTrigger || !window.SplitText) { document.documentElement.classList.remove('loading'); document.documentElement.dataset.scene = 'still'; const n = document.querySelector('#scene noscript'); if (n) n.outerHTML = n.textContent; document.querySelector('#bar').classList.add('on', 'docked'); throw new Error('GSAP did not load: the page stays still'); }
 const { gsap, ScrollTrigger, SplitText } = window; gsap.registerPlugin(ScrollTrigger, SplitText); gsap.defaults({ ease: 'power3.out', duration: 1 });
 const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)], calm = matchMedia('(prefers-reduced-motion: reduce)').matches, clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
 const root = document.documentElement, bar = $('#bar'), nav = $('#nav'), burger = $('.burger'), people = $('#people'), process = $('#process');
 
 // ---------------------------------------------------------------- loading: the three bars of the E fill up while the desert is prepared. Then the name glides into the header and the astronaut sets off
 const LANDED = 3.0, LENGTH_ = 3.6, scene = import('./main.js').then(() => true, (e) => { console.info('No scene here:', e.message); return false; }), still = () => { const n = $('#scene noscript'); if (n) n.outerHTML = n.textContent; root.dataset.scene = 'still'; };       // a finished picture stands in where the scene cannot
-let begun = false, seated = false;
+let begun = false, seated = false; bar.inert = true;       // the header cannot be reached before it is seen
 if (root.classList.contains('loading')) open(); else { $('#mark').remove(); $('#wait').remove(); walk.skip = walk.go = begun = seated = true; scene.then((ok) => ok || still()); }
 async function open() {
   const bars = $$('#mark .bar'); let p = 0, full; const filled = new Promise((r) => { full = r; });
   const tick = (_, ms) => { p += (walk.loaded - p) * (1 - Math.exp(-ms / 170)); if (p > 0.992) p = 1; bars.forEach((b, i) => { b.style.transform = `scaleX(${clamp(p * 3 - i).toFixed(3)})`; }); if (p === 1) full(); }; gsap.ticker.add(tick);
   const ok = await Promise.race([scene, new Promise((r) => setTimeout(r, 9000))]); if (!ok) still(); walk.loaded = 1; await filled; gsap.ticker.remove(tick);       // a very slow line: the page opens after 9 seconds with the still picture
-  root.classList.replace('loading', 'glide'); history.scrollRestoration = 'auto'; cool(); measure(); read(); ScrollTrigger.refresh(); $('#wait').remove(); begun = walk.go = true; if (!ok) { seated = true; scene.then((late) => { if (late) walk.skip = true; }); }
+  root.classList.replace('loading', 'glide'); $$('.cards img, .deck img').forEach((i) => { i.loading = 'eager'; }); history.scrollRestoration = 'auto'; cool(); measure(); read(); ScrollTrigger.refresh(); $('#wait').remove(); begun = walk.go = true; if (!ok) { seated = true; scene.then((late) => { if (late) walk.skip = true; }); }
 }
 const share = (el) => { const r = el.getBoundingClientRect(); return clamp(-r.top / Math.max(1, r.height - innerHeight)); };       // 0 when a pinned section arrives, 1 when it lets go
 // the name shrinks straight up into a small glass pill, and the pill opens into the header
@@ -121,7 +122,7 @@ if (!calm) {
 
 // ---------------------------------------------------------------- the planet: built shortly before it is seen, drawn only while it is
 const globe = $('#globe'); let seen = false;
-if (!navigator.connection?.saveData) scene.then(() => setTimeout(() => import('./suit.js').then(({ SMALL }) => SMALL.forEach((f) => fetch('./textures/' + f, { priority: 'low' }).catch(() => {}))), 800));       // the astronaut of the planet is the same body as the opening: his two lighter sheets come quietly after the opening, so that "Process" in the menu does not lead to an empty sky
+if (!navigator.connection?.saveData) scene.then((ok) => { if (ok) setTimeout(() => import('./suit.js').then(({ SMALL }) => SMALL.forEach((f) => fetch('./textures/' + f, { priority: 'low' }).catch(() => {}))).catch(() => {}), 800); });       // the astronaut of the planet is the same body as the opening: his two lighter sheets come quietly after the opening, so that "Process" in the menu does not lead to an empty sky
 let moved_ = 0, soon = false; addEventListener('scroll', () => { moved_ = performance.now(); }, { passive: true });
 const atRest = () => new Promise((go_) => { const look = () => soon || performance.now() - moved_ > 260 ? go_() : setTimeout(look, 50); look(); });       // the heavy pieces of work wait until the page stands still, unless the planet is about to be seen
 let build = () => { build = () => {}; import('./globe.js').then((m) => m.planet(globe, { calm, still: atRest })).then((p) => { planet = p; if (/^(localhost|127\.0\.0\.1)$/.test(location.hostname)) window.planetDebug = p; p.turn(turn, true); p.run(seen); }).catch((e) => { console.info('No planet here:', e.message); globe.hidden = true; }); };

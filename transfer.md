@@ -63,9 +63,9 @@ These are git-ignored on purpose. The new chat will not have them; **ask Robin**
 |---|---|---|
 | Astronaut model (skinned mesh, 41 bones) | `models/man-57894d57.bin` (0.4 MB) | built by `tools/man.py`, `drape.py`, `skin.py`, `paint.py`, `pack15.py`; name set in `js/suit.js` line 5 and the preload in `index.html` |
 | Astronaut cloth textures (large and small, colour and detail) | `textures/sheet-221eafd4.webp`, `sheet-s-be114095.webp`, `high-02c79b86.webp`, `high-s-d4279f1c.webp` | same pipeline (`paint.py`, `pack15.py`); the `-s-` ones are the small sheets for phones and the planet |
-| Earth texture | `textures/earth-1c3162cf.webp` | `tools/earth.py` from the public Natural Earth outline `tools/land-50m.json` (`land-110m.json` too) |
+| Earth texture | `textures/earth-1c3162cf.webp`, for phones `earth-s-b753445e.webp` (half the size) | `tools/earth.py` from the public Natural Earth outline `tools/land-50m.json` (`land-110m.json` too) |
 | Logo, icons, share picture | `images/logo.svg`, `logo-white.svg`, `logo.png`, `icon.svg`, `icon-48.png`, `icon-180.png`, `images/share.jpg` | logo drawn by `tools/logo.py`; `share.jpg` is OLD (rope scene), see open question 2 |
-| Astronaut and dune pictures of the scene | `images/scene/*.webp` (face, away, away-tall, first*, helmet, laptop, numbers) | rendered from the scene itself; the studio scripts `tools/_studio*` that made them are NOT in GitHub (section 7), so they cannot be re-rendered from the repo alone |
+| Still pictures of the scene | `images/scene/` (away, first, first-square, first-tall, numbers) | `first*` and `numbers` are taken from the running page by `tools/stills.mjs` and `tools/stills.py`; `away.webp` (404 page) came from the studio scripts, which are NOT in GitHub (section 7) |
 | Founders | `images/team/*.webp` (3 files) | their own photographs, black and white, cut out |
 | Client work | `images/work/*.webp` (cars-on-location, dubai-residences, gourmet-gifting, 6 each) and `images/brand.webp`, `digital.webp`, `events.webp`, `tech.webp`, `video.webp` | the agency's own work pictures; listed in `js/projects.js` |
 | Brand logo grid | `images/brands/*.svg` (12 logos) | third-party trademarks; **may not be real clients (open question 1)** |

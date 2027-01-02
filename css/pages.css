@@ -54,7 +54,6 @@
 .served { position: absolute; right: var(--edge); bottom: clamp(40px, 5vw, 80px); max-width: 15em; margin: 0; color: var(--ink); font-size: 1rem; line-height: 1.4; z-index: 2; } noscript .served { position: static; }
 .deck.rail { height: auto; margin: 22px calc(var(--edge) * -1) 0; padding: 0 var(--edge) 6px; display: flex; gap: 12px; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; overscroll-behavior-x: contain; touch-action: pan-x pan-y; } .deck.rail::-webkit-scrollbar { display: none; }
 .deck.rail .card { position: relative; flex: 0 0 min(78vw, 360px); aspect-ratio: 3 / 4.1; scroll-snap-align: center; width: auto !important; height: auto !important; opacity: 1 !important; transform: none !important; } .deck.rail .info, .deck.rail .card.on .info { translate: 0 0; } .deck.rail .wash { display: none; } .deck.rail .see { opacity: 1; translate: 0; pointer-events: auto; position: absolute; inset: 12px auto auto 12px; height: 0; width: 0; visibility: hidden; } .deck.rail .info { padding-bottom: 22px; }
-.deck.rail .card.on::after { }
 
 /* ---------- in their words: two small cards, then the brands, small and grey */
 #words { padding: clamp(90px, 10vw, 160px) var(--edge) clamp(80px, 9vw, 140px); background: var(--ground); } #words .inner { max-width: 1360px; margin: 0 auto; } #words h2 { font-weight: 450; }
@@ -114,7 +113,7 @@
 }
 @media (min-width: 821px) and (min-height: 560px) { #faq .asked { gap: 8px; } #faq summary { padding-top: clamp(12px, 1.9svh, 22px); padding-bottom: clamp(12px, 1.9svh, 22px); } #faq { padding-top: clamp(78px, 10svh, 110px); } }
 @media (min-width: 821px) and (min-height: 560px) { #words { min-height: 100svh; display: flex; align-items: center; padding-top: clamp(70px, 9svh, 120px); padding-bottom: clamp(40px, 6svh, 90px); } #words .inner { width: 100%; } }
-#contact { margin-top: 0; min-height: 0; display: block; border-top: 1px solid rgb(20 33 58 / .08); background: var(--ground); } #contact .fine { padding-top: 14px; padding-bottom: max(14px, env(safe-area-inset-bottom)); font-size: .875rem; color: #4a5064; } #contact .fine a { color: inherit; }
+#contact { margin-top: 0; min-height: 0; display: block; border-top: 1px solid rgb(20 33 58 / .08); background: var(--ground); } #contact .fine { padding-top: 14px; padding-bottom: max(14px, env(safe-area-inset-bottom)); font-size: .875rem; color: #464c60; } #contact .fine a { color: inherit; }
 
 /* the same soft colour behind every section, and liquid glass on the testimonials */
 .orbit .hazes.back { z-index: -2; inset: 0; }

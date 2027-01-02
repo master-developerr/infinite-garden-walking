@@ -2,6 +2,7 @@
 // Click a side card, the arrows, the keys, or drag / swipe to move along. The middle card opens the project.
 import { PROJECTS } from './projects.js';
 const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)], clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
+const src = (f) => `src="./images/work/${f}" srcset="./images/work/${f.replace('.webp', '-m.webp')} 800w, ./images/work/${f} 1200w"`;       // every picture lies there twice: 1200 and 800 (-m) wide
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const ARROW = '<svg viewBox="0 0 22 12" width="22" height="12" aria-hidden="true"><path d="M1 6h19M15.5 1.5 20 6l-4.5 4.5"/></svg>', pad = (n) => String(n).padStart(2, '0');
 
@@ -11,7 +12,7 @@ let shown = PROJECTS.slice(), at = 0, cards = [];
 // the pop-ups, one for each project
 for (const p of PROJECTS) {
   const d = document.createElement('dialog'); d.className = 'sheet case'; d.id = `w-${p.id}`; d.setAttribute('aria-labelledby', `t-${p.id}`);
-  d.innerHTML = `<form method="dialog"><button class="x" aria-label="Close"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="m5 5 10 10M15 5 5 15"/></svg></button></form><h2 id="t-${p.id}">${esc(p.title)}</h2><div class="case-g">${p.images.map((i) => `<img src="./images/work/${i.src}" alt="${esc(i.alt)}" loading="lazy" decoding="async" width="1200" height="800">`).join('')}</div><dl><div><dt>The challenge</dt><dd>${esc(p.challenge)}</dd></div><div><dt>The approach</dt><dd>${esc(p.approach)}</dd></div><div><dt>What we learned</dt><dd>${esc(p.learned)}</dd></div></dl>`;
+  d.innerHTML = `<form method="dialog"><button class="x" aria-label="Close"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="m5 5 10 10M15 5 5 15"/></svg></button></form><h2 id="t-${p.id}">${esc(p.title)}</h2><div class="case-g">${p.images.map((i) => `<img ${src(i.src)} sizes="(max-width: 820px) 46vw, 340px" alt="${esc(i.alt)}" loading="lazy" decoding="async" width="1200" height="800">`).join('')}</div><dl><div><dt>The challenge</dt><dd>${esc(p.challenge)}</dd></div><div><dt>The approach</dt><dd>${esc(p.approach)}</dd></div><div><dt>What we learned</dt><dd>${esc(p.learned)}</dd></div></dl>`;
   d.addEventListener('click', (e) => { if (e.target !== d) return; const r = d.getBoundingClientRect(); if (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom) d.close(); });
   document.body.append(d);
 }
@@ -20,7 +21,7 @@ function build() {
   deck.innerHTML = ''; const total = shown.length;
   cards = shown.map((p, i) => {
     const el = document.createElement('article'); el.className = 'card'; el.setAttribute('aria-roledescription', 'slide'); el.setAttribute('aria-label', `${i + 1} of ${total}: ${p.title}`);
-    el.innerHTML = `<img src="./images/work/${p.cover}" alt="" loading="${i < 3 ? 'eager' : 'lazy'}" decoding="async" draggable="false" width="1200" height="800"><span class="no" aria-hidden="true">${pad(i + 1)}/${pad(total)}</span><span class="wash" aria-hidden="true"></span><div class="info"><h3>${esc(p.title)}</h3><p>${esc(p.kind)}</p><ul class="tags">${p.tags.map((t) => `<li>${esc(t)}</li>`).join('')}</ul></div><button class="see" type="button" tabindex="-1">See the project ${ARROW}</button>`;
+    el.innerHTML = `<img src="./images/work/${p.cover}" alt="" loading="lazy" decoding="async" draggable="false" width="640" height="800"><span class="no" aria-hidden="true">${pad(i + 1)}/${pad(total)}</span><span class="wash" aria-hidden="true"></span><div class="info"><h3>${esc(p.title)}</h3><p>${esc(p.kind)}</p><ul class="tags">${p.tags.map((t) => `<li>${esc(t)}</li>`).join('')}</ul></div><button class="see" type="button" tabindex="-1">See the project ${ARROW}</button>`;
     $('.see', el).addEventListener('click', (e) => { e.stopPropagation(); open(i); });
     el.addEventListener('click', () => { if (drag.moved) return; if (i === at) open(i); else go(i); });
     deck.append(el); return el;
