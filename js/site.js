@@ -53,7 +53,13 @@ const stops = () => {       // each stop: where it lies; work: part of the selec
 };
 const hop = new Glide((y) => scrollTo({ top: y, behavior: 'instant' })), st = new Glide((y) => scrollTo({ top: y, behavior: 'instant' })), nudge = new Gesture(); let echo = false, touch = null, settling = 0, flung = -1e9, before_ = scrollY;       // hop: from stop to stop; st: along the six steps; echo: this gesture has done its work, what is left of it is not a new one
 const plain = (t) => t * 0.6 + (0.5 - Math.cos(Math.PI * t) / 2) * 0.4;
-gsap.ticker.add((_, ms) => { const dt = Math.min(ms, 100) / 1000; hop.tick(dt); st.tick(dt); });
+// the films hang on the page: u is how far a window is from filling the screen (1: a screen below, -1: a screen above). Page, film and title are set in the same moment, so no picture ever shows them apart. Under a finger the browser itself scrolls and the script follows one picture later, so there the depth is small. Where title and text stand under each other they move as one
+const DEPTH = matchMedia('(pointer: coarse)').matches ? { film: -0.18, h2: 0.06, p: 0.06 } : { film: -0.75, h2: 0.20, p: 0.34 }, panes = films.map((w) => ({ w, top: 0, high: 1, at: null, parts: [[$('video', w), DEPTH.film], [$('h2', w), DEPTH.h2], [$('p', w), DEPTH.p]] }));
+const lay = () => panes.forEach((o) => { o.top = tops(o.w); o.high = o.w.offsetHeight; o.at = null; });
+function hang() { const y = scrollY; for (const o of panes) { const u = clamp((o.top - y) / o.high, -1.2, 1.2); if (u === o.at) continue; o.at = u; const one = innerWidth <= 820; for (const [e, k_] of o.parts) { const k = one && e.localName === 'p' ? DEPTH.h2 : k_; e.style.transform = u ? `translate3d(0,${(u * k * o.high).toFixed(2)}px,0)` : 'none'; } } }
+if (!calm) { lay(); ScrollTrigger.addEventListener('refresh', lay); new ResizeObserver(lay).observe(document.body); }
+// the time of the picture itself, not of the moment the script happens to run: on a fast screen whole milliseconds are far too coarse, and even movement comes out uneven
+let drawn = 0; gsap.ticker.add(() => { const now = document.timeline.currentTime ?? performance.now(), dt = Math.min(now - drawn, 100) / 1000; drawn = now; if (calm) return; hop.tick(dt); st.tick(dt); hang(); });
 function go(to, s = stops()) {       // to: the number of a stop
   const goal = s[to], from = hop.on ? hop.y : scrollY, far = Math.abs(goal.y - from) / innerHeight, film = goal.film || (goal.work && s.some((v) => v.film && Math.abs(v.y - from) < innerHeight * 0.9)); clearTimeout(settling); st.stop(); if (hop.on && !(goal.work && hop.work)) hop.stop();
   hop.to(goal.y, from, film ? clamp(MOVE.FILM * Math.max(far, 0.3) ** MOVE.FAR, 0.6, 1.9) : clamp(far * 1.05, 0.5, 1.95), film ? EASE.FILM : plain); hop.stop_ = to; hop.work = goal.work; if (goal.cards) work.enter(goal.y > from ? 1 : -1);
@@ -110,7 +116,7 @@ function dress() { const docked = dock.k > 0.995, on = dock.k > 0.5; if (dock.on
 const tale = calm ? null : gsap.timeline({ paused: true, onUpdate() { mark?.style.setProperty('--k', dock.k.toFixed(4)); dress(); } })
   .to(dock, { k: 1, duration: 0.9, ease: 'power3.inOut' }, 0.05).fromTo(bar, { '--glass': 0 }, { '--glass': 1, duration: 0.3, ease: 'none' }, 0.72)
   .fromTo(bar, { '--open': 0 }, { '--open': 1, duration: 0.8, ease: 'power3.inOut' }, 0.92).fromTo('#nav a', { opacity: 0, x: (i) => (1.5 - i) * 22 }, { opacity: 1, x: 0, duration: 0.36, stagger: { each: 0.04, from: 'center' } }, 1.34).fromTo('#bar .pill, .burger', { opacity: 0 }, { opacity: 1, duration: 0.3 }, 1.4);
-const say = calm ? null : gsap.timeline({ paused: true }).fromTo('#say .lead > *', { autoAlpha: 0, y: 22 }, { autoAlpha: 1, y: 0, duration: 0.7, stagger: 0.09 }, 0.1).fromTo('#say .tie path', { strokeDashoffset: 1 }, { strokeDashoffset: 0, duration: 0.7, ease: 'power2.inOut' }, 0.35).fromTo('#say .made', { autoAlpha: 0, x: -10 }, { autoAlpha: 1, x: 0, duration: 0.6 }, 0.7).fromTo('#edge .from, #say .down, #edge .spot', { autoAlpha: 0 }, { autoAlpha: 1, duration: 0.7, stagger: 0.08 }, 0.8);
+const say = calm ? null : gsap.timeline({ paused: true }).fromTo('#say .lead > *', { autoAlpha: 0, y: 22 }, { autoAlpha: 1, y: 0, duration: 0.7, stagger: 0.09 }, 0.1).fromTo('#say .tie path', { strokeDashoffset: 1 }, { strokeDashoffset: 0, duration: 0.7, ease: 'power2.inOut' }, 0.35).fromTo('#say .made', { autoAlpha: 0, x: -10 }, { autoAlpha: 1, x: 0, duration: 0.6 }, 0.7).fromTo('#edge .from, #say .down', { autoAlpha: 0 }, { autoAlpha: 1, duration: 0.7, stagger: 0.08 }, 0.8);
 if (calm) { dock.k = 1; dress(); }
 // this one number, 0 to 5, is where the walk from Brief to Read stands: the movement under way (st), or the scrollbar. The planet asks for it anew for every picture it draws
 const lane = { top: 0, long: 1 }, survey = () => { lane.top = process.offsetTop; lane.long = Math.max(1, process.offsetHeight - innerHeight); }, where = () => clamp(((st.on ? st.y : scrollY) - lane.top) / lane.long * 5.6 - 0.25, 0, 5);
@@ -150,6 +156,9 @@ if (!calm) {
   document.addEventListener('visibilitychange', () => { if (!document.hidden) roll(); }); for (const e of ['focus', 'pointerup', 'scrollend']) addEventListener(e, () => { if (shown.size) roll(); }, { passive: true });
 }
 
+// the brands drift past: a second set follows the first, so there is no end to be seen. Out of sight it rests; a tap stops it and starts it again. Without motion the tiles simply stand in rows
+const band = $('.band'); if (!calm) { const twin = $('.set', band).cloneNode(true); twin.setAttribute('aria-hidden', 'true'); $$('img', twin).forEach((i) => { i.alt = ''; }); band.append(twin); band.classList.add('run'); let held = false, near_ = false; const rest_ = () => band.classList.toggle('off', held || !near_); rest_(); new IntersectionObserver((all) => { near_ = all.at(-1).isIntersecting; rest_(); }).observe(band); band.addEventListener('click', () => { held = !held; rest_(); }); }
+
 // ---------------------------------------------------------------- the dot: numbers, print screen, brands, buttons
 const tally = numbers($('.count'), { calm });
 // one shot over three screens: the camera closes in on the astronaut and goes round to the right shoulder, the numbers come up beside it; then it goes round the front and draws back, and the astronaut stands behind the cards. Measured in screens scrolled
@@ -169,7 +178,6 @@ if (!calm) document.fonts.ready.then(() => {
   // headings come up line by line; a new width splits them anew
   $$('.wrap > h2, .head h2, .aside h2, #people h2, #words h2, #showcase h2').forEach((h) => SplitText.create(h, { type: 'lines', mask: 'lines', linesClass: 'ln', autoSplit: true, onSplit: (s) => tell(h, (t) => t.from(s.lines, { yPercent: 118, stagger: 0.07, duration: 0.6, ease: 'power3.out' }), { from: 100, to: 72 }) }));
   // films: the depths of css/site.css for browsers that cannot tie a movement to the scrollbar themselves
-  if (!CSS.supports('animation-timeline: view()')) $$('.window').forEach((w) => { const tl = gsap.timeline({ defaults: { ease: 'none', duration: 1 }, scrollTrigger: { trigger: w, start: 'top bottom', end: 'bottom top', scrub: true, invalidateOnRefresh: true } }), move = (s, k) => tl.fromTo($(s, w), { y: () => innerHeight * k }, { y: () => -innerHeight * k }, 0); move('.pane', -0.22); move('h2', 0.42); move('p', innerWidth > 820 ? 0.74 : 0.42); tl.fromTo($('video', w), { scale: 1.6 }, { scale: 1.16, duration: 0.5, ease: 'power1.out' }, 0).to($('video', w), { scale: 1.6, duration: 0.5, ease: 'power1.in' }, 0.5); });
   tell('.asked', (t) => t.from('.asked details', { y: 34, autoAlpha: 0, duration: 0.45, stagger: 0.05 }), { from: 98, to: 58 });
 });
 

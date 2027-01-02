@@ -22,16 +22,16 @@
 <link rel="icon" type="image/png" sizes="48x48" href="./images/icon-48.png">
 <link rel="apple-touch-icon" href="./images/icon-180.png">
 <link rel="preload" as="font" type="font/woff2" crossorigin href="./fonts/red-hat-display.woff2">
-<link rel="stylesheet" href="./css/site.css?v=08c81123">
-<link rel="stylesheet" href="./css/pages.css?v=e6585715">
-<script type="importmap">{ "imports": {"three": "./vendor/three/build/three.module.min.js", "./js/after.js": "./js/after.js?v=371c6e82", "./js/bake.js": "./js/bake.js?v=70c60455", "./js/desert.js": "./js/desert.js?v=bf9afeb0", "./js/dev.js": "./js/dev.js?v=7a21adb0", "./js/dots.js": "./js/dots.js?v=37c75822", "./js/fx.js": "./js/fx.js?v=1f60f8b3", "./js/gait.js": "./js/gait.js?v=33e9067c", "./js/globe.js": "./js/globe.js?v=a88f50b1", "./js/letters.js": "./js/letters.js?v=19b34692", "./js/light.js": "./js/light.js?v=0b0f895e", "./js/main.js": "./js/main.js?v=93035bd1", "./js/mirror.js": "./js/mirror.js?v=ce3192f6", "./js/pages.js": "./js/pages.js?v=0aa7f32d", "./js/prints.js": "./js/prints.js?v=6df50911", "./js/projects.js": "./js/projects.js?v=05b18f36", "./js/showcase.js": "./js/showcase.js?v=08468922", "./js/site.js": "./js/site.js?v=7dbe10f7", "./js/steer.js": "./js/steer.js?v=c777fb1d", "./js/stride.js": "./js/stride.js?v=6df1b458", "./js/suit.js": "./js/suit.js?v=7a7e2955", "./js/unpack.js": "./js/unpack.js?v=2114dd8a", "./js/walk.js": "./js/walk.js?v=ab2f83a3", "./js/wind.js": "./js/wind.js?v=a763ec4c"} }</script>
+<link rel="stylesheet" href="./css/site.css?v=3a23d375">
+<link rel="stylesheet" href="./css/pages.css?v=ca5ea57d">
+<script type="importmap">{ "imports": {"three": "./vendor/three/build/three.module.min.js", "./js/after.js": "./js/after.js?v=371c6e82", "./js/bake.js": "./js/bake.js?v=70c60455", "./js/desert.js": "./js/desert.js?v=d8fd55ca", "./js/dev.js": "./js/dev.js?v=7a21adb0", "./js/dots.js": "./js/dots.js?v=37c75822", "./js/fx.js": "./js/fx.js?v=1f60f8b3", "./js/gait.js": "./js/gait.js?v=33e9067c", "./js/globe.js": "./js/globe.js?v=a88f50b1", "./js/letters.js": "./js/letters.js?v=19b34692", "./js/light.js": "./js/light.js?v=0b0f895e", "./js/main.js": "./js/main.js?v=93035bd1", "./js/mirror.js": "./js/mirror.js?v=ce3192f6", "./js/pages.js": "./js/pages.js?v=0aa7f32d", "./js/prints.js": "./js/prints.js?v=6df50911", "./js/projects.js": "./js/projects.js?v=05b18f36", "./js/showcase.js": "./js/showcase.js?v=08468922", "./js/site.js": "./js/site.js?v=b7552052", "./js/steer.js": "./js/steer.js?v=c777fb1d", "./js/stride.js": "./js/stride.js?v=6df1b458", "./js/suit.js": "./js/suit.js?v=7a7e2955", "./js/unpack.js": "./js/unpack.js?v=2114dd8a", "./js/walk.js": "./js/walk.js?v=ab2f83a3", "./js/wind.js": "./js/wind.js?v=a763ec4c"} }</script>
 <link rel="modulepreload" href="./vendor/three/build/three.module.min.js">
 <link rel="modulepreload" href="./js/main.js?v=93035bd1">
 <link rel="modulepreload" href="./js/walk.js?v=ab2f83a3">
-<link rel="modulepreload" href="./js/desert.js?v=bf9afeb0">
+<link rel="modulepreload" href="./js/desert.js?v=d8fd55ca">
 <link rel="modulepreload" href="./js/suit.js?v=7a7e2955">
 <link rel="modulepreload" href="./js/letters.js?v=19b34692">
-<link rel="modulepreload" href="./js/site.js?v=7dbe10f7">
+<link rel="modulepreload" href="./js/site.js?v=b7552052">
 <link rel="modulepreload" href="./js/dots.js?v=37c75822">
 <link rel="modulepreload" href="./js/steer.js?v=c777fb1d">
 <link rel="modulepreload" href="./js/bake.js?v=70c60455">
@@ -69,13 +69,12 @@
     <p id="wait" role="status"><span>Loading</span></p>
     <div id="mark"><svg class="wm" viewBox="-1 -1 421 32.500" aria-hidden="true"><path fill="currentColor" fill-rule="evenodd" d="M0 30V0h2l12 17.4L26 0h2v30h-2.2V4.6L14.8 21h-1.6L2.2 4.6V30zM57 0h21.4v2H59.2v11.7h17v2h-17V28h19.4v2H57zM105 0h11.2c9 0 15 6.4 15 15s-6 15-15 15H105zM107.2 2v26h9c7.700 0 12.700-5.500 12.700-13s-5-13-12.700-13zM159.2 0h2.2v30h-2.2zM202.400 0h2.200l14.200 30h-2.500l-3.900-8.300h-17.900l-3.900 8.300h-2.400zM203.500 2.600l-8.100 17.100h16.100zM244 0h7.100v11.800h12.700V0h7.100v30h-7.100V18.100h-12.700V30H244zM296.200 0h7.100v16.800c0 4.700 2.300 7.300 6.500 7.300s6.500-2.500 6.500-7.200V0h7.100v16.700c0 9.100-5.200 13.800-13.700 13.800s-13.500-4.700-13.500-13.700zM393.5 25.33L397.7 20.31C400.6 22.72 403.6 24.17 407.2 24.17C410.1 24.17 411.8 23.01 411.8 21.18C411.8 19.44 410.7 18.48 405.3 17.12C398.8 15.48 394.6 13.74 394.6 7.95C394.6 2.83 398.9 -0.45 404.8 -0.45C409.1 -0.45 412.7 0.9 415.7 3.22L412 8.53C409.4 6.79 406.9 5.63 404.6 5.63C402.2 5.63 401 6.7 401 8.14C401 10.08 402.3 10.75 407.8 12.2C414.3 13.84 418.1 16.16 418.1 21.37C418.1 27.26 413.5 30.45 407 30.45C402.4 30.45 397.9 28.81 393.5 25.33z"/><rect class=bar x="347" y="0" width="23.8" height="5.8" fill="#d2482f"/><rect class=bar x="347" y="12.1" width="22.2" height="5.8" fill="#8b3d9f"/><rect class=bar x="347" y="24.2" width="23.8" height="5.8" fill="#1f38d3"/></svg></div>
     <div id="say">
-      <div class="lead"><p>Media Hues is a marketing agency in Dubai with its own production studio. One team plans your campaign, films it, designs it and runs the ads.</p><div class="acts"><button class="pill large" type="button" data-open="brief">Send a brief</button><a class="pill large plain" href="#showcase">See our work</a></div><p class="fine">A strategist replies within one working day.</p></div>
+      <div class="lead"><p>Media Hues is a marketing agency in Dubai with its own production studio.<span class="more"> One team plans your campaign, films it, designs it and runs the ads.</span></p><div class="acts"><button class="pill large" type="button" data-open="brief">Send a brief</button><a class="pill large plain" href="#showcase">See our work</a></div><p class="fine">A strategist replies within one working day.</p></div>
       <p class="made"><svg class="tie" viewBox="0 0 120 58" aria-hidden="true"><path pathLength="1" d="M119 4H57L4 55M4 47v8h8"/></svg><b>Made by one team in Dubai</b>Creative Production Studio</p>
       <a class="down" href="#numbers-at"><span>Scroll to explore</span><svg viewBox="0 0 16 24" aria-hidden="true"><rect x="1" y="1" width="14" height="22" rx="7"/><path d="M8 6v4"/></svg></a>
     </div>
     <div id="edge">
       <p class="from"><i></i>Based in Dubai · UAE</p>
-      <p class="spot" aria-hidden="true">25.2048° N, 55.2708° E<i></i>DUBAI</p>
     </div>
     <section id="numbers" aria-labelledby="in-numbers">
       <div class="there" aria-hidden="true"><img src="./images/scene/numbers.webp" alt="" loading="lazy" fetchpriority="low" width="760" height="1350"></div>
@@ -155,14 +154,14 @@
         <figure class="voice"><svg class="mark" viewBox="0 0 18 14" aria-hidden="true"><path d="M0 14V8.200C0 3.400 2.700.6 7 0l.6 2C5 2.700 3.800 4 3.600 6H7.500V14zm10.500 0V8.200C10.500 3.400 13.200.6 17.500 0l.6 2c-2.600.7-3.800 2-4 4H18V14z"/></svg><blockquote><p>Across projects in several industries, they have never missed the mark, and their passion shows in everything they create.</p></blockquote><figcaption><span class="av" aria-hidden="true">J</span><b>Jithin B Menon</b><small>Founder, PH Lighting Solutions</small></figcaption></figure>
         <figure class="voice"><svg class="mark" viewBox="0 0 18 14" aria-hidden="true"><path d="M0 14V8.200C0 3.400 2.700.6 7 0l.6 2C5 2.700 3.800 4 3.600 6H7.500V14zm10.500 0V8.200C10.500 3.400 13.200.6 17.500 0l.6 2c-2.600.7-3.800 2-4 4H18V14z"/></svg><blockquote><p>Their passion, creativity and professionalism truly stand out. They understand client requirements, pay attention to every detail and deliver quality work every time.</p></blockquote><figcaption><span class="av" aria-hidden="true">S</span><b>Shamnas MT</b><small>Loudism Creatives</small></figcaption></figure>
       </div>
-      <div class="logos" id="brands"><h3>Brands we have worked with</h3>
-        <ul><li><img src="./images/brands/nmc.webp" alt="NMC" loading="lazy" decoding="async" fetchpriority="low" width="132" height="42"></li><li><img src="./images/brands/atlantis.webp" alt="Atlantis The Royal, Dubai" loading="lazy" decoding="async" fetchpriority="low" width="109" height="68"></li><li><img src="./images/brands/emaar.webp" alt="Emaar" loading="lazy" decoding="async" fetchpriority="low" width="62" height="62"></li><li><img src="./images/brands/art-realty.webp" alt="Art Realty" loading="lazy" decoding="async" fetchpriority="low" width="186" height="29"></li><li><img src="./images/brands/pagani-residences.webp" alt="Pagani Residences" loading="lazy" decoding="async" fetchpriority="low" width="168" height="34"></li><li><img src="./images/brands/almaeeni-group.webp" alt="Almaeeni Group" loading="lazy" decoding="async" fetchpriority="low" width="70" height="87"></li><li><img src="./images/brands/ph-general-trading.webp" alt="PH General Trading" loading="lazy" decoding="async" fetchpriority="low" width="81" height="67"></li></ul>
-      </div>
+    </div>
+    <div class="logos" id="brands"><h3>Brands we have worked with</h3>
+      <div class="band"><div class="set"><ul><li><img src="./images/brands/nmc.webp" alt="NMC" loading="lazy" decoding="async" fetchpriority="low" width="132" height="42"></li><li><img src="./images/brands/atlantis.webp" alt="Atlantis The Royal, Dubai" loading="lazy" decoding="async" fetchpriority="low" width="109" height="68"></li><li><img src="./images/brands/almaeeni-group.webp" alt="Almaeeni Group" loading="lazy" decoding="async" fetchpriority="low" width="70" height="87"></li><li><img src="./images/brands/emaar.webp" alt="Emaar" loading="lazy" decoding="async" fetchpriority="low" width="62" height="62"></li></ul><ul><li><img src="./images/brands/pagani-residences.webp" alt="Pagani Residences" loading="lazy" decoding="async" fetchpriority="low" width="168" height="34"></li><li><img src="./images/brands/ph-general-trading.webp" alt="PH General Trading" loading="lazy" decoding="async" fetchpriority="low" width="81" height="67"></li><li><img src="./images/brands/art-realty.webp" alt="Art Realty" loading="lazy" decoding="async" fetchpriority="low" width="186" height="29"></li></ul></div></div>
     </div>
   </section>
 
   <section id="faq" class="wrap split" aria-labelledby="grow-h"><div class="hazes" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
-    <div class="aside"><h2 id="grow-h">What should we <span class="glow">grow</span> first?</h2><p>Send a brief and a strategist replies within one working day. Your question is not on the right? Add it to the brief and it will be answered too.</p><button class="pill large" type="button" data-open="brief">Send a brief</button></div>
+    <div class="aside"><h2 id="grow-h">What should we <span class="glow">grow</span> first?</h2><p>Send a brief and a strategist replies within one working day. Your question is not listed? Add it to the brief and it will be answered too.</p><button class="pill large" type="button" data-open="brief">Send a brief</button></div>
     <div class="asked"><h3 class="kicker">Good to know</h3>
       <details name="faq" open><summary>What does Media Hues do?</summary><p>Media Hues is a marketing agency in Dubai with its own production studio. We make ad films, reels, photography and posters, and we run the performance ads, SEO and email that carry them. We measure all of it in results.</p></details>
       <details name="faq"><summary>Where are you based and who do you work with?</summary><p>We work from Dubai with brands across the UAE and the wider Gulf, in English and Arabic. We film on location around the emirates.</p></details>
@@ -195,7 +194,7 @@
   </form>
 </dialog>
 <svg id="lens" width="0" height="0" aria-hidden="true"></svg>
-<script type="module" src="./js/site.js?v=7dbe10f7"></script>
+<script type="module" src="./js/site.js?v=b7552052"></script>
 <script type="module" src="./js/showcase.js?v=08468922"></script>
 <script type="module" src="./js/pages.js?v=0aa7f32d"></script>
 </body>

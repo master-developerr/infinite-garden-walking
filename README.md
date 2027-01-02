@@ -19,7 +19,7 @@ Then open http://localhost:5174. Opening `index.html` by double-click does not w
 
 Loading: the bars of the logo fill up · the desert and the headline · the camera comes close: three numbers counted in dots · the camera goes round: five services as cards, the astronaut behind them ·
 the three founders on white cards · selected work as a row of cards ·
-three full-screen films in parallax, each drifting far behind its moving window · from idea to launch, over a planet of sand · in their words · brands · questions · a low footer.
+three full-screen films in parallax, each drifting far behind its moving window · from idea to launch, over a planet of sand · in their words · the brands drifting past · questions · a low footer.
 On wide screens one scroll is one section. In the selected work one scroll is one project or film; in "From idea to launch" one scroll walks the astronaut a whole step. A move that has begun is always finished; another scroll sends it further.
 
 The look follows one system, written down in `DESIGN.md`: one desert, one astronaut: a white sky, sand, blue ink, one typeface, and one range of colour from pink to blue (no orange).

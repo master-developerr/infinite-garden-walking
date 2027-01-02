@@ -20,15 +20,15 @@
 
 **Selected work.** A row of cards with the chosen one large in the middle. Nothing moves by a timer. On wide screens one scroll is one project: first the cards, then the three films, then the page goes on; upwards the same way back. Arrows, keys, a click on a side card or a swipe move the cards too; the middle card opens the project. Cards, counter, filter chips and pop-ups are all made from the list in `js/projects.js`: one more project there is one more card.
 
-**Films.** The only full-screen pictures, in three depths: the window moves with the page, the film far behind it at a quarter of that pace while it comes slowly nearer, the title a little ahead. No other transition here. Upright screens get upright films, cut around the subject.
+**Films.** The only full-screen pictures, in three depths: the window moves with the page, the film behind it at a quarter of that pace, the title a little ahead. No other transition here. Upright screens get upright films, cut around the subject.
 
 **People.** Three equal white cards, one for each founder, the photograph in black and white with the head above the edge of the card, name and field below with a small dot: pink, violet, blue. They come up once when the row is reached (`js/pages.js`).
 
-**Moves by itself.** Only the films and the wind in the desert. The page moves only when the visitor scrolls; every scroll is then carried to its end.
+**Moves by itself.** Only the films, the wind in the desert and the row of brands. The page moves only when the visitor scrolls; every scroll is then carried to its end.
 
 **Words.** Two panes of liquid glass over a pale light. Quotes are the clients' own words, unchanged.
 
-**Brands.** The clients' logos in one ink, cut to the edge and sized to weigh the same for the eye, in one row under the quotes (`tools/logos.py` makes the files from the originals).
+**Brands.** The clients' logos in one ink, each on a large white tile. The tiles drift past slowly, one row on wide screens, two rows in opposite directions on phones, and a light in the three colours of the logo lies still over the middle: a name takes on its colour while it passes. That is the promise of the headline, told once more. The pointer stops the row, and so does a tap; out of sight it rests, and without motion the tiles simply stand. Code: `.band` in `css/pages.css` and `js/site.js`; the files are cut and sized by `tools/logos.py`.
 
 **From idea to launch.** The back of a planet of sand fills the foot of the screen (`js/globe.js`). One scroll is one step: he walks the whole way to the next one, also when the scrolling has stopped, and never halts in between. Another scroll on the way sends the same walk further. He leaves footprints that slowly fill in, never ahead of him; scrolled back, the trail is taken back with him. Things that are passed sink into the sand, things to come rise out of it, and none of them ever comes near the bar of steps. The ripples of the sand travel with the wind, plainly to be seen, and thin sand runs over them, also while nobody scrolls. The step stands large in the sky in its own hue, all six names on the sand. Small text here stands on sand, so it is ink, or its hue mixed half with ink.
 
@@ -50,8 +50,10 @@
 ## Phones: no empty band
 The screen of a phone grows when the browser's bars slide away. Every pinned screen (opening, planet) is `100lvh` tall, and what stands at its foot is lifted by `--bars`, the part still hidden. The opening keeps its framing (`hs` in `js/main.js`) and shows more sand below. On phones nothing is stretched to a screen height: the client pages are as tall as their words, and the films follow the work at once. Test both states: `SV=.83 node tools/_site.mjs w412x862 …` (bars away) and `SV=.83 DV=.83 LV=1.206 … w412x715` (bars shown).
 
+On phones the opening says one thing: headline, astronaut, one sentence of about 20 px, two buttons. The note beside the astronaut and the second sentence are for wide screens only. No text on a phone is smaller than 14 px.
+
 ## Films and glass (last set)
-Films: the film runs against the page (22vh either way) and pulls back from 1.6 to 1.16 as its window fills the screen; titles fly ahead by 42vh, the line beside them by 74vh on wide screens. The zoom must always cover the shift (test: `reference/_i20.js`).
+Films: page, film and title are moved by one hand (`hang` in `js/site.js`, right after the move of the page, by the clock of the picture itself). Do not give the film back to `animation-timeline: view()`: the browser then moves the film while the script moves the page, and now and then one picture shows them up to 29 px apart (measured 2027-01-02, test `reference/_pix.mjs`). The film keeps a size a little taller than its window and is never zoomed. How deep it looks: `DEPTH`; under a finger it is small, because there the script follows the browser.
 Header: clear liquid glass on every size. In Chromium a lens bends and splits the light at the rim and frosts only the middle, so the words stay readable; Safari and Firefox get blur, rim light and shine. The light on the rim (`--sun`) wanders with the scroll. The phone menu is a sheet of the same glass.
 
 ## The desert (v14)
