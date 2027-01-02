@@ -156,8 +156,8 @@ if (!calm) {
   document.addEventListener('visibilitychange', () => { if (!document.hidden) roll(); }); for (const e of ['focus', 'pointerup', 'scrollend']) addEventListener(e, () => { if (shown.size) roll(); }, { passive: true });
 }
 
-// the brands drift past: a second set follows the first, so there is no end to be seen. Out of sight it rests; a tap stops it and starts it again. Without motion the tiles simply stand in rows
-const band = $('.band'); if (!calm) { const twin = $('.set', band).cloneNode(true); twin.setAttribute('aria-hidden', 'true'); $$('img', twin).forEach((i) => { i.alt = ''; }); band.append(twin); band.classList.add('run'); let held = false, near_ = false; const rest_ = () => band.classList.toggle('off', held || !near_); rest_(); new IntersectionObserver((all) => { near_ = all.at(-1).isIntersecting; rest_(); }).observe(band); band.addEventListener('click', () => { held = !held; rest_(); }); }
+// on phones the brands drift past: each row is followed by itself, so there is no end to be seen. Out of sight it rests; a tap stops it and starts it again. On wide screens, and without motion, they stand still
+const band = $('.band'); if (!calm) { $$('ul', band).forEach((ul) => ul.append(...[...ul.children].map((li) => { const c = li.cloneNode(true); c.className = 'twin'; c.setAttribute('aria-hidden', 'true'); $('img', c).alt = ''; return c; }))); band.classList.add('run'); let held = false, near_ = false; const rest_ = () => band.classList.toggle('off', held || !near_); rest_(); new IntersectionObserver((all) => { near_ = all.at(-1).isIntersecting; rest_(); }).observe(band); band.addEventListener('click', () => { held = !held; rest_(); }); }
 
 // ---------------------------------------------------------------- the dot: numbers, print screen, brands, buttons
 const tally = numbers($('.count'), { calm });

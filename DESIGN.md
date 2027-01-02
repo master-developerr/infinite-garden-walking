@@ -24,11 +24,11 @@
 
 **People.** Three equal white cards, one for each founder, the photograph in black and white with the head above the edge of the card, name and field below with a small dot: pink, violet, blue. They come up once when the row is reached (`js/pages.js`).
 
-**Moves by itself.** Only the films, the wind in the desert and the row of brands. The page moves only when the visitor scrolls; every scroll is then carried to its end.
+**Moves by itself.** Only the films, the wind in the desert and, on phones, the brands. The page moves only when the visitor scrolls; every scroll is then carried to its end.
 
 **Words.** Two panes of liquid glass over a pale light. Quotes are the clients' own words, unchanged.
 
-**Brands.** The clients' logos in one ink, each on a large white tile. The tiles drift past slowly, one row on wide screens, two rows in opposite directions on phones, and a light in the three colours of the logo lies still over the middle: a name takes on its colour while it passes. That is the promise of the headline, told once more. The pointer stops the row, and so does a tap; out of sight it rests, and without motion the tiles simply stand. Code: `.band` in `css/pages.css` and `js/site.js`; the files are cut and sized by `tools/logos.py`.
+**Brands.** The clients' logos, all on canvases of the same size (`tools/tiles.py`), so that they are treated alike and none is ever stretched. On wide screens one still panel in seven equal fields, exactly as wide as the two quotes above it; the three colours of the logo run through all seven. On phones (up to 820 px) two rows of tiles drift past each other. Code: `.band` in `css/pages.css` and `js/site.js`.
 
 **From idea to launch.** The back of a planet of sand fills the foot of the screen (`js/globe.js`). One scroll is one step: he walks the whole way to the next one, also when the scrolling has stopped, and never halts in between. Another scroll on the way sends the same walk further. He leaves footprints that slowly fill in, never ahead of him; scrolled back, the trail is taken back with him. Things that are passed sink into the sand, things to come rise out of it, and none of them ever comes near the bar of steps. The ripples of the sand travel with the wind, plainly to be seen, and thin sand runs over them, also while nobody scrolls. The step stands large in the sky in its own hue, all six names on the sand. Small text here stands on sand, so it is ink, or its hue mixed half with ink.
 
@@ -49,6 +49,8 @@
 
 ## Phones: no empty band
 The screen of a phone grows when the browser's bars slide away. Every pinned screen (opening, planet) is `100lvh` tall, and what stands at its foot is lifted by `--bars`, the part still hidden. The opening keeps its framing (`hs` in `js/main.js`) and shows more sand below. On phones nothing is stretched to a screen height: the client pages are as tall as their words, and the films follow the work at once. Test both states: `SV=.83 node tools/_site.mjs w412x862 …` (bars away) and `SV=.83 DV=.83 LV=1.206 … w412x715` (bars shown).
+
+**White and one straight line.** Every section is plain white (`--ground`); only the questions at the end have a coloured light. Everything begins on one line at the left and ends on one line at the right, `--edge` in `css/site.css`: headline, cards, quotes, brands, texts, foot; the astronaut beside the numbers keeps to it too. Only the films, the desert and the phone rows of brands run to the edge of the screen.
 
 On phones the opening says one thing: headline, astronaut, one sentence of about 20 px, two buttons. The note beside the astronaut and the second sentence are for wide screens only. No text on a phone is smaller than 14 px.
 
