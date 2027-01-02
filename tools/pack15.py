@@ -8,7 +8,7 @@ P = 'js/suit.js'; src = open(P, encoding='utf8').read()
 def name(s, key, f): return re.sub(r"(['\"])"+key+r"-[0-9a-f]{8}\.\w+\1", f"'{f}'", s)
 if '-t' not in sys.argv:
     d = np.load('reference/lab/skin.npz'); codes, vs, o, Q = mesh(d['T'], len(d['V'])); n = d['N'][o]; n = n/np.abs(n).sum(1, keepdims=True); low = n[:, 1] < 0; q = n[:, [0, 2]].copy(); f_ = (1-np.abs(q[:, ::-1]))*np.where(q >= 0, 1, -1); q[low] = f_[low]
-    S = d['S'][o].astype(int); f = File(points=len(o)); skin = np.column_stack([S[:, 0], S[:, 1], S[:, 2], np.round(d['W'][o]*255).astype(int), d['D'][o].astype(int)])
+    S = d['S'][o].astype(int); f = File(points=len(o)); skin = np.column_stack([S[:, 0], S[:, 1], S[:, 2], np.round(d['W'][o]*255).astype(int), d['D'][o].astype(int), d['B'][o].astype(int), np.round(d['U'][o]*255).astype(int)])
     f.put('codes', codes); f.put('verts', vs); f.put('pos', predict(np.round(d['V'][o]/6e-5), Q).T); f.put('uv', predict(np.round(d['uv'][o]*8192), Q).T); f.put('nor', predict(np.round(q*127), Q).T); f.put('skin', np.diff(skin, axis=0, prepend=0).T); src = name(src, 'man', f.save('man')); print(len(o), 'points', len(d['T']), 'triangles of one half')
 if '-m' not in sys.argv:
     src = re.sub(r"SPAN = [\d.]+", f"SPAN = {float(np.load('reference/lab/skin.npz')['span']):.4f}", src)

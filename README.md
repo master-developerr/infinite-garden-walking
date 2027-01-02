@@ -55,7 +55,7 @@ and three.js for a year, so a changed texture or three.js version needs a new fi
 | `js/dots.js` | the dots of the numbers |
 | `js/main.js` | the picture behind the opening: the canvas, loading, parallax, automatic resolution |
 | `js/desert.js` | dunes, light, planet, the performance and the camera |
-| `js/suit.js` | the astronaut on 37 bones, woven cloth, gold mirroring visor and badge |
+| `js/suit.js` | the astronaut on 41 bones, woven cloth, gold mirroring visor and badge |
 | `js/letters.js` | the headline |
 | `js/bake.js` | sand, cloth weave and the desert that the visor mirrors, made while loading |
 | `js/light.js` | paper colour and mist |

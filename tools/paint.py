@@ -6,7 +6,7 @@ from PIL import Image
 from concurrent.futures import ThreadPoolExecutor
 sys.path.insert(0, os.path.dirname(__file__)); import man as M; from views import F, st, blur, near
 t0 = time.time(); say = lambda *a: print(f'{time.time()-t0:5.1f}s', *a, flush=True); NAMES = [p[0] for p in M.PARTS]; pi = NAMES.index; J = M.J
-d = np.load('reference/lab/sheet.npz'); who = d['who']; SZ = len(who); on = who >= 0; P, N, A = d['pos'][on], d['nor'][on], who[on]; relief, cave = d['relief'][on], d['cave'][on]; n = len(P); del d; say(n, 'dots'); X, Y, Z = P.T
+d = np.load('reference/lab/sheet.npz'); who = d['who']; SZ = len(who); on = who >= 0; P, N, A = d['pos'][on], d['nor'][on], who[on]; relief, cave, SIDE = d['relief'][on], d['cave'][on], d['side'][on]; n = len(P); del d; say(n, 'dots'); X, Y, Z = P.T
 def is_(*k): return np.isin(A, [pi(i) for i in k])
 def par(f, *a, size=400000):
     c = [slice(i, i+size) for i in range(0, n, size)]
@@ -19,12 +19,14 @@ def seam(m, v, along=None, rows=(-1, 1), width=.0010, gap=.0042, deep=1.):
     if along is not None:
         for s in rows: q = np.exp(-((v-s*gap)/.00062)**2); on_ = np.sin(along*6.283/.0040) > -.2; k = k-.09*q*on_; high = high+.00035*q*on_-.0003*q*~on_
     col = col*k[:, None]
-body = is_('cloth'); front, back = N[:, 2] < -.05, N[:, 2] > .05; u, L_ = M.seg(P, J['Shoulder'], J['Elbow']); v, M_ = M.seg(P, J['Elbow'], J['Wrist']); u, v = u*L_, v*M_; armc = body & (Y > 1.30) & (par(lambda p: M.arm(p)-M.torso(p), P) < .004); tr = body & ~armc & (Y > .87); lg = body & (Y < .93)
+body = is_('cloth'); front, back = N[:, 2] < -.05, N[:, 2] > .05; u, L_ = M.seg(P, J['Shoulder'], J['Elbow']); v, M_ = M.seg(P, J['Elbow'], J['Wrist']); u, v = u*L_, v*M_; armc = body & SIDE; pit = body & (X > .10) & (Y > 1.245); WALL = np.zeros(n, F); WALL[pit] = st(-par(lambda p: M.suit_(p, False, True)[0], P[pit]), .001, .008); tr = body & ~armc & (Y > .87); lg = body & (Y < .93)
 seam(tr & front & (Y < 1.40), X-.0225, Y); seam(tr & front & (Y > .885) & (Y < 1.095), X-.125*np.sqrt(np.clip((Y-.875)/.21, 0, 1))-.004, Y); seam(tr & back & (Y < 1.09), X-.0015, Y, rows=(1,)); seam(tr & back, Y-1.045-.02*np.cos(X*12), X); seam(tr & front & (Y > 1.33), Y-1.505+.12*X, X)
 seam(lg & (N[:, 0] > .35), Z+.028-.05*(.8-Y), Y, rows=(1,)); seam(lg & (N[:, 0] < -.35), Z+.02, Y, rows=(1,)); seam(lg & front, Y-.600-.012*np.cos((X-.16)*28), X); seam(lg & front, Y-.452+.022*np.cos((X-.17)*26), X); seam(lg, Y-.178, X+Z, rows=(1,)); seam(lg & back, Y-.560, X, rows=(-1,)); seam(lg & front & (Y > .62), X-.205, Y, rows=(-1,))
 sl = is_('sleeve'); seam(armc, u-.092, X+Z); seam(armc, u-M.HEM+.008, X+Z, rows=(-1,)); seam(sl, v-.183, X+Z*1.3, rows=(-1,)); seam(sl & (N[:, 2] > -.2) & (N[:, 2] < .9), X-.305-.0*Y-.25*(1.28-Y), Y, rows=(1,)); seam(sl, v-.055, X+Z)
 k = is_('pocket'); seam(k, Y-.846, Z, rows=(1,)); seam(k & (Y < .826), np.maximum(np.abs(Z+.080)-.079, np.abs(Y-.789)-.103), Y+Z, rows=(-1,)); k = is_('belt'); seam(k, np.abs(Y-1.110)-.0135, X+Z, rows=()); seam(k, np.abs(Y-1.110)-.0115, X+Z, rows=(-1,), width=.0004, gap=.001, deep=.1)
 k = is_('panel') & (N[:, 2] > .4); seam(k & (Y < 1.69), np.maximum(np.abs(X)-.136, np.abs(Y-1.418)-.242), X+Y, rows=(-1,)); seam(k & (Y > 1.70), np.maximum(np.abs(X)-.137, np.abs(Y-1.752)-.036), X+Y, rows=(-1,)); seam(k, Y-1.442, X); seam(k & (Y < 1.43), np.abs(X)-.118, Y, rows=(1,)); k = is_('pack'); seam(k & (N[:, 2] > .3), X-.150, Y, rows=(1,)); seam(k & (N[:, 0] > .3), Z-.200, Y); seam(k & (N[:, 0] > .3), Y-1.165, Z); seam(k & (N[:, 1] > .4), Z-.19, X); seam(k & (N[:, 2] < -.3), X-.12, Y)
+# the two walls of the armpit, seen only when the arm goes up: soft folds, across the sleeve and round the side of the chest
+k = WALL > 0; w_ = np.where(SIDE, u/.030+.55*n1+.25*n2, Y/.034+1.6*(Z+.02)+.6*n1+.25*n2)*6.283; s_ = np.sin(w_)*(.6+.4*n1)+.35*np.sin(w_*1.9+2*n2); high = high+np.where(k, WALL*.00085*s_, 0); cave = cave+np.where(k, WALL*.0030*np.clip(-s_, 0, 1), 0)
 say('seams')
 # ---------------------------------------------------------------- everything that is not white cloth
 grain = 1+.05*n2+.05*n3
@@ -52,10 +54,15 @@ g = is_('glove'); h = M.hand(P); tip = np.maximum(st((h-np.array([0, M.KN, .003]
 SOL = [f for n_, f, *_ in M.PARTS if n_ in ('cloth', 'pack', 'panel', 'shell', 'chest', 'glove', 'hose', 'ports', 'boot', 'collar', 'visor', 'sole', 'belt', 'pocket', 'strap', 'pods')]; BOX = [(np.array(lo, F)-.09, np.array(hi, F)+.09) for n_, f, lo, hi, *_ in M.PARTS if n_ in ('cloth', 'pack', 'panel', 'shell', 'chest', 'glove', 'hose', 'ports', 'boot', 'collar', 'visor', 'sole', 'belt', 'pocket', 'strap', 'pods')]
 G = 4; full = np.full(who.shape, -1, np.int64); full[on] = np.arange(n); cj, ci = np.meshgrid(np.arange(G//2, SZ, G), np.arange(G//2, SZ, G), indexing='ij'); small = full[cj, ci]; pick = small[small >= 0]; own = is_('sleeve')[pick]
 def shade(i):
-    p, q_, o_, oc = P[pick[i]], N[pick[i]], own[i], np.zeros(len(i), F)
+    p, q_, o_, oc = P[pick[i]], N[pick[i]], own[i], np.zeros(len(i), F); wa, sd, pt = WALL[pick[i]], SIDE[pick[i]], pit[pick[i]]
     for h_, k_ in ((.005, .50), (.014, .55), (.036, .50), (.085, .42)):
         q = p+q_*h_; m_ = np.full(len(p), h_, F)
-        for f, (lo, hi) in zip(SOL, BOX): j = np.where(((q > lo) & (q < hi)).all(1) & ((q[:, 0] > -.05)))[0]; m_[j] = np.minimum(m_[j], np.maximum(f(q[j]), -.05)) if len(j) else m_[j]
+        for f, (lo, hi) in zip(SOL, BOX):
+            j = np.where(((q > lo) & (q < hi)).all(1) & ((q[:, 0] > -.05)))[0]
+            if not len(j): continue
+            e = np.maximum(f(q[j]), -.05); t = pt[j]
+            if t.any(): d_, c_, a_, _ = M.suit_(q[j][t], False, True); g_ = np.maximum(wa[j][t], .85*st(p[j][t][:, 1], 1.42, 1.36)); mine = np.where(sd[j][t], a_, c_); e[t] = d_*(1-g_)+np.maximum(mine, -.05)*g_ if f is M.cloth else np.where(sd[j][t], e[t]*(1-g_)+np.maximum(e[t], .09)*g_, e[t])       # sleeve and chest part when the arm goes up: each keeps mostly its own shade
+            m_[j] = np.minimum(m_[j], e)
         if o_.any(): j = np.where(o_)[0]; m_[j] = np.minimum(m_[j], M.sleeve(q[j]))
         oc += k_*np.clip((h_-m_)/h_, 0, 1.3)
     return np.clip(1.08-.46*oc, .12, 1)
