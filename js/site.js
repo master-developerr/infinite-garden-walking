@@ -1,6 +1,8 @@
 // Everything on the page but the opening scene (js/main.js): loading, the name that becomes the header, bands of hue, scroll stories, planet, pop-ups. Motion runs on GSAP.
 import { walk } from './walk.js';
 import { numbers } from './dots.js';
+import { Gesture, Glide, EASE, notched } from './steer.js';
+import { work } from './showcase.js';
 if (!window.gsap || !window.ScrollTrigger || !window.SplitText) { document.documentElement.classList.remove('loading'); document.documentElement.dataset.scene = 'still'; const n = document.querySelector('#scene noscript'); if (n) n.outerHTML = n.textContent; document.querySelector('#bar').classList.add('on', 'docked'); throw new Error('GSAP did not load: the page stays still'); }
 const { gsap, ScrollTrigger, SplitText } = window; gsap.registerPlugin(ScrollTrigger, SplitText); gsap.defaults({ ease: 'power3.out', duration: 1 });
 const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)], calm = matchMedia('(prefers-reduced-motion: reduce)').matches, clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
@@ -37,45 +39,70 @@ gsap.ticker.add((_, ms) => {
   const sun = Math.round(-70 + 62 * Math.sin(y / innerHeight * 1.3)); if (sun !== dock.sun) { dock.sun = sun; rim.style.setProperty('--sun', `${sun}deg`); }       // the light on the glass wanders with the page
   for (const [key, o] of stories) { if (!o || y < o.at.start) continue; o.p = Math.max(o.p + s * rate / o.tl.duration(), (y - o.at.start) / Math.max(1, Math.min(o.at.end, foot) - o.at.start)); o.tl.progress(Math.min(1, o.p)); if (o.p >= 1) { o.at.kill(); stories.set(key, null); } }
 });
-// the first three screens are three stops: desert, numbers, services. One scroll (a turn of the wheel, a swipe, a key) goes to the next stop, and the camera makes the whole way by itself. After the services the page scrolls as usual
-const pages = matchMedia('(min-width: 821px) and (min-height: 560px)'), tops = (el) => el.getBoundingClientRect().top + scrollY;       // after the services every screen is a page of its own on wide screens: the people, the selected work, and the three film windows
-const stops = () => {       // each stop: where it lies; soft: [going down, going up]: a soft stop only catches the page when a scroll would pass it, so that the pictures in between move freely
-  const top = $('#home').offsetTop, s = [{ y: 0 }, { y: top + $('#numbers-at').offsetTop }, { y: top + $('#services-at').offsetTop }];
-  if (pages.matches) { for (const el of [$('#people'), $('#showcase')]) s.push({ y: Math.round(tops(el)) }); $$('#films .window').forEach((el, i, all) => s.push({ y: Math.round(tops(el)), soft: [true, i < all.length - 1] })); s.push({ y: Math.round(pos(0)) }, { y: Math.round(pos(5)) }, { y: Math.round(tops($('#words'))) }, { y: Math.round(tops($('#faq'))) }, { y: Math.max(0, document.documentElement.scrollHeight - innerHeight) }); }
+// The page is steered: one scroll (a turn of the wheel, a swipe, a key) is one finished move, however short it was. Desert, numbers and services are stops on every screen; on wide screens every section further down is one too.
+// Two sections are richer. Selected work: one scroll is one project, first the cards, then the three films, each a screen of its own. From idea to launch: one scroll walks the astronaut to the next step. In both, another scroll on the way sends the same movement further; it never stops in between and nothing queues up.
+// What to tune: GESTURE and EASE in js/steer.js, and MOVE here. FILM: seconds from one film to the next; STEP: seconds for the walk to the next step; FAR: how much longer a longer way takes (0.5: four steps take twice as long as one)
+const MOVE = { FILM: 1.05, STEP: 1.0, FAR: 0.5 };
+const pages = matchMedia('(min-width: 821px) and (min-height: 560px)'), tops = (el) => el.getBoundingClientRect().top + scrollY, films = $$('#films .window');
+const stops = () => {       // each stop: where it lies; work: part of the selected work or its neighbour, where one may be sent on from; soft: [going down, going up]: only catches the page when a scroll would pass it
+  const top = $('#home').offsetTop, s = [{ y: 0 }, { y: top + $('#numbers-at').offsetTop }, { y: top + $('#services-at').offsetTop }], wide = pages.matches;
+  if (wide) s.push({ y: Math.round(tops($('#people'))) }, { y: Math.round(tops($('#showcase'))), cards: true, work: true });
+  films.forEach((el, i) => s.push({ y: Math.round(tops(el)), film: true, work: true, soft: [!wide && !i, false] })); s.push({ y: Math.round(pos(0)), work: true }, { y: Math.round(pos(5)), soft: [false, !wide] });
+  if (wide) s.push({ y: Math.round(tops($('#words'))) }, { y: Math.round(tops($('#faq'))) }, { y: Math.max(0, document.documentElement.scrollHeight - innerHeight) });
   return s;
-}, hop = { on: false, y: 0, end: 0, tween: null }; let roam = 0, held = -1e9, wheeled = 0, force = 0, peak = 0, touch = null, settling = 0;
-function go(to) {       // to: the number of a stop
-  const y = stops()[to].y; hop.tween?.kill(); hop.on = true; hop.y = scrollY; clearTimeout(settling); const far = Math.abs(y - hop.y) / innerHeight;
-  hop.tween = gsap.to(hop, { y, duration: clamp(far * 1.05, 0.5, 1.95), ease: (t) => t * 0.6 + (0.5 - Math.cos(Math.PI * t) / 2) * 0.4, onUpdate() { scrollTo({ top: hop.y, behavior: 'instant' }); }, onComplete() { hop.on = false; hop.end = performance.now(); } });
+};
+const hop = new Glide((y) => scrollTo({ top: y, behavior: 'instant' })), st = new Glide((y) => scrollTo({ top: y, behavior: 'instant' })), nudge = new Gesture(); let echo = false, touch = null, settling = 0, flung = -1e9, before_ = scrollY;       // hop: from stop to stop; st: along the six steps; echo: this gesture has done its work, what is left of it is not a new one
+const plain = (t) => t * 0.6 + (0.5 - Math.cos(Math.PI * t) / 2) * 0.4;
+gsap.ticker.add((_, ms) => { const dt = Math.min(ms, 100) / 1000; hop.tick(dt); st.tick(dt); });
+function go(to, s = stops()) {       // to: the number of a stop
+  const goal = s[to], from = hop.on ? hop.y : scrollY, far = Math.abs(goal.y - from) / innerHeight, film = goal.film || (goal.work && s.some((v) => v.film && Math.abs(v.y - from) < innerHeight * 0.9)); clearTimeout(settling); st.stop(); if (hop.on && !(goal.work && hop.work)) hop.stop();
+  hop.to(goal.y, from, film ? clamp(MOVE.FILM * Math.max(far, 0.3) ** MOVE.FAR, 0.6, 1.9) : clamp(far * 1.05, 0.5, 1.95), film ? EASE.FILM : plain); hop.stop_ = to; hop.work = goal.work; if (goal.cards) work.enter(goal.y > from ? 1 : -1);
 }
-// which stop lies next in this direction; null: the page scrolls by itself (also inside the six steps, where the visitor walks the astronaut with the scrollbar). d: how far this turn would carry the page
-function next(dir, d = Infinity) {
-  const s = stops(), y = scrollY, near = 4; if (dir > 0 ? y > pos(0) - near && y < pos(5) - near : y > pos(0) + near && y < pos(5) + near) return null; if (dir < 0 && !pages.matches && y > s[2].y + innerHeight * 1.1) return null;
-  if (dir > 0) { const i = s.findIndex((v) => v.y > y + near); return i < 0 ? null : !s[i].soft?.[0] || y + d >= s[i].y - near ? i : null; }
-  for (let i = s.length - 1; i >= 0; i--) if (s[i].y < y - near) return !s[i].soft?.[1] || y - d <= s[i].y + near ? i : null; return null;
+// the walk: where step i lies on the page, and on to it
+const pos = (i) => process.offsetTop + (process.offsetHeight - innerHeight) * (i + 0.25) / 5.6, inside = (y, i = 4) => y > pos(0) - i && y < pos(5) + i;
+function stepTo(i) { const from = st.on ? st.y : scrollY, far = Math.abs(pos(i) - from) / (pos(1) - pos(0)); hop.stop(); clearTimeout(settling); st.step = i; st.to(pos(i), from, clamp(MOVE.STEP * Math.max(far, 0.2) ** MOVE.FAR, 0.4, 2.6), EASE.WALK); }
+// what one scroll in this direction does from here: a function, WAIT (the move under way is seen to its end first), or null: the page scrolls by itself. d: how far this turn would carry the page
+const WAIT = () => {};
+function plan(dir, d = Infinity) {
+  const y = scrollY, near = 4, s = stops();
+  if (st.on) { const to = clamp(st.step + dir, 0, 5); if (to !== st.step) return () => stepTo(to); if (Math.abs(st.goal - st.y) > (pos(1) - pos(0)) * 0.3) return WAIT; }
+  else if (hop.on) { const to = hop.stop_ + dir; return hop.work && s[to]?.work ? () => go(to, s) : WAIT; }
+  else if (inside(y, near)) { const l = [0, 1, 2, 3, 4, 5], to = dir > 0 ? l.find((k) => pos(k) > y + near) : l.findLast((k) => pos(k) < y - near); if (to !== undefined) return () => stepTo(to); }
+  const here = s.find((v) => Math.abs(v.y - y) <= near); if (here?.cards && work.can(dir)) return () => work.go(dir);
+  const i = dir > 0 ? s.findIndex((v) => v.y > y + near) : s.findLastIndex((v) => v.y < y - near), v = s[i]; if (!v) return null;
+  if (v.soft?.[dir > 0 ? 0 : 1] && Math.abs(v.y - y) > d + near) return null; if (!pages.matches && dir < 0 && i === 2 && y > v.y + innerHeight * 1.1) return null;
+  return () => go(i, s);
 }
 const busy = () => calm || !begun || root.classList.contains('loading') || !!$('dialog[open]') || nav.classList.contains('open');
 if (!calm) {
   const wheel = (e) => {
-    if (e.ctrlKey || Math.abs(e.deltaX) > Math.abs(e.deltaY) || !e.deltaY) return; const now = performance.now(), d = Math.abs(e.deltaY) * (e.deltaMode === 1 ? 33 : e.deltaMode === 2 ? innerHeight : 1), dir = Math.sign(e.deltaY), quiet = now - wheeled > 140, other = quiet || dir !== Math.sign(force), fading = !other && d < peak * 0.6, fresh = other || (now - hop.end > 80 && d > Math.abs(force) * 1.35 + 6) || (now - hop.end > 750 && !fading); peak = other ? d : Math.max(peak, d); wheeled = now; force = dir * d;       // a trackpad goes on for a while after the fingers have left it: the rest of one swipe is not a second one
-    if ($('dialog[open]')) return; if (root.classList.contains('loading') || (!begun && scrollY < innerHeight)) { e.preventDefault(); return; }
-    const to = next(dir, d); if (hop.on) { e.preventDefault(); return; } const walks = to === null && scrollY > pos(0) - 4 && scrollY < pos(5) + 4; if (walks) roam = now; else if (now - roam < 140) { roam = 0; held = now; } if (to === null) { if (!fresh && (walks ? now - hop.end < 750 : fading || now - hop.end < 750)) e.preventDefault(); return; }
-    e.preventDefault(); if (fresh && now !== held && (other || now - held > 750)) go(to);
+    if (e.ctrlKey || Math.abs(e.deltaX) > Math.abs(e.deltaY) || !e.deltaY || $('dialog[open]')) return; if (root.classList.contains('loading') || (!begun && scrollY < innerHeight)) { e.preventDefault(); return; }
+    const d = Math.abs(e.deltaY) * (e.deltaMode === 1 ? 33 : e.deltaMode === 2 ? innerHeight : 1), dir = Math.sign(e.deltaY), hit = nudge.feed(dir * d, performance.now(), notched(e)), act = plan(dir, d); if (hit) echo = false;
+    if (!act) { if (echo) e.preventDefault(); return; } e.preventDefault(); if (hit) { act(); echo = true; }
   };
-  addEventListener('touchstart', (e) => { touch = e.touches.length === 1 && !busy() ? { x: e.touches[0].clientX, y: e.touches[0].clientY, way: 0 } : null; }, { passive: true });
+  addEventListener('touchstart', (e) => { touch = e.touches.length === 1 && !busy() ? { x: e.touches[0].clientX, y: e.touches[0].clientY, way: 0, act: null, free: false } : null; flung = -1e9; }, { passive: true });
   const swipe = (e) => {
-    if (!touch || e.touches.length > 1) return; const dy = touch.y - e.touches[0].clientY, dx = touch.x - e.touches[0].clientX; if (!touch.way) { if (Math.abs(dx) > Math.abs(dy) + 4) { touch = null; return; } if (!dy) return; touch.way = Math.sign(dy); touch.to = hop.on ? -1 : next(touch.way); if (touch.to === null || stops()[touch.to].soft?.[touch.way > 0 ? 0 : 1]) { touch = null; return; } }
-    if (e.cancelable) e.preventDefault(); if (touch.to >= 0 && Math.abs(dy) > 18) { go(touch.to); touch.to = -1; }
+    if (!touch || touch.free || e.touches.length > 1) return; const dy = touch.y - e.touches[0].clientY, dx = touch.x - e.touches[0].clientX;
+    if (!touch.way) { if (!st.on && !hop.on && Math.abs(dx) > Math.abs(dy) + 4) { touch.free = true; return; } if (!dy) return; touch.way = Math.sign(dy); touch.act = plan(touch.way, 0); if (!touch.act) { touch.free = true; return; } }
+    if (e.cancelable) e.preventDefault(); if (touch.act && Math.abs(dy) > 18) { (Math.sign(dy) === touch.way ? touch.act : plan(-touch.way, 0) ?? WAIT)(); touch.act = null; }
   };
-  const near = new Set(); let listening = false; const io = new IntersectionObserver((all) => { for (const o of all) o.isIntersecting ? near.add(o.target) : near.delete(o.target); const want = near.size > 0; if (want === listening) return; listening = want; for (const [n, f] of [['wheel', wheel], ['touchmove', swipe]]) want ? addEventListener(n, f, { passive: false }) : removeEventListener(n, f); }, { rootMargin: '15% 0px' }); for (const el of [$('#home'), $('#people'), $('#showcase'), ...$$('#films .window'), process, $('#words'), $('#faq'), $('#contact')]) io.observe(el);       // further down the page nobody listens in, so it scrolls as lightly as before
-  addEventListener('touchend', () => { touch = null; }, { passive: true }); addEventListener('touchcancel', () => { touch = null; }, { passive: true });
+  const near = new Set(); let listening = false; const io = new IntersectionObserver((all) => { for (const o of all) o.isIntersecting ? near.add(o.target) : near.delete(o.target); const want = near.size > 0; if (want === listening) return; listening = want; for (const [n, f] of [['wheel', wheel], ['touchmove', swipe]]) want ? addEventListener(n, f, { passive: false }) : removeEventListener(n, f); }, { rootMargin: '15% 0px' }); for (const el of [$('#home'), $('#people'), $('#showcase'), ...films, process, $('#words'), $('#faq'), $('#contact')]) io.observe(el);       // further down the page nobody listens in, so it scrolls as lightly as before
+  addEventListener('touchend', () => { if (touch?.free) { flung = performance.now(); settle(); } touch = null; }, { passive: true }); addEventListener('touchcancel', () => { touch = null; settle(); }, { passive: true }); addEventListener('click', () => { flung = -1e9; }, { capture: true });
   addEventListener('keydown', (e) => {
     if (e.altKey || e.ctrlKey || e.metaKey || busy() || e.target.closest?.('input, textarea, select, [contenteditable]')) return; const on = e.target.closest?.('button, a, summary'), dir = e.key === 'ArrowDown' || e.key === 'PageDown' ? 1 : e.key === 'ArrowUp' || e.key === 'PageUp' ? -1 : e.key === ' ' && !on ? (e.shiftKey ? -1 : 1) : 0; if (!dir) return;
-    const to = next(dir); if (hop.on) e.preventDefault(); else if (to !== null) { e.preventDefault(); if (!e.repeat) go(to); }
+    const act = plan(dir, 60); if (act) { e.preventDefault(); if (!e.repeat) act(); }
   });
-  // whoever drags the bar, or comes up from below with a swing, is taken to the nearest stop once the page has come to rest
-  const settle = () => { clearTimeout(settling); if (hop.on) return; settling = setTimeout(() => { if (touch || hop.on) return; if (busy()) return; const s = stops(), y = scrollY, inside = y >= pos(0) - 4 && y <= pos(5.3); if (inside || (!pages.matches && y >= s.at(-1).y - 4)) return; const i = s.reduce((a, v, k) => (Math.abs(v.y - y) < Math.abs(s[a].y - y) ? k : a), 0), far = Math.abs(s[i].y - y); if (far <= 4) return; const free = pages.matches && (s[i].soft || y > s[4].y + 4); if (free && (far > innerHeight * 0.12 || performance.now() - wheeled < 600)) return; go(i); }, 220); };
-  addEventListener('scroll', settle, { passive: true }); addEventListener('resize', settle);
+  STEPS.forEach((li, i) => $('button', li).addEventListener('click', () => stepTo(i)));
+  // whoever drags the bar, or comes in with a swing, is taken to the nearest stop once the page has come to rest: nobody is left between two films, or half way to a step
+  const settle = () => { clearTimeout(settling); if (hop.on || st.on) return; settling = setTimeout(() => {
+    if (touch || hop.on || st.on || busy()) return; const s = stops(), y = scrollY, a = s.findIndex((v) => v.work), b = s.findLastIndex((v) => v.film), wide = pages.matches;
+    if (y >= pos(0) - 4 && y <= pos(5.3)) { const to = clamp(Math.round((y - pos(0)) / (pos(1) - pos(0))), 0, 5); if (Math.abs(pos(to) - y) > 4) stepTo(to); return; }
+    const i = s.reduce((m, v, k) => (Math.abs(v.y - y) < Math.abs(s[m].y - y) ? k : m), 0), far = Math.abs(s[i].y - y); if (far <= 4) return;
+    const firm = y < s[2].y || (wide && y < s[a].y) || (y >= s[a].y && y <= s[b + 1].y); if (!firm && (!wide || far > innerHeight * 0.12 || performance.now() - nudge.last < 600)) return; go(i, s);
+  }, 190); };
+  // a swing of the finger that runs on into the films or the walk ends at their first picture, it does not rush through them
+  const gate = () => { const was = before_, y = before_ = scrollY; if (touch || hop.on || st.on || performance.now() - flung > 4000) return; const s = stops(), f = s.filter((v) => v.film), zones = [[f[0].y, f.at(-1).y, () => go(s.indexOf(f[0]), s), () => go(s.indexOf(f.at(-1)), s)], [pos(0), pos(5), () => stepTo(0), () => stepTo(5)]]; for (const [a, b, top, end] of zones) { if (was < a - 4 && y > a + 4) return top(); if (was > b + 4 && y < b - 4) return end(); } };
+  addEventListener('scroll', () => { gate(); settle(); }, { passive: true }); addEventListener('resize', () => { if (st.on) stepTo(st.step); settle(); });
 }
 // the opening: the name glides into the glass and the glass opens. When the line has been pulled down, the words and buttons around it follow
 dock.k = 0; const rim = $('.rim') || bar;
@@ -85,8 +112,8 @@ const tale = calm ? null : gsap.timeline({ paused: true, onUpdate() { mark?.styl
   .fromTo(bar, { '--open': 0 }, { '--open': 1, duration: 0.8, ease: 'power3.inOut' }, 0.92).fromTo('#nav a', { opacity: 0, x: (i) => (1.5 - i) * 22 }, { opacity: 1, x: 0, duration: 0.36, stagger: { each: 0.04, from: 'center' } }, 1.34).fromTo('#bar .pill, .burger', { opacity: 0 }, { opacity: 1, duration: 0.3 }, 1.4);
 const say = calm ? null : gsap.timeline({ paused: true }).fromTo('#say .lead > *', { autoAlpha: 0, y: 22 }, { autoAlpha: 1, y: 0, duration: 0.7, stagger: 0.09 }, 0.1).fromTo('#say .tie path', { strokeDashoffset: 1 }, { strokeDashoffset: 0, duration: 0.7, ease: 'power2.inOut' }, 0.35).fromTo('#say .made', { autoAlpha: 0, x: -10 }, { autoAlpha: 1, x: 0, duration: 0.6 }, 0.7).fromTo('#edge .from, #say .down, #edge .spot', { autoAlpha: 0 }, { autoAlpha: 1, duration: 0.7, stagger: 0.08 }, 0.8);
 if (calm) { dock.k = 1; dress(); }
-// the planet hangs on the scrollbar: this one number, 0 to 5, is where the walk from Brief to Read stands. The planet asks for it anew for every picture it draws
-const lane = { top: 0, long: 1 }, survey = () => { lane.top = process.offsetTop; lane.long = Math.max(1, process.offsetHeight - innerHeight); }, where = () => clamp((scrollY - lane.top) / lane.long * 5.6 - 0.25, 0, 5);
+// this one number, 0 to 5, is where the walk from Brief to Read stands: the movement under way (st), or the scrollbar. The planet asks for it anew for every picture it draws
+const lane = { top: 0, long: 1 }, survey = () => { lane.top = process.offsetTop; lane.long = Math.max(1, process.offsetHeight - innerHeight); }, where = () => clamp(((st.on ? st.y : scrollY) - lane.top) / lane.long * 5.6 - 0.25, 0, 5);
 function read() {
   asked = false; survey();
   bar.classList.toggle('dark', dim.some((d) => { const r = d.getBoundingClientRect(); return r.top <= 24 && r.bottom > 42; })); if (calm) return;
@@ -101,17 +128,6 @@ new IntersectionObserver((all, me) => { if (!all.at(-1).isIntersecting) return; 
 
 const ask = () => { if (!asked) { asked = true; requestAnimationFrame(read); } }; addEventListener('scroll', ask, { passive: true }); addEventListener('resize', () => { measure(); ask(); });
 if (calm) STEPS.forEach((li, i) => $('button', li).addEventListener('click', () => show(i))); show(0);
-// ---------------------------------------------------------------- from idea to launch: in here nothing stands between the scrollbar and the astronaut. The page scrolls as the visitor scrolls it, and he walks as far and as fast as it goes. An arrow key or a name in the bar takes him to a step; any turn of the wheel or touch takes over at once
-const pos = (i) => process.offsetTop + (process.offsetHeight - innerHeight) * (i + 0.25) / 5.6, st = { on: false, tween: null, y: 0, to: 0 };
-function stepTo(i) { const y = pos(i); st.tween?.kill(); st.on = true; st.to = i; st.y = scrollY; const far = Math.abs(y - st.y) / (pos(1) - pos(0)); st.tween = gsap.to(st, { y, duration: clamp(0.65 + far * 0.25, 0.3, 1.4), ease: (t) => t * 0.55 + (0.5 - Math.cos(Math.PI * t) / 2) * 0.45, onUpdate() { scrollTo({ top: st.y, behavior: 'instant' }); }, onComplete() { st.on = false; } }); }
-function stepNext(dir) { if (st.on) return clamp(st.to + dir, 0, 5); const y = scrollY, near = 6, top = process.offsetTop; if (dir > 0) { if (y < top - 2) return null; const i = [0, 1, 2, 3, 4, 5].find((k) => pos(k) > y + near); return i === undefined ? null : i; } if (y <= top + near) return null; for (let k = 5; k >= 0; k--) if (pos(k) < y - near) return k; return null; }
-if (!calm) {
-  const mine = () => { if (!st.on) return; st.tween.kill(); st.on = false; }; for (const t of ['wheel', 'touchstart']) addEventListener(t, mine, { passive: true });
-  addEventListener('keydown', (e) => { if (e.defaultPrevented || e.altKey || e.ctrlKey || e.metaKey || busy() || e.target.closest?.('input, textarea, select, [contenteditable]')) return; const on = e.target.closest?.('button, a, summary'), dir = e.key === 'ArrowDown' || e.key === 'PageDown' ? 1 : e.key === 'ArrowUp' || e.key === 'PageUp' ? -1 : e.key === ' ' && !on ? (e.shiftKey ? -1 : 1) : 0; if (!dir) return; if (!st.on && (scrollY < process.offsetTop - 2 || scrollY > $('#words').offsetTop + 6)) return; const to = stepNext(dir); if (to !== null) { e.preventDefault(); if (!e.repeat && (!st.on || to !== st.to)) stepTo(to); } });
-  STEPS.forEach((li, i) => $('button', li).addEventListener('click', () => stepTo(i)));
-}
-
-
 // ---------------------------------------------------------------- the planet: built shortly before it is seen, drawn only while it is
 const globe = $('#globe'); let seen = false;
 if (!navigator.connection?.saveData) scene.then((ok) => { if (ok) setTimeout(() => import('./suit.js').then(({ SMALL }) => SMALL.forEach((f) => fetch('./textures/' + f, { priority: 'low' }).catch(() => {}))).catch(() => {}), 800); });       // the astronaut of the planet is the same body as the opening: his two lighter sheets come quietly after the opening, so that "Process" in the menu does not lead to an empty sky

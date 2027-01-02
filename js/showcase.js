@@ -32,7 +32,7 @@ function build() {
 function open(i) { const d = $(`#w-${shown[i].id}`); if (d) d.showModal(); }
 
 // the row: the middle card full size, the others smaller, side by side, fading out towards the edges. It is a ring: after the last project comes the first again. Worked out in pixels, so it fits every width
-const SCALE = [1, 0.66, 0.54, 0.46, 0.4], FADE = [1, 1, 0.55, 0.22, 0]; let seen = [], aimed = -1;
+const SCALE = [1, 0.66, 0.54, 0.46, 0.4], FADE = [1, 1, 0.55, 0.22, 0]; let seen = [], aimed = -1, moved = -1e9;
 function place(now) {
   const W = deck.clientWidth, H = deck.clientHeight, narrow = innerWidth <= 820, n = cards.length; deck.classList.toggle('rail', narrow);
   if (narrow) { cards.forEach((c) => { for (const k of ['transform', 'opacity', 'width', 'height', 'zIndex', 'pointerEvents']) c.style[k] = ''; c.classList.remove('on'); c.removeAttribute('aria-hidden'); c.style.removeProperty('--wash'); }); mark(); return; }
@@ -47,7 +47,7 @@ function place(now) {
   mark();
 }
 function mark() { $$('button', dots).forEach((b, i) => b.setAttribute('aria-current', i === at)); $('.now', root).textContent = `${pad(at + 1)} / ${pad(shown.length)}`; }
-const go = (i) => { const n = cards.length; if (!n) return; at = (i % n + n) % n; place(); if (deck.classList.contains('rail')) { const c = cards[at]; aimed = at; deck.scrollTo({ left: c.offsetLeft - (deck.clientWidth - c.offsetWidth) / 2, behavior: calm ? 'instant' : 'smooth' }); } };       // on a phone the row itself is moved
+const go = (i) => { const n = cards.length; if (!n) return; const now = performance.now(); deck.classList.toggle('quick', now - moved < 800); moved = now; at = (i % n + n) % n; place(); if (deck.classList.contains('rail')) { const c = cards[at]; aimed = at; deck.scrollTo({ left: c.offsetLeft - (deck.clientWidth - c.offsetWidth) / 2, behavior: calm ? 'instant' : 'smooth' }); } };       // on a phone the row itself is moved
 
 // filter chips: only when there is more than one kind of work
 function chipsFor() {
@@ -72,13 +72,5 @@ chipsFor(); build(); new ResizeObserver(() => place(true)).observe(deck);
 // let the carousel come up when it is reached (the css does the moving, see .deck.in)
 if (calm) deck.classList.add('in'); else new IntersectionObserver((all, me) => { if (!all.at(-1).isIntersecting) return; me.disconnect(); deck.classList.add('in'); }, { threshold: 0.2 }).observe(deck);
 
-// the cards move on by themselves every two seconds while the section is in view; whoever touches them, or opens one, gets four quiet seconds
-{
-  let seen = false, touched = 0; const stir = () => { touched = performance.now(); };
-  for (const t of ['pointerdown', 'keydown', 'wheel', 'touchstart']) root.addEventListener(t, stir, { passive: true });
-  new IntersectionObserver((all) => { seen = all.at(-1).isIntersecting; }, { threshold: 0.5 }).observe(root);
-  if (!calm) setInterval(() => {
-    if (!seen || document.hidden || $('dialog[open]') || performance.now() - touched < 4000 || drag.on || !cards.length) return;
-    go(at + 1);
-  }, 2000);
-}
+// for the page (js/site.js): on wide screens one scroll is one project. can: is there one in this direction? After the last one, and before the first, the page goes on. enter: whoever comes from above begins at the first project, whoever comes from below at the last (set while the row is out of sight)
+export const work = { can: (dir) => !deck.classList.contains('rail') && !$('dialog[open]') && at + dir >= 0 && at + dir < cards.length, go: (dir) => go(at + dir), enter: (dir) => { const r = deck.getBoundingClientRect(); if (deck.classList.contains('rail') || (r.top < innerHeight && r.bottom > 0)) return; at = dir > 0 ? 0 : cards.length - 1; place(true); } };
