@@ -92,7 +92,7 @@ export class Stride {
   }
   // ---- turning back: he turns where he stands, in four little steps, and faces the way he came from
   around() { const o = {}; for (const S of 'RL') { const a = this.planted(this.foot[S]); o[S] = [a.a - this.s, a.l]; } this.mode = 'turn'; this.t = 0; this.turn = { o, from: this.dir > 0 ? 0 : Math.PI, order: [this.lead, other(this.lead), this.lead, other(this.lead)] }; this.act = null; }
-  pivot() { if (this.t < TURN) return; const o = this.turn.o, k = Math.PI; this.dir = -this.dir; this.psi = this.dir > 0 ? 0 : Math.PI; for (const S of 'RL') { const [oa, ol] = o[S], a = this.s - oa, l = -ol; this.foot[S] = { H: a - this.dir * FLAT, l, roll: 0 }; } this.mode = 'idle'; this.t = 0; this.time = 0; this.nextAct = 2; }
+  pivot() { if (this.t < TURN) return; const o = this.turn.o; this.dir = -this.dir; this.psi = this.dir > 0 ? 0 : Math.PI; for (const S of 'RL') { const [oa, ol] = o[S], a = this.s - oa, l = -ol; this.foot[S] = { H: a - this.dir * FLAT, l, roll: 0 }; } this.mode = 'idle'; this.t = 0; this.time = 0; this.nextAct = 2; }
   angleOf(S, t) {       // the heading of one foot during a turn: it takes its two steps at the times of TURNS
     let psi = 0, last = 0; const list = this.turn.order; for (let i = 0; i < 4; i++) { if (list[i] !== S) continue; const [t0, t1, to] = TURNS[i], u = clamp((t / TURN - t0) / (t1 - t0)); psi = mix(last, to, soft(0, 1, u)); last = to; if (u < 1) return { psi, air: Math.sin(Math.PI * u) ** 1.1 }; psi = to; } return { psi, air: 0 };
   }

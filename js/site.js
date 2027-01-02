@@ -6,7 +6,7 @@ const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [..
 const root = document.documentElement, bar = $('#bar'), nav = $('#nav'), burger = $('.burger'), people = $('#people'), process = $('#process');
 
 // ---------------------------------------------------------------- loading: the three bars of the E fill up while the desert is prepared. Then the name glides into the header and the astronaut sets off
-const LANDED = 3.0, LENGTH_ = 3.6, scene = import('./main.js').then(() => true, (e) => { console.info('No scene here:', e.message); return false; }), still = () => { const n = $('#scene noscript'); if (n) n.outerHTML = n.textContent; };       // a finished picture stands in where the scene cannot
+const LANDED = 3.0, LENGTH_ = 3.6, scene = import('./main.js').then(() => true, (e) => { console.info('No scene here:', e.message); return false; }), still = () => { const n = $('#scene noscript'); if (n) n.outerHTML = n.textContent; root.dataset.scene = 'still'; };       // a finished picture stands in where the scene cannot
 let begun = false, seated = false;
 if (root.classList.contains('loading')) open(); else { $('#mark').remove(); $('#wait').remove(); walk.skip = walk.go = begun = seated = true; scene.then((ok) => ok || still()); }
 async function open() {
@@ -95,33 +95,8 @@ function read() {
 function show(i) { if (i === step) return; step = i; STEPS.forEach((li, k) => { li.classList.toggle('now', k === i); li.classList.toggle('past', k < i); $('button', li).toggleAttribute('aria-current', k === i); }); bars.forEach((b, k) => b.classList.toggle('past', k <= i)); if (calm) planet?.turn(turn = i); }
 const slow = (t) => { t = clamp(t); return t * t * (3 - 2 * t); }, mix = (a, b, t) => a + (b - a) * t;
 
-// two sections play by themselves: the people, and the way from idea to launch. When nobody scrolls, the page glides on at a walking pace and stops at the last picture. The visitor always comes first: a wheel, a finger or a key takes over at once,
-// a click or a tap makes it stay where it is, and whoever scrolls back is left in peace
-const rides = [], ride = { on: null, y: 0, v: 0, since: 0, last: scrollY, down: false, held: false, touch: false };       // pace: screens a second
-const hands = (e) => { ride.on = null; ride.since = performance.now(); if (e.type === 'touchstart') ride.touch = true; if (e.type === 'wheel') { ride.held = false; ride.down = e.deltaY > 0; } if (e.type === 'touchmove') ride.held = false; if (e.type === 'click') ride.held = true; };
-function glide(ms) {
-  const y = scrollY, now = performance.now(), s = Math.min(ms, 60) / 1000;
-  if (ride.on) {
-    if (Math.abs(y - ride.y) > 4 || busy()) { ride.on = null; ride.since = now; return; } const left = ride.to - ride.y; if (left < 0.5) { ride.on = null; ride.last = y; return; }
-    ride.v += (Math.min(ride.on.pace * innerHeight, left * 1.6 + 12) - ride.v) * (1 - Math.exp(-s * 2.2)); ride.y = Math.min(ride.to, ride.y + ride.v * s); scrollTo({ top: ride.y, behavior: 'instant' }); ride.last = scrollY; return;
-  }
-  if (Math.abs(y - ride.last) > 0.5) { ride.down = y > ride.last; ride.last = y; ride.since = now; return; }
-  if (!ride.down || ride.held || ride.touch || now - ride.since < 900 || busy()) return;
-  for (const o of rides) { const top = o.box.offsetTop, to = top + (o.box.offsetHeight - innerHeight) * o.end; if (y > top - innerHeight * 0.3 && y < to - 8) { ride.on = o; ride.to = to; ride.y = y; ride.v = 0; return; } }
-}
-// a hard turn of the wheel does not shoot past the last step: it comes to rest there once, the next turn goes on
-let caught = 0, turned = 0;
-const brake = (e) => {
-  if (e.ctrlKey || e.deltaY <= 0) return; const now = performance.now(), d = e.deltaY * (e.deltaMode === 1 ? 33 : e.deltaMode === 2 ? innerHeight : 1), last = process.offsetTop + (process.offsetHeight - innerHeight) * rides[0].end, quiet = now - turned > 160; turned = now;
-  if (caught && scrollY < last - 60) caught = 0; if (!caught && scrollY > last - innerHeight * 3 && scrollY < last - 2 && scrollY + d >= last) { caught = now; e.preventDefault(); scrollTo({ top: last, behavior: 'smooth' }); } else if (caught && !quiet && now - caught < 1100) e.preventDefault(); else if (caught && now - caught < 350) e.preventDefault();
-};
-if (!calm) {
-  for (const t of ['wheel', 'touchstart', 'touchmove', 'keydown', 'click']) addEventListener(t, hands, { passive: true }); for (const t of ['touchend', 'touchcancel']) addEventListener(t, () => { ride.touch = false; ride.since = performance.now(); }, { passive: true });
-  gsap.ticker.add((_, ms) => glide(ms));
-}
-
 // the pictures further down are fetched while the services are on the screen, so nobody scrolls faster than they load
-new IntersectionObserver((all, me) => { if (!all.at(-1).isIntersecting) return; me.disconnect(); $$('#contact img, .crew img').forEach((i) => { i.fetchPriority = 'auto'; i.loading = 'eager'; }); }, { rootMargin: '120% 0px' }).observe(people);
+new IntersectionObserver((all, me) => { if (!all.at(-1).isIntersecting) return; me.disconnect(); $$('#contact img').forEach((i) => { i.fetchPriority = 'auto'; i.loading = 'eager'; }); }, { rootMargin: '120% 0px' }).observe(people);
 
 
 const ask = () => { if (!asked) { asked = true; requestAnimationFrame(read); } }; addEventListener('scroll', ask, { passive: true }); addEventListener('resize', () => { measure(); ask(); });

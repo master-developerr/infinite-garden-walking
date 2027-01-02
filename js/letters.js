@@ -1,4 +1,4 @@
-// The headline: real text in the page's own typeface, under the canvas, so it is sharp at every size and zoom. Every letter hangs on its own spring and follows the planet; the canvas above draws rope and Earth.
+// The headline: real text in the page's own typeface, under the canvas, so it is sharp at every size and zoom. Every letter hangs on its own spring and follows the planet; the canvas above draws the Earth.
 import * as THREE from 'three';
 
 const PX = 200, WEIGHT = 690, FONT = `${WEIGHT} ${PX}px "Red Hat Display"`, TEXT = 'Colouring your growth.';
@@ -16,7 +16,7 @@ export class Letters {
     this.list = this.all.filter((l) => !l.planet); this.state = this.list.map(() => ({ y: 0, v: 0, r: 0, w: 0 })); this.build(); return this;
   }
   build() {
-    const scene = document.querySelector('#scene'), make = (into, name) => { const e = document.createElement('i'); if (name) e.className = name; into.append(e); return e; }, sheet = (id) => { const e = document.createElement('div'); e.id = id; e.className = 'says'; e.ariaHidden = 'true'; scene.prepend(e); return e; };
+    const scene = document.querySelector('#scene'), make = (into, name) => { const e = document.createElement('i'); if (name) e.className = name; into.append(e); return e; }, sheet = (id) => { const e = document.createElement('div'); e.id = id; e.className = 'says'; e.ariaHidden = 'true'; e.style.display = 'none'; scene.prepend(e); return e; };
     this.box = sheet('says'); this.glow = sheet('shine'); const stops = Array.from({ length: 41 }, (_, i) => css(ramp(i / 40))).join(); for (const e of [this.box, this.glow]) e.style.setProperty('--hues', `linear-gradient(90deg, ${stops})`);
     for (const l of this.list) { l.node = make(this.box); l.ink = make(l.node, 'ink'); l.ink.textContent = l.ch; if (l.bright) { l.hue = make(l.node, 'hue'); l.halo = make(this.glow, 'hue'); l.hue.textContent = l.halo.textContent = l.ch; } }
   }
@@ -29,9 +29,6 @@ export class Letters {
   }
   colour(t) { return css(ramp(t)); }
   reset(y) { for (const s of this.state) { s.y = y; s.v = s.r = s.w = 0; } }
-  step(dt, y, vy) {       // the planet pulls the letters down with it; those further away follow a little later and swing
-    this.state.forEach((s, i) => { const l = this.list[i], away = l.cx - this.planet.x, far = Math.abs(away) / (this.em * 5), f = 17 - 7 * Math.min(1, far), a = (y - s.y) * f * f - s.v * 2 * 0.42 * f; s.v += a * dt; s.y += s.v * dt; const lag = (y - s.y) * Math.sign(away) / this.em * 0.6; s.w += ((lag - s.r) * 180 - s.w * 9) * dt; s.r += s.w * dt; });
-  }
   // lift: metres above their place; front: how far the colour has run from the planet (0 to 1); lens: the camera, once it moves; seen: false when they are out of the picture
   draw(lift, front, lens, seen, power) {
     const now = this.shown, { m } = this.page, put = (key, v, f) => { if (now[key] !== v) { now[key] = v; f(v); } }; put('seen', seen, (v) => { this.box.style.display = this.glow.style.display = v ? '' : 'none'; }); if (!seen) return; let busy = false;

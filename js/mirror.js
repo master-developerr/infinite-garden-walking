@@ -1,4 +1,4 @@
-// What stands close to the visor, seen from the visor: gloves, chest, rope, planet and the coloured words. Six small pictures round the helmet, one or two of them renewed per frame. The desert behind them comes from js/bake.js.
+// What stands close to the visor, seen from the visor: gloves, chest, planet and the coloured words. Six small pictures round the helmet, one or two of them renewed per frame. The desert behind them comes from js/bake.js.
 import * as THREE from 'three';
 
 export class Mirror {

@@ -6,11 +6,10 @@ import { Suit, two } from './suit.js';
 import { ahead, bake, idle } from './bake.js';
 import { Stride } from './stride.js';
 import { Wind } from './wind.js';
-import { LONG } from './gait.js';
 
 const R = 48, K = R / 8, STEP = 0.465 / K, PHI = 65 * Math.PI / 180;       // STEP: the angle from one thing to the next; PHI: the astronaut walks to the right and a little towards us
 const UP = new THREE.Vector3(0, 1, 0), AXIS = new THREE.Vector3(-Math.cos(PHI), 0, Math.sin(PHI));       // turning about AXIS brings what lies ahead up to the boots
-const STAND = 0;       // the astronaut is the jointed body of the opening (js/suit.js), walked by js/stride.js
+// the astronaut is the jointed body of the opening (js/suit.js), walked by js/stride.js
 const INK = '#14213a', PAPER = '#ffffff', HUE = '#dc2f6c', STEEL = '#f5a3bf';
 export const COLOURS = ['#dc2f6c', '#b8329b', '#8b3d9f', '#5b3bd0', '#1f38d3', '#2f7be6'], LIGHT = ['#f5a3bf', '#e6a0da', '#c9a0dc', '#aa9af0', '#8d9cf5', '#9fc8f7'];       // one hue for each step, from pink to blue: pink, magenta, violet, indigo, blue, sky. LIGHT: the same, paler
 const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v)), soft = (a, b, v) => { const t = clamp((v - a) / (b - a)); return t * t * (3 - 2 * t); };
@@ -121,7 +120,7 @@ export async function planet(canvas, { calm = false, still = async () => {} } = 
   //  E  very faint, large, slow haze far behind the path, for depth
   //  F  a few streaks that cross close in front of the boots
   const NA = Math.round(64 * Q), ND = Math.round(24 * Q), NE = Math.round(22 * Q), NF = Math.max(4, Math.round(8 * Q)), N = NA + ND + NE + NF, oD = NA, oE = NA + ND, oF = NA + ND + NE, X0 = -7, X1 = 5.5, XW = X1 - X0;
-  const air = cloud(N), hz = cloud(N, sandFar, 2), ax = new Float32Array(N), al = new Float32Array(N), ay = new Float32Array(N), avx = new Float32Array(N), avl = new Float32Array(N), avy = new Float32Array(N), thr = new Float32Array(N), ph = new Float32Array(N); let low = 0, hold = 0;
+  const air = cloud(N), hz = cloud(N, sandFar, 2), ax = new Float32Array(N), al = new Float32Array(N), ay = new Float32Array(N), avx = new Float32Array(N), avl = new Float32Array(N), avy = new Float32Array(N), thr = new Float32Array(N), ph = new Float32Array(N); let low = 0;
   const sow = (i, anywhere) => {
     ax[i] = anywhere ? rnd(X0, X1) : (i < oE ? X0 : 0) + rnd(0, 1.2); ph[i] = Math.random() * 6.28; avx[i] = avl[i] = avy[i] = 0; air.tone[i] = rnd(0.15, 0.95);
     if (i < oD) { al[i] = rnd(-2.2, 2.6); ay[i] = gy(ax[i], al[i]) + 0.003; air.size[i] = Math.random() < 0.2 ? rnd(0.034, 0.05) : rnd(0.02, 0.032); air.stretch[i] = rnd(2, 3.6); air.age[i] = rnd(0.35, 0.55); air.gain[i] = 1.0; air.tone[i] = Math.random() < 0.5 ? rnd(0.05, 0.25) : rnd(0.8, 1); thr[i] = rnd(0.42, 0.80); }
@@ -193,6 +192,6 @@ export async function planet(canvas, { calm = false, still = async () => {} } = 
     turn(u, now_ = calm) { goal = u * SQ; step = Math.round(u); if (now_) { stride.snap(goal); pose(0.016, true); draw(); } },       // u: 0 to 5, in steps
     run(v) { on = v && !calm; last = 0; renderer.setAnimationLoop(on ? frame : null); },
     advance(sec) { for (let t = 0; t < sec - 1e-6; t += 1 / 60) { now += 1 / 60; pose(1 / 60); } draw(); },       // for the tests: time passes at 60 frames a second
-    redraw: () => draw(), puff, prints, renderer, suit, stride, wind, sand, sandFar, air, hz, D, scene, sands: () => { let low_ = 0, skip = 0, wisp = 0, dust = 0; for (let i = 0; i < oD; i++) { if (ay[i] - gy(ax[i], al[i]) < 0.036) low_++; } for (let i = oD; i < oE; i++) if (air.age[i] < 9) wisp++; for (let k = 0; k < DUST; k++) if (D.age[k] < 9) dust++; return { grains: oD, nearGround: low_ / oD, wisps: wisp, dust, total: N, gust: wind.g, t: wind.t, next: wind.next }; }, look: () => ({ angle, step, tris: renderer.info.render.triangles }),
+    redraw: () => draw(), puff, prints, renderer, suit, stride, wind, sand, sandFar, air, hz, D, scene, sands: () => { let low_ = 0, wisp = 0, dust = 0; for (let i = 0; i < oD; i++) { if (ay[i] - gy(ax[i], al[i]) < 0.036) low_++; } for (let i = oD; i < oE; i++) if (air.age[i] < 9) wisp++; for (let k = 0; k < DUST; k++) if (D.age[k] < 9) dust++; return { grains: oD, nearGround: low_ / oD, wisps: wisp, dust, total: N, gust: wind.g, t: wind.t, next: wind.next }; }, look: () => ({ angle, step, tris: renderer.info.render.triangles }),
   };
 }

@@ -25,7 +25,7 @@ function build() {
     el.addEventListener('click', () => { if (drag.moved) return; if (i === at) open(i); else go(i); });
     deck.append(el); return el;
   });
-  dots.innerHTML = shown.map((p, i) => `<button type="button" aria-label="${esc(p.title)}"></button>`).join(''); $$('button', dots).forEach((b, i) => b.addEventListener('click', () => go(i)));
+  dots.innerHTML = shown.map((p) => `<button type="button" aria-label="${esc(p.title)}"></button>`).join(''); $$('button', dots).forEach((b, i) => b.addEventListener('click', () => go(i)));
   at = clamp(at, 0, total - 1); seen = []; place(true);
 }
 function open(i) { const d = $(`#w-${shown[i].id}`); if (d) d.showModal(); }
