@@ -8,7 +8,7 @@ sys.path.insert(0, os.path.dirname(__file__)); from sdf import *; from views imp
 Q = float(sys.argv[1]) if len(sys.argv) > 1 and __name__ == '__main__' else 1.0
 A = lambda *v: np.array(v, F)
 ARMB, LEGB = ['Upper', 'Fore', 'Hand', 'A0', 'B0', 'A1', 'B1', 'A2', 'B2', 'A3', 'B3', 'Thumb', 'Tip'], ['Thigh', 'Shin', 'Foot', 'Toe']       # fingers 0 (little) to 3 (index), two bones each
-BONES = ['Hips', 'Chest', 'Head']+[b+'R' for b in ARMB]+[b+'L' for b in ARMB]+[b+'R' for b in LEGB]+[b+'L' for b in LEGB]; bi = BONES.index; EASE = 1.
+BONES = ['Hips', 'Chest', 'Head']+[b+'R' for b in ARMB]+[b+'L' for b in ARMB]+[b+'R' for b in LEGB]+[b+'L' for b in LEGB]+['ClavR', 'BallR', 'ClavL', 'BallL']; bi = BONES.index; EASE = 1.
 CLOTH, SHELL, DARK, GOLD, GREY, RED, METAL, PANEL = range(8)
 J = {'Hips': A(0, 1.00, -.02), 'Chest': A(0, 1.17, -.01), 'Neck': A(0, 1.625, -.015), 'Shoulder': A(.222, 1.500, .004), 'Elbow': A(.306, 1.280, .004), 'Wrist': A(.357, 1.022, -.082), 'Hip': A(.112, .965, -.02), 'Knee': A(.167, .525, -.016), 'Ankle': A(.190, .125, .045)}
 R_ = np.random.default_rng(5); DIR = R_.normal(size=(24, 3)).astype(F); DIR /= np.linalg.norm(DIR, axis=1, keepdims=True); PH = (R_.random(24)*6.283).astype(F)
@@ -36,13 +36,16 @@ def facing(q, dt, da, dl):                                      # roughly which 
 def mix3(q, nx, nz, m, F_, S_, B_):                             # the three views, each where it looks straight on
     f, b, s = np.maximum(-nz, 0)**2.2, np.maximum(nz, 0)**2.2, np.maximum(nx, 0)**2.2*(m > 0); t = f+b+s+1e-3; k = np.where(m == 0, st(np.abs(nz), .22, .60), 1); return (F_*f+B_*b+S_*s)/t*k
 def ring(v, w): return np.exp(-(v/w)**2)
-def suit_(P, low):                                              # cut 8 to 10 % wider than the body; the folds come from tools/drape.py, which lets the cloth hang
+TOP = 1.432                                                     # the armpit: below it sleeve and chest are two walls that only lie on each other
+def suit_(P, low, whole=False):                                              # cut 8 to 10 % wider than the body; the folds come from tools/drape.py, which lets the cloth hang
     q = sym(P); dt, da, dl = torso(P), arm(q), leg(q); n1, n2 = wob(P, 9, 0), wob(P, 23, 1); s = J['Shoulder']; u, L = seg(q, s, J['Elbow']); v, M_ = seg(q, J['Elbow'], J['Wrist']); y = P[..., 1]; u, v = u*L, v*M_
     fa = .0085*EASE+n1*.0012+.005*st(v, .185, .197)*st(v, .262, .250)-.0035*ring(v-.188, .006)                      # hem of the sleeve, the seam round the upper arm
     if low: return smax(smax(da-fa, v-.243, .010), HEM-.012-u, .006)*.85
     fl = .0095*EASE+.0050*st(y, .50, .66)*st(y, 1.0, .90)+n1*.0014+.0035*ring(y-.525, .085)*st(-(P[..., 2]+.02), -.02, .06)-.009*st(y, .215, .140)
     ft = (.0085+.0035*st(y, 1.08, 1.0))*EASE*st(q[..., 0]*0+np.abs(y-1.11), .0, .06)*st(y, 1.64, 1.52)+n1*.0016-.002*ring(y-1.086, .006); leg_ = smax(dl-fl, .134-y, .010); up = smax(smax(da-fa, u-HEM, .006), 1.30-y, .004)
-    return smin(smin(dt-ft, leg_, .035), up, .010)*.85
+    chest_ = smin(dt-ft, leg_, .035); d = smin(chest_, up, .010)*.85
+    if whole: return d, chest_*.85, up*.85, dt-da
+    return smax(d, -smax(smax(np.abs(dt-da)*.5-.010, y-TOP, .012), 1.262-y, .004), .006)
 def cloth(P): return suit_(P, False)
 def sleeve(P): return suit_(P, True)
 def face(P, a, b): return smax(a, b, .006)
@@ -150,11 +153,28 @@ PARTS = [('cloth', cloth, (-.42, .11, -.23), (.42, 1.67, .21), .0106, CLOTH, Non
     ('ports', ports, (.03, 1.13, -.23), (.16, 1.32, -.13), .0050, DARK, 'Chest', 1), ('couple', couple, (.05, 1.11, -.26), (.18, 1.32, -.15), .0050, METAL, 'Chest', 1), ('hose', hose, (.07, 1.05, -.26), (.29, 1.30, .20), .0075, CLOTH, 'Chest', 1),
     ('glove', glove, W_-A(.10, .21, .16), W_+A(.10, .06, .11), .0052, GREY, 'Glove', 1), ('boot', boot, K_+A(-.12, -.11, -.26), K_+A(.13, .155, .12), .0080, CLOTH, 'Boot', 1), ('sole', sole, K_+A(-.12, -.14, -.27), K_+A(.13, -.07, .13), .0062, GREY, 'Boot', 1)]
 FINE = ('shell', 'chestp', 'rim', 'clip', 'packd', 'packv', 'buckles', 'buckle', 'strap', 'belt', 'knobs', 'couple', 'ports', 'pods')
+def links(T): e = np.concatenate([T[:, [0, 1]], T[:, [1, 2]], T[:, [2, 0]]]); return np.unique(np.sort(e, 1), axis=0)
+def armhole(V, T):                                              # closes the gap that the mesh needed: both walls go out to where sleeve and chest really are, so at rest they lie inside each other and nothing is missing once the arm goes up
+    V = V.copy(); E = links(T); near_ = (V[:, 0] > .10) & (V[:, 1] > 1.245); k = np.bincount(E.ravel(), minlength=len(V)); d, c, a, g = suit_(V, False, True); on = near_ & (g > 0) & (V[:, 1] > 1.29)
+    for i in range(14):
+        m = np.stack([np.bincount(E[:, 0], V[E[:, 1], q], len(V))+np.bincount(E[:, 1], V[E[:, 0], q], len(V)) for q in range(3)], 1)/np.maximum(k, 1)[:, None]; d, c, a, _ = suit_(V, False, True); hid = near_*st(-d, .001, .008)
+        V = V+((m-V)*(.5*hid*(i < 12))[:, None]).astype(F); d, c, a, _ = suit_(V, False, True); f = lambda q: suit_(q, False, True)[1:3]; h = .004
+        G = np.stack([np.stack(f(V+np.eye(3, dtype=F)[q]*h))-np.stack(f(V-np.eye(3, dtype=F)[q]*h)) for q in range(3)], -1); G /= np.maximum(np.linalg.norm(G, axis=-1, keepdims=True), 1e-9); own = np.where(on, a, c); go = np.where(on[:, None], G[1], G[0]); deep = near_*st(-d, .0005, .004)*st(V[:, 1], TOP+.010, TOP-.075)
+        V = V-go*(own*deep*.6)[:, None].astype(F)
+    return V.astype(F), on
+def reach(V, T, on):                                            # how far every point lies from the armhole, measured over the cloth: sleeve plus, chest minus
+    E = links(T); L = np.linalg.norm(V[E[:, 0]]-V[E[:, 1]], axis=1); d = np.full(len(V), 9., F); x = on[E[:, 0]] != on[E[:, 1]]
+    for i in (0, 1): np.minimum.at(d, E[x, i], L[x]*.5)
+    for _ in range(60): np.minimum.at(d, E[:, 0], d[E[:, 1]]+L); np.minimum.at(d, E[:, 1], d[E[:, 0]]+L)
+    d = np.minimum(d, .4)*np.where(on, 1, -1); k = np.maximum(np.bincount(E.ravel(), minlength=len(V)), 1)
+    for _ in range(6): d = d*.5+.5*(np.bincount(E[:, 0], d[E[:, 1]], len(V))+np.bincount(E[:, 1], d[E[:, 0]], len(V)))/k
+    return d, V[E[x]].mean(1)
+def clav(V): return st(np.abs(V[:, 0]), .065, .185)*st(V[:, 1], 1.33, 1.47)       # what the collarbone carries: the top of the chest beside the neck, and the straps on it
 def pair(n, a, b, w): return np.full(n, bi(a)), np.full(n, bi(b)), w.astype(F)
-def weigh(V):
-    n = len(V); W = np.zeros((n, len(BONES)), F); q = V; arm_ = st(np.minimum(torso(V), leg(q))-arm(q), -.012, .012)*st(V[:, 1], 1.30, 1.34); s, e = J['Shoulder'], J['Elbow']; u, L = seg(q, s, e); a1 = arm_*st(u*L, -.030, .015); leg_ = st(V[:, 1], 1.030, .880)*st(q[:, 0], .0, .055); l2 = st(V[:, 1], .525+.105, .525-.105); up = st(V[:, 1], .98, 1.14); body = (1-a1)*(1-leg_)
-    for b, x in (('Chest', body*up), ('Hips', body*(1-up)), ('UpperR', a1), ('ThighR', (1-a1)*leg_*(1-l2)), ('ShinR', (1-a1)*leg_*l2)): W[:, bi(b)] += x
-    o = np.argsort(-W, 1)[:, :2]; w = np.take_along_axis(W, o, 1); w /= w.sum(1, keepdims=True); return o[:, 0], o[:, 1], w[:, 1]
+def weigh(V, d):                                                # chest, collarbone, ball of the shoulder (the swing of the arm without its twist), upper arm: every point hangs on three of them at most
+    n = len(V); W = np.zeros((n, len(BONES)), F); u, L = seg(V, J['Shoulder'], J['Elbow']); arm_ = st(d, -.070, .065); twist = st(u*L, .035, .165); c = clav(V); leg_ = st(V[:, 1], 1.030, .880)*st(V[:, 0], .0, .055); l2 = st(V[:, 1], .525+.105, .525-.105); up = st(V[:, 1], .98, 1.14); body = (1-arm_)*(1-leg_)
+    for b, x in (('Chest', body*up*(1-c)), ('ClavR', body*up*c), ('Hips', body*(1-up)), ('BallR', arm_*(1-twist)), ('UpperR', arm_*twist), ('ThighR', (1-arm_)*leg_*(1-l2)), ('ShinR', (1-arm_)*leg_*l2)): W[:, bi(b)] += x
+    o = np.argsort(-W, 1)[:, :3]; w = np.take_along_axis(W, o, 1); w /= w.sum(1, keepdims=True); return o[:, 0], o[:, 1], w[:, 1], o[:, 2], w[:, 2]
 def weigh_glove(V):
     q = hand(V); n = len(V); D = np.stack([finger(q, i) for i in range(4)], 1); i = D.argmin(1); near_ = D[np.arange(n), i]; pal = box(q, (0, .054, 0), (.052, .049, .0215), .0205); th = thumb(q); t = th < np.minimum(near_, pal)-.0015
     J1 = np.stack([bone_(k)[0] for k in range(4)])[i]; J2 = np.stack([bone_(k)[1] for k in range(4)])[i]; g1 = ((q-J1)@curl(FA*.5)); g2 = ((q-J2)@curl((FA+FB)/2)); A_ = np.array([bi(f'A{k}R') for k in range(4)])[i]; B_ = np.array([bi(f'B{k}R') for k in range(4)])[i]
@@ -167,16 +187,18 @@ def make(p):
     if two and lo[0] < 0: k = int(np.ceil(-lo[0]/h)); lo[0] = -(k-1)*h                                                           # so that a row of points lies in the middle
     V, T = mesh(f, lo, hi, h)
     if two and lo[0] < 0: V[np.abs(V[:, 0]) < h*.3, 0] = 0; T = T[(V[T][:, :, 0] >= 0).all(1)]
-    V, T = compact(V, T); N = grad(f, V, h*.45).astype(F); N[V[:, 0] == 0, 0] *= two == 0; N /= np.linalg.norm(N, axis=1, keepdims=True); n = len(V); z = np.zeros(n, F)
-    if bone is None: a, b, w = weigh(V)
+    V, T = compact(V, T); N = grad(f, V, h*.45).astype(F); N[V[:, 0] == 0, 0] *= two == 0; N /= np.linalg.norm(N, axis=1, keepdims=True); n = len(V); z = np.zeros(n, F); b3, w3, on = np.zeros(n, int), z, np.zeros(n, bool)
+    if bone is None:
+        V, on = armhole(V, T); far, hole = reach(V, T, on); a, b, w, b3, w3 = weigh(V, far); m = normals(V, T); k = (V[:, 0] > .10) & (V[:, 1] > 1.245); N[k] = m[k]; print('armhole', hole.min(0).round(3), hole.max(0).round(3))
+    elif name in ('strap', 'clip', 'collar'): a, b, w = pair(n, 'Chest', 'ClavR', clav(V))
     elif bone == 'Sleeve': e = J['Elbow']; q = UE/np.linalg.norm(UE)+UW/np.linalg.norm(UW); a, b, w = pair(n, 'UpperR', 'ForeR', st((V-e)@(q/np.linalg.norm(q)), -.070, .070))
     elif bone == 'Glove': a, b, w = weigh_glove(V)
     elif bone == 'Boot': a, b, w = weigh_boot(V)
     else: a, b, w = pair(n, bone, bone, z)
-    return name, V, T, N, a, b, w, mat, two
+    return name, V, T, N, a, b, w, mat, two, b3, w3, on
 if __name__ == '__main__':
     t = time.time()
     with ThreadPoolExecutor(8) as ex: M = list(ex.map(make, PARTS))
-    o = 0; out = {k: [] for k in 'VTNSWD'}; rows = []
-    for i, (name, V, T, N, a, b, w, mat, two) in enumerate(M): out['V'].append(V); out['T'].append(T+o); out['N'].append(N); out['S'].append(np.stack([a, b, np.full(len(V), mat), np.full(len(V), i)], 1)); out['W'].append(w); out['D'].append(np.full(len(V), two)); o += len(V); rows.append((name, len(V)))
+    o = 0; out = {k: [] for k in 'VTNSWDBUA'}; rows = []
+    for i, (name, V, T, N, a, b, w, mat, two, b3, w3, on) in enumerate(M): out['B'].append(b3); out['U'].append(w3); out['A'].append(on); out['V'].append(V); out['T'].append(T+o); out['N'].append(N); out['S'].append(np.stack([a, b, np.full(len(V), mat), np.full(len(V), i)], 1)); out['W'].append(w); out['D'].append(np.full(len(V), two)); o += len(V); rows.append((name, len(V)))
     out = {k: np.concatenate(v) for k, v in out.items()}; print(o, 'points', len(out['T']), 'triangles of one half', f'{time.time()-t:.0f}s', rows); np.savez('reference/lab/man.npz', **out)

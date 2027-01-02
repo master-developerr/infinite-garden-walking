@@ -2,6 +2,7 @@
 // Click a side card, the arrows, the keys, or drag / swipe to move along. The middle card opens the project.
 import { PROJECTS } from './projects.js';
 const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)], clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
+const src = (f) => `src="./images/work/${f}" srcset="./images/work/${f.replace('.webp', '-m.webp')} 800w, ./images/work/${f} 1200w"`;       // every picture lies there twice: 1200 and 800 (-m) wide
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const ARROW = '<svg viewBox="0 0 22 12" width="22" height="12" aria-hidden="true"><path d="M1 6h19M15.5 1.5 20 6l-4.5 4.5"/></svg>', pad = (n) => String(n).padStart(2, '0');
 
@@ -11,7 +12,7 @@ let shown = PROJECTS.slice(), at = 0, cards = [];
 // the pop-ups, one for each project
 for (const p of PROJECTS) {
   const d = document.createElement('dialog'); d.className = 'sheet case'; d.id = `w-${p.id}`; d.setAttribute('aria-labelledby', `t-${p.id}`);
-  d.innerHTML = `<form method="dialog"><button class="x" aria-label="Close"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="m5 5 10 10M15 5 5 15"/></svg></button></form><h2 id="t-${p.id}">${esc(p.title)}</h2><div class="case-g">${p.images.map((i) => `<img src="./images/work/${i.src}" alt="${esc(i.alt)}" loading="lazy" decoding="async" width="1200" height="800">`).join('')}</div><dl><div><dt>The challenge</dt><dd>${esc(p.challenge)}</dd></div><div><dt>The approach</dt><dd>${esc(p.approach)}</dd></div><div><dt>What we learned</dt><dd>${esc(p.learned)}</dd></div></dl>`;
+  d.innerHTML = `<form method="dialog"><button class="x" aria-label="Close"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="m5 5 10 10M15 5 5 15"/></svg></button></form><h2 id="t-${p.id}">${esc(p.title)}</h2><div class="case-g">${p.images.map((i) => `<img ${src(i.src)} sizes="(max-width: 820px) 46vw, 340px" alt="${esc(i.alt)}" loading="lazy" decoding="async" width="1200" height="800">`).join('')}</div><dl><div><dt>The challenge</dt><dd>${esc(p.challenge)}</dd></div><div><dt>The approach</dt><dd>${esc(p.approach)}</dd></div><div><dt>What we learned</dt><dd>${esc(p.learned)}</dd></div></dl>`;
   d.addEventListener('click', (e) => { if (e.target !== d) return; const r = d.getBoundingClientRect(); if (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom) d.close(); });
   document.body.append(d);
 }
@@ -20,18 +21,18 @@ function build() {
   deck.innerHTML = ''; const total = shown.length;
   cards = shown.map((p, i) => {
     const el = document.createElement('article'); el.className = 'card'; el.setAttribute('aria-roledescription', 'slide'); el.setAttribute('aria-label', `${i + 1} of ${total}: ${p.title}`);
-    el.innerHTML = `<img src="./images/work/${p.cover}" alt="" loading="${i < 3 ? 'eager' : 'lazy'}" decoding="async" draggable="false" width="1200" height="800"><span class="no" aria-hidden="true">${pad(i + 1)}/${pad(total)}</span><span class="wash" aria-hidden="true"></span><div class="info"><h3>${esc(p.title)}</h3><p>${esc(p.kind)}</p><ul class="tags">${p.tags.map((t) => `<li>${esc(t)}</li>`).join('')}</ul></div><button class="see" type="button" tabindex="-1">See the project ${ARROW}</button>`;
+    el.innerHTML = `<img src="./images/work/${p.cover}" alt="" loading="lazy" decoding="async" draggable="false" width="640" height="800"><span class="no" aria-hidden="true">${pad(i + 1)}/${pad(total)}</span><span class="wash" aria-hidden="true"></span><div class="info"><h3>${esc(p.title)}</h3><p>${esc(p.kind)}</p><ul class="tags">${p.tags.map((t) => `<li>${esc(t)}</li>`).join('')}</ul></div><button class="see" type="button" tabindex="-1">See the project ${ARROW}</button>`;
     $('.see', el).addEventListener('click', (e) => { e.stopPropagation(); open(i); });
     el.addEventListener('click', () => { if (drag.moved) return; if (i === at) open(i); else go(i); });
     deck.append(el); return el;
   });
-  dots.innerHTML = shown.map((p, i) => `<button type="button" aria-label="${esc(p.title)}"></button>`).join(''); $$('button', dots).forEach((b, i) => b.addEventListener('click', () => go(i)));
+  dots.innerHTML = shown.map((p) => `<button type="button" aria-label="${esc(p.title)}"></button>`).join(''); $$('button', dots).forEach((b, i) => b.addEventListener('click', () => go(i)));
   at = clamp(at, 0, total - 1); seen = []; place(true);
 }
 function open(i) { const d = $(`#w-${shown[i].id}`); if (d) d.showModal(); }
 
 // the row: the middle card full size, the others smaller, side by side, fading out towards the edges. It is a ring: after the last project comes the first again. Worked out in pixels, so it fits every width
-const SCALE = [1, 0.66, 0.54, 0.46, 0.4], FADE = [1, 1, 0.55, 0.22, 0]; let seen = [];
+const SCALE = [1, 0.66, 0.54, 0.46, 0.4], FADE = [1, 1, 0.55, 0.22, 0]; let seen = [], aimed = -1;
 function place(now) {
   const W = deck.clientWidth, H = deck.clientHeight, narrow = innerWidth <= 820, n = cards.length; deck.classList.toggle('rail', narrow);
   if (narrow) { cards.forEach((c) => { for (const k of ['transform', 'opacity', 'width', 'height', 'zIndex', 'pointerEvents']) c.style[k] = ''; c.classList.remove('on'); c.removeAttribute('aria-hidden'); c.style.removeProperty('--wash'); }); mark(); return; }
@@ -46,7 +47,7 @@ function place(now) {
   mark();
 }
 function mark() { $$('button', dots).forEach((b, i) => b.setAttribute('aria-current', i === at)); $('.now', root).textContent = `${pad(at + 1)} / ${pad(shown.length)}`; }
-const go = (i) => { const n = cards.length; if (!n) return; at = (i % n + n) % n; place(); };
+const go = (i) => { const n = cards.length; if (!n) return; at = (i % n + n) % n; place(); if (deck.classList.contains('rail')) { const c = cards[at]; aimed = at; deck.scrollTo({ left: c.offsetLeft - (deck.clientWidth - c.offsetWidth) / 2, behavior: calm ? 'instant' : 'smooth' }); } };       // on a phone the row itself is moved
 
 // filter chips: only when there is more than one kind of work
 function chipsFor() {
@@ -59,13 +60,13 @@ function chipsFor() {
 $('.prev', root).addEventListener('click', () => go(at - 1)); $('.next', root).addEventListener('click', () => go(at + 1));
 root.addEventListener('keydown', (e) => { if (e.key === 'ArrowLeft') { go(at - 1); e.preventDefault(); } else if (e.key === 'ArrowRight') { go(at + 1); e.preventDefault(); } });
 const drag = { on: false, x: 0, moved: false };
-deck.addEventListener('pointerdown', (e) => { if (e.pointerType === 'mouse' && e.button) return; drag.on = true; drag.x = e.clientX; drag.moved = false; });
+deck.addEventListener('pointerdown', (e) => { aimed = -1; if (e.pointerType === 'mouse' && e.button) return; drag.on = true; drag.x = e.clientX; drag.moved = false; });
 addEventListener('pointermove', (e) => { if (!drag.on || deck.classList.contains('rail')) return; const dx = e.clientX - drag.x; if (Math.abs(dx) > 8) drag.moved = true; if (Math.abs(dx) > deck.clientWidth * 0.07) { go(at + (dx < 0 ? 1 : -1)); drag.x = e.clientX; } });
 addEventListener('pointerup', () => { drag.on = false; setTimeout(() => { drag.moved = false; }, 0); }); addEventListener('pointercancel', () => { drag.on = false; });
 // sideways wheel or trackpad swipe on the row
 let wheeled = 0; deck.addEventListener('wheel', (e) => { if (Math.abs(e.deltaX) <= Math.abs(e.deltaY) || deck.classList.contains('rail')) return; e.preventDefault(); const now = performance.now(); if (now - wheeled < 420) return; wheeled = now; go(at + Math.sign(e.deltaX)); }, { passive: false });
 // on a phone the cards are a row you swipe; the one in the middle counts
-deck.addEventListener('scroll', () => { if (!deck.classList.contains('rail')) return; const r = deck.getBoundingClientRect(), mid = r.left + r.width / 2; let best = 0, far = 1e9; cards.forEach((c, i) => { const b = c.getBoundingClientRect(), d = Math.abs(b.left + b.width / 2 - mid); if (d < far) { far = d; best = i; } }); if (best !== at) { at = best; mark(); } }, { passive: true });
+deck.addEventListener('scroll', () => { if (!deck.classList.contains('rail')) return; const r = deck.getBoundingClientRect(), mid = r.left + r.width / 2; let best = 0, far = 1e9; cards.forEach((c, i) => { const b = c.getBoundingClientRect(), d = Math.abs(b.left + b.width / 2 - mid); if (d < far) { far = d; best = i; } }); if (aimed === best) aimed = -1; if (aimed < 0 && best !== at) { at = best; mark(); } }, { passive: true });
 
 chipsFor(); build(); new ResizeObserver(() => place(true)).observe(deck);
 // let the carousel come up when it is reached (the css does the moving, see .deck.in)
@@ -78,6 +79,6 @@ if (calm) deck.classList.add('in'); else new IntersectionObserver((all, me) => {
   new IntersectionObserver((all) => { seen = all.at(-1).isIntersecting; }, { threshold: 0.5 }).observe(root);
   if (!calm) setInterval(() => {
     if (!seen || document.hidden || $('dialog[open]') || performance.now() - touched < 4000 || drag.on || !cards.length) return;
-    if (deck.classList.contains('rail')) { const n = (at + 1) % cards.length, c = cards[n]; deck.scrollTo({ left: n ? c.offsetLeft - (deck.clientWidth - c.offsetWidth) / 2 : 0, behavior: 'smooth' }); at = n; mark(); } else go(at + 1);
+    go(at + 1);
   }, 2000);
 }

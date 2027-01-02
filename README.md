@@ -35,6 +35,7 @@ The look follows one system, written down in `DESIGN.md`: one desert, one astron
 - **Search and sharing:** `robots.txt`, `sitemap.xml`, `llms.txt`, the page head and `images/share.jpg`. All carry the address of the live site: when the domain changes, replace `infinite-garden-walking.vercel.app` in these files and in the three pages.
 - **Security:** `vercel.json` sends a strict content policy. The two scripts written into `index.html` are allowed by their fingerprint: after changing one of them, its `sha256-` value there must be renewed, or the browser will refuse it (its console prints the new value).
 - **The performance:** the times are in `compose` in `js/desert.js`; `LANDED` in `js/site.js` is the moment the text around the headline appears.
+- New version of a library, model or texture: give the file a new name. Browsers keep `vendor/`, `models/`, `textures/` and `fonts/` for a year.
 - Scroll animation: GSAP 3.15 with ScrollTrigger and SplitText, served from `vendor/gsap/`.
 - Fonts: Red Hat Display, SIL Open Font License, served from `fonts/`.
 
@@ -55,7 +56,7 @@ and three.js for a year, so a changed texture or three.js version needs a new fi
 | `js/dots.js` | the dots of the numbers |
 | `js/main.js` | the picture behind the opening: the canvas, loading, parallax, automatic resolution |
 | `js/desert.js` | dunes, light, planet, the performance and the camera |
-| `js/suit.js` | the astronaut on 37 bones, woven cloth, gold mirroring visor and badge |
+| `js/suit.js` | the astronaut on 41 bones, woven cloth, gold mirroring visor and badge |
 | `js/letters.js` | the headline |
 | `js/bake.js` | sand, cloth weave and the desert that the visor mirrors, made while loading |
 | `js/light.js` | paper colour and mist |
@@ -67,7 +68,6 @@ and three.js for a year, so a changed texture or three.js version needs a new fi
 | `js/globe.js` | the planet of "From idea to launch" |
 | `js/stride.js`, `js/gait.js` | how the astronaut walks and waits |
 | `js/wind.js`, `js/prints.js` | the wind and the footprints on the planet |
-| `js/rope.js` | the rope of an earlier opening: still built, never shown |
 | `js/camel.js`, `js/ride.js`, `js/ground.js`, `js/globe-planet.js` | an earlier opening and an earlier planet, not used by the page |
 
 How the parts are made and rebuilt is written in `DESIGN.md` under "The desert".

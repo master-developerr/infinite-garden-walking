@@ -11,7 +11,9 @@ for name, f, lo, hi in (('cloth', M.cloth, (-.03, .11, -.24), (.42, 1.67, .22)),
     if name == 'cloth': k = int(np.ceil(-lo[0]/H)); lo[0] = -(k-1)*H
     V, T = mesh(f, lo, hi, H)
     if name == 'cloth': V[np.abs(V[:, 0]) < H*.3, 0] = 0; T = T[(V[T][:, :, 0] >= 0).all(1)]
-    V, T = compact(V, T); N = normals(V, T); n = len(V); E, B = edges(T); y = V[:, 1]; dt, da, dl = M.torso(V), M.arm(V), M.leg(V); u, L = M.seg(V, J['Shoulder'], J['Elbow']); v, M_ = M.seg(V, J['Elbow'], J['Wrist']); u, v = u*L, v*M_
+    V, T = compact(V, T); inside = np.zeros(len(V), F)
+    if name == 'cloth': V, _ = M.armhole(V, T); inside = st(-M.suit_(V, False, True)[0], .0015, .006)*(V[:, 0] > .10)*(V[:, 1] > 1.245)       # the two walls of the armpit lie inside each other here: the cloth there hangs from nothing and stays as it was cut
+    N = normals(V, T); n = len(V); E, B = edges(T); y = V[:, 1]; dt, da, dl = M.torso(V), M.arm(V), M.leg(V); u, L = M.seg(V, J['Shoulder'], J['Elbow']); v, M_ = M.seg(V, J['Elbow'], J['Wrist']); u, v = u*L, v*M_
     arm_ = st(np.minimum(dt, dl)-da, -.02, .03)*st(y, 1.28, 1.33) if name == 'cloth' else np.ones(n); leg_ = st(y, 1.0, .90) if name == 'cloth' else np.zeros(n)
     ua, wa = (J['Elbow']-J['Shoulder'])/L, (J['Wrist']-J['Elbow'])/M_; low = st(v, -.03, .03)[:, None]; ax = arm_[:, None]*(ua*(1-low)+wa*low)+(1-arm_)[:, None]*np.array([0, -1, 0]); ax /= np.linalg.norm(ax, axis=1, keepdims=True)
     # how much longer than the limb the cloth is cut: a lot below the knee and on the lower sleeve, little where it is belted
@@ -24,7 +26,8 @@ for name, f, lo, hi in (('cloth', M.cloth, (-.03, .11, -.24), (.42, 1.67, .22)),
     # what holds the cloth: belt, collar, straps, the seams of cuffs and boots
     pin = np.zeros(n, F)
     if name == 'cloth': q = V; s_ = np.minimum(M.path(q, M.STRAP)-.030, M.path(q, M.CROSS)-.026); near_ = st(s_, .012, -.004)*(y > 1.2); pin = np.maximum.reduce([near_*.9, st(np.abs(y-1.110), .026, .014)*(1-arm_), st(y, 1.56, 1.60), st(y, .152, .140), .5*st(y, 1.18, 1.24)*(1-arm_)*(np.abs(V[:, 0]) < .15)*(zf < 0), st(np.maximum(np.abs(V[:, 0]+.004)-.115, np.abs(y-1.44)-.095), .01, -.01)*(zf < 0)*.6])
-    else: pin = np.maximum.reduce([st(v, .222, .234), st(u, M.HEM+.012, M.HEM), .22*np.exp(-((v-.132)/.005)**2), .15*np.exp(-((v-.050)/.005)**2)])
+    pin = np.maximum(pin, inside)
+    if name != 'cloth': pin = np.maximum.reduce([st(v, .222, .234), st(u, M.HEM+.012, M.HEM), .22*np.exp(-((v-.132)/.005)**2), .15*np.exp(-((v-.050)/.005)**2)])
     hold = (.0030+.0060*(1-leg_)*st(y, 1.06, 1.16)+.0016*(1-leg_)+.0022*st(y, .56, .70)*leg_) if name == 'cloth' else np.full(n, .0060); fall = 1-.75*arm_-.40*leg_*st(y, .56, .70)
     box_ = (V.min(0)-.05, V.max(0)+.05); body = (lambda P: np.minimum(np.minimum(M.torso(P), M.arm(P)), M.leg(P))) if name == 'cloth' else M.arm; G, g = grid(body, box_[0], box_[1])
     data = dict(V=V.astype(F), N=N.astype(F), T=T.astype(np.uint32), E=E.astype(np.uint32), R=R.astype(F), B=B.astype(np.uint32), L=L2.astype(F), pin=pin.astype(F), S=(seed*(1-pin)).astype(F), K=hold.astype(F), W=fall.astype(F), G=G.astype(F)); o, info, raw = 0, dict(n=n, lo=box_[0].tolist(), g=g.tolist(), step=.007, mid=int(name == 'cloth')), b''

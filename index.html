@@ -30,7 +30,6 @@
 <link rel="modulepreload" href="./js/walk.js">
 <link rel="modulepreload" href="./js/desert.js">
 <link rel="modulepreload" href="./js/suit.js">
-<link rel="modulepreload" href="./js/rope.js">
 <link rel="modulepreload" href="./js/letters.js">
 <link rel="modulepreload" href="./js/site.js">
 <link rel="modulepreload" href="./js/dots.js">
@@ -38,10 +37,11 @@
 <link rel="modulepreload" href="./js/light.js">
 <link rel="modulepreload" href="./js/fx.js">
 <link rel="modulepreload" href="./js/mirror.js">
-<link rel="preload" as="fetch" type="application/octet-stream" crossorigin fetchpriority="low" href="./models/man-6ca18d4e.bin">
-<link rel="preload" as="image" type="image/webp" crossorigin fetchpriority="low" href="./textures/earth-1c3162cf.webp">
-<link rel="preload" as="fetch" type="image/webp" crossorigin fetchpriority="low" media="(pointer: coarse)" href="./textures/sheet-s-9e2dad0a.webp">
-<link rel="preload" as="fetch" type="image/webp" crossorigin fetchpriority="low" media="(pointer: coarse)" href="./textures/high-s-d6b241b1.webp">
+<link rel="preload" as="fetch" type="application/octet-stream" crossorigin fetchpriority="low" href="./models/man-57894d57.bin">
+<link rel="preload" as="image" type="image/webp" crossorigin fetchpriority="low" media="(pointer: fine)" href="./textures/earth-1c3162cf.webp">
+<link rel="preload" as="image" type="image/webp" crossorigin fetchpriority="low" media="(pointer: coarse)" href="./textures/earth-s-b753445e.webp">
+<link rel="preload" as="fetch" type="image/webp" crossorigin fetchpriority="low" media="(pointer: coarse)" href="./textures/sheet-s-be114095.webp">
+<link rel="preload" as="fetch" type="image/webp" crossorigin fetchpriority="low" media="(pointer: coarse)" href="./textures/high-s-d4279f1c.webp">
 <script defer src="./vendor/gsap/gsap.min.js"></script>
 <script defer src="./vendor/gsap/ScrollTrigger.min.js"></script>
 <script defer src="./vendor/gsap/SplitText.min.js"></script>
@@ -52,7 +52,7 @@
 </head>
 <body>
 <a class="skip" href="#start">Skip to content</a>
-<header id="bar" inert><i class="rim" aria-hidden="true"></i>
+<header id="bar"><i class="rim" aria-hidden="true"></i>
   <a class="logo" href="#home" aria-label="Media Hues, back to the top"><svg class="wm" viewBox="-1 -1 421 32.500" aria-hidden="true"><path fill="currentColor" fill-rule="evenodd" d="M0 30V0h2l12 17.4L26 0h2v30h-2.2V4.6L14.8 21h-1.6L2.2 4.6V30zM57 0h21.4v2H59.2v11.7h17v2h-17V28h19.4v2H57zM105 0h11.2c9 0 15 6.4 15 15s-6 15-15 15H105zM107.2 2v26h9c7.700 0 12.700-5.500 12.700-13s-5-13-12.700-13zM159.2 0h2.2v30h-2.2zM202.400 0h2.200l14.200 30h-2.500l-3.900-8.300h-17.900l-3.900 8.300h-2.400zM203.500 2.600l-8.100 17.100h16.100zM244 0h7.100v11.800h12.700V0h7.100v30h-7.100V18.100h-12.700V30H244zM296.200 0h7.100v16.800c0 4.700 2.300 7.300 6.500 7.300s6.500-2.500 6.500-7.200V0h7.100v16.700c0 9.100-5.200 13.800-13.700 13.800s-13.500-4.700-13.500-13.700zM393.5 25.33L397.7 20.31C400.6 22.72 403.6 24.17 407.2 24.17C410.1 24.17 411.8 23.01 411.8 21.18C411.8 19.44 410.7 18.48 405.3 17.12C398.8 15.48 394.6 13.74 394.6 7.95C394.6 2.83 398.9 -0.45 404.8 -0.45C409.1 -0.45 412.7 0.9 415.7 3.22L412 8.53C409.4 6.79 406.9 5.63 404.6 5.63C402.2 5.63 401 6.7 401 8.14C401 10.08 402.3 10.75 407.8 12.2C414.3 13.84 418.1 16.16 418.1 21.37C418.1 27.26 413.5 30.45 407 30.45C402.4 30.45 397.9 28.81 393.5 25.33z"/><rect class=bar x="347" y="0" width="23.8" height="5.8" fill="#d2482f"/><rect class=bar x="347" y="12.1" width="22.2" height="5.8" fill="#8b3d9f"/><rect class=bar x="347" y="24.2" width="23.8" height="5.8" fill="#1f38d3"/></svg></a>
   <nav id="nav" aria-label="Main"><a href="#services-at">Services</a><a href="#showcase">Work</a><a href="#process">Process</a><a href="#words">Clients</a></nav>
   <button class="pill" type="button" data-open="brief">Send a brief</button>
@@ -63,7 +63,7 @@
     <h1 class="sr">Colouring your growth.</h1>
     <div id="scene">
       <canvas id="stage" role="img" aria-label="An astronaut in the desert calls the words Colouring your growth down from the sky, letter by letter, with the Earth as the o of growth"></canvas>
-      <noscript><picture><source media="(max-aspect-ratio: 4/5)" srcset="./images/scene/first-tall.webp"><source media="(max-aspect-ratio: 13/10)" srcset="./images/scene/first-square.webp"><img id="first" src="./images/scene/first.webp" alt="An astronaut in the desert pulls down the words Colouring your growth on a rope"></picture></noscript>
+      <noscript><picture><source media="(max-aspect-ratio: 4/5)" srcset="./images/scene/first-tall.webp"><source media="(max-aspect-ratio: 13/10)" srcset="./images/scene/first-square.webp"><img id="first" src="./images/scene/first.webp" alt="An astronaut in the desert under the words Colouring your growth, the Earth in place of the o"></picture></noscript>
     </div>
     <p id="wait" role="status"><span>Loading</span></p>
     <div id="mark"><svg class="wm" viewBox="-1 -1 421 32.500" aria-hidden="true"><path fill="currentColor" fill-rule="evenodd" d="M0 30V0h2l12 17.4L26 0h2v30h-2.2V4.6L14.8 21h-1.6L2.2 4.6V30zM57 0h21.4v2H59.2v11.7h17v2h-17V28h19.4v2H57zM105 0h11.2c9 0 15 6.4 15 15s-6 15-15 15H105zM107.2 2v26h9c7.700 0 12.700-5.500 12.700-13s-5-13-12.700-13zM159.2 0h2.2v30h-2.2zM202.400 0h2.200l14.200 30h-2.500l-3.900-8.300h-17.900l-3.900 8.300h-2.400zM203.500 2.600l-8.100 17.100h16.100zM244 0h7.100v11.800h12.700V0h7.100v30h-7.100V18.100h-12.700V30H244zM296.200 0h7.100v16.800c0 4.700 2.300 7.300 6.500 7.300s6.500-2.500 6.500-7.200V0h7.100v16.700c0 9.100-5.200 13.800-13.700 13.800s-13.500-4.700-13.500-13.700zM393.5 25.33L397.7 20.31C400.6 22.72 403.6 24.17 407.2 24.17C410.1 24.17 411.8 23.01 411.8 21.18C411.8 19.44 410.7 18.48 405.3 17.12C398.8 15.48 394.6 13.74 394.6 7.95C394.6 2.83 398.9 -0.45 404.8 -0.45C409.1 -0.45 412.7 0.9 415.7 3.22L412 8.53C409.4 6.79 406.9 5.63 404.6 5.63C402.2 5.63 401 6.7 401 8.14C401 10.08 402.3 10.75 407.8 12.2C414.3 13.84 418.1 16.16 418.1 21.37C418.1 27.26 413.5 30.45 407 30.45C402.4 30.45 397.9 28.81 393.5 25.33z"/><rect class=bar x="347" y="0" width="23.8" height="5.8" fill="#d2482f"/><rect class=bar x="347" y="12.1" width="22.2" height="5.8" fill="#8b3d9f"/><rect class=bar x="347" y="24.2" width="23.8" height="5.8" fill="#1f38d3"/></svg></div>
@@ -174,7 +174,7 @@
 
 </main>
 <footer id="contact">
-  <ul class="fine"><li><a href="mailto:hello@mediahues.com">hello@mediahues.com</a></li><li>Dubai, working across the UAE and the Gulf, in English and Arabic</li><li><span>© 2026 Media Hues</span><a href="./privacy.html">Privacy</a><a href="./terms.html">Terms</a><a href="#home">Back to the top</a></li></ul>
+  <ul class="fine"><li><a href="mailto:hello@mediahues.com">hello@mediahues.com</a></li><li>Dubai, working across the UAE and the Gulf, in English and Arabic</li><li><span id="owner">© 2027 Media Hues</span><a href="./privacy.html">Privacy</a><a href="./terms.html">Terms</a><a href="#home">Back to the top</a></li></ul>
 </footer>
 
 
