@@ -22,7 +22,7 @@ export const notched = (e) => e.deltaMode === 1 || (Math.abs(e.deltaY) >= 60 && 
 
 // an easing from two handles, as in css
 export const bezier = (x1, y1, x2, y2) => { const f = (a, b, t) => ((1 - 3 * b + 3 * a) * t + 3 * b - 6 * a) * t * t + 3 * a * t; return (x) => { if (x <= 0) return 0; if (x >= 1) return 1; let lo = 0, hi = 1, t = x; for (let i = 0; i < 22; i++) { const v = f(x1, x2, t); if (Math.abs(v - x) < 1e-6) break; if (v < x) lo = t; else hi = t; t = (lo + hi) / 2; } return f(y1, y2, t); }; };
-// WALK: sets off at once, a long even middle, comes to rest softly. FILM: gathers way, runs, and lands long and soft
+// WALK: the page between two steps of the walk: sets off at once, a long even middle, comes to rest softly. FILM: gathers way, runs, and lands long and soft
 export const EASE = { WALK: (t) => 0.55 * t * (1 - t) ** 2 + t * t * (3 - 2 * t), FILM: bezier(0.56, 0.08, 0.26, 1) };
 
 const EVEN = (t) => t * t * (3 - 2 * t);

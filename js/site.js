@@ -9,7 +9,7 @@ const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [..
 const root = document.documentElement, bar = $('#bar'), nav = $('#nav'), burger = $('.burger'), people = $('#people'), process = $('#process');
 
 // ---------------------------------------------------------------- loading: the three bars of the E fill up while the desert is prepared. Then the name glides into the header and the astronaut sets off
-const LANDED = 3.0, LENGTH_ = 3.6, scene = import('./main.js').then(() => true, (e) => { console.info('No scene here:', e.message); return false; }), still = () => { const n = $('#scene noscript'); if (n) n.outerHTML = n.textContent; root.dataset.scene = 'still'; };       // a finished picture stands in where the scene cannot
+const LANDED = 3.0, LENGTH_ = 4.2, scene = import('./main.js').then(() => true, (e) => { console.info('No scene here:', e.message); return false; }), still = () => { const n = $('#scene noscript'); if (n) n.outerHTML = n.textContent; root.dataset.scene = 'still'; };       // a finished picture stands in where the scene cannot
 let begun = false, seated = false; bar.inert = true;       // the header cannot be reached before it is seen
 if (root.classList.contains('loading')) open(); else { $('#mark').remove(); $('#wait').remove(); walk.skip = walk.go = begun = seated = true; scene.then((ok) => ok || still()); }
 async function open() {
@@ -41,7 +41,7 @@ gsap.ticker.add((_, ms) => {
 });
 // The page is steered: one scroll (a turn of the wheel, a swipe, a key) is one finished move, however short it was. Desert, numbers and services are stops on every screen; on wide screens every section further down is one too.
 // Two sections are richer. Selected work: one scroll is one project, first the cards, then the three films, each a screen of its own. From idea to launch: one scroll walks the astronaut to the next step. In both, another scroll on the way sends the same movement further; it never stops in between and nothing queues up.
-// What to tune: GESTURE and EASE in js/steer.js, and MOVE here. FILM: seconds from one film to the next; STEP: seconds for the walk to the next step; FAR: how much longer a longer way takes (0.5: four steps take twice as long as one)
+// What to tune: GESTURE and EASE in js/steer.js, and MOVE here. FILM: seconds from one film to the next; STEP: seconds in which the page goes on to the next step (the astronaut takes his own time, js/gait.js); FAR: how much longer a longer way takes (0.5: four steps take twice as long as one)
 const MOVE = { FILM: 1.05, STEP: 1.0, FAR: 0.5 };
 const pages = matchMedia('(min-width: 821px) and (min-height: 560px)'), tops = (el) => el.getBoundingClientRect().top + scrollY, films = $$('#films .window');
 const stops = () => {       // each stop: where it lies; work: part of the selected work or its neighbour, where one may be sent on from; soft: [going down, going up]: only catches the page when a scroll would pass it
@@ -118,7 +118,7 @@ const tale = calm ? null : gsap.timeline({ paused: true, onUpdate() { mark?.styl
   .fromTo(bar, { '--open': 0 }, { '--open': 1, duration: 0.8, ease: 'power3.inOut' }, 0.92).fromTo('#nav a', { opacity: 0, x: (i) => (1.5 - i) * 22 }, { opacity: 1, x: 0, duration: 0.36, stagger: { each: 0.04, from: 'center' } }, 1.34).fromTo('#bar .pill, .burger', { opacity: 0 }, { opacity: 1, duration: 0.3 }, 1.4);
 const say = calm ? null : gsap.timeline({ paused: true }).fromTo('#say .lead > *', { autoAlpha: 0, y: 22 }, { autoAlpha: 1, y: 0, duration: 0.7, stagger: 0.09 }, 0.1).fromTo('#say .tie path', { strokeDashoffset: 1 }, { strokeDashoffset: 0, duration: 0.7, ease: 'power2.inOut' }, 0.35).fromTo('#say .made', { autoAlpha: 0, x: -10 }, { autoAlpha: 1, x: 0, duration: 0.6 }, 0.7).fromTo('#edge .from, #say .down', { autoAlpha: 0 }, { autoAlpha: 1, duration: 0.7, stagger: 0.08 }, 0.8);
 if (calm) { dock.k = 1; dress(); }
-// this one number, 0 to 5, is where the walk from Brief to Read stands: the movement under way (st), or the scrollbar. The planet asks for it anew for every picture it draws
+// this one number, 0 to 5, is where the walk from Brief to Read stands: the movement under way (st), or the scrollbar. The planet asks for every picture where he should go: to the step under way at once, not along with the page (js/stride.js walks him there)
 const lane = { top: 0, long: 1 }, survey = () => { lane.top = process.offsetTop; lane.long = Math.max(1, process.offsetHeight - innerHeight); }, where = () => clamp(((st.on ? st.y : scrollY) - lane.top) / lane.long * 5.6 - 0.25, 0, 5);
 function read() {
   asked = false; survey();
@@ -139,7 +139,7 @@ const globe = $('#globe'); let seen = false;
 if (!navigator.connection?.saveData) scene.then((ok) => { if (ok) setTimeout(() => import('./suit.js').then(({ SMALL }) => SMALL.forEach((f) => fetch('./textures/' + f, { priority: 'low' }).catch(() => {}))).catch(() => {}), 800); });       // the astronaut of the planet is the same body as the opening: his two lighter sheets come quietly after the opening, so that "Process" in the menu does not lead to an empty sky
 let moved_ = 0, soon = false; addEventListener('scroll', () => { moved_ = performance.now(); }, { passive: true });
 const atRest = () => new Promise((go_) => { const look = () => soon || performance.now() - moved_ > 260 ? go_() : setTimeout(look, 50); look(); });       // the heavy pieces of work wait until the page stands still, unless the planet is about to be seen
-let build = () => { build = () => {}; import('./globe.js').then((m) => m.planet(globe, { calm, still: atRest, where: calm ? null : where, bar: () => $('.steps ol').getBoundingClientRect().top - globe.getBoundingClientRect().top })).then((p) => { planet = p; if (/^(localhost|127\.0\.0\.1)$/.test(location.hostname)) window.planetDebug = p; p.turn(turn, true); p.run(seen); }).catch((e) => { console.info('No planet here:', e.message); globe.hidden = true; }); };
+let build = () => { build = () => {}; import('./globe.js').then((m) => m.planet(globe, { calm, still: atRest, where: calm ? null : () => (st.on ? st.step : where()), bar: () => $('.steps ol').getBoundingClientRect().top - globe.getBoundingClientRect().top })).then((p) => { planet = p; if (/^(localhost|127\.0\.0\.1)$/.test(location.hostname)) { window.planetDebug = p; if (/[?&]walk\b/.test(location.search)) import('./walkdev.js').then((m) => m.watch(p, globe)); } p.turn(turn, true); p.run(seen); }).catch((e) => { console.info('No planet here:', e.message); globe.hidden = true; }); };
 let rest = 0; const calmly = () => { clearTimeout(rest); rest = setTimeout(() => { removeEventListener('scroll', calmly); build(); }, 260); };
 const before = (margin, act) => new IntersectionObserver((all, me) => { if (all.at(-1).isIntersecting) { me.disconnect(); act(); } }, { rootMargin: margin }).observe(process);
 before('700% 0px', () => { addEventListener('scroll', calmly, { passive: true }); calmly(); }); before('150% 0px', () => { soon = true; removeEventListener('scroll', calmly); clearTimeout(rest); build(); });       // in the first pause of the scrolling, at the latest just before it is needed

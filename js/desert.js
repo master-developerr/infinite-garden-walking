@@ -9,7 +9,7 @@ import { fx, tier } from './fx.js';
 import { Mirror } from './mirror.js';
 
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v)), mix = (a, b, t) => a + (b - a) * t, soft = (a, b, v) => { const t = clamp((v - a) / (b - a)); return t * t * (3 - 2 * t); }, SUN = V(6, 6.6, 6.2).normalize(), FAR = 11, EYE = 0.53;
-export const LENGTH = 4.0, LANDED = 3.0, EARTH = 2.3, DROPS = 1.2, SPAN = 1.3;       // seconds: the whole performance; the moment the line has arrived; when the Earth is let go; when the first letter falls and how long it takes until the last
+export const LENGTH = 4.6, LANDED = 3.0, EARTH = 2.3, DROPS = 1.2, SPAN = 1.3;       // seconds: the whole performance; the moment the line has arrived; when the Earth is let go; when the first letter falls and how long it takes until the last
 
 // the soft edge of a shadow from six looks at the shadow map instead of seventeen, turned a little from pixel to pixel
 function lean() {
@@ -138,18 +138,20 @@ export class Desert {
     // the white room of the services: a floor that only takes the shadow, and glass that nobody sees where the cards lie, so that he stands behind them
     this.floor = new THREE.Mesh(new THREE.PlaneGeometry(9, 9).rotateX(-Math.PI / 2), new THREE.ShadowMaterial({ color: 0x1b2438, opacity: 0.2 })); this.floor.receiveShadow = true; this.floor.visible = false;
     this.cards = [0, 1].map(() => { const m = new THREE.Mesh(new THREE.BufferGeometry(), new THREE.MeshBasicMaterial({ colorWrite: false })); m.matrixAutoUpdate = false; m.renderOrder = -9; m.frustumCulled = false; m.visible = false; return m; });
-    this.stands = Math.atan2(-Math.sin(STAND), -Math.cos(STAND)); this.act = { peek: 0, ask: 0, back: 1, look: 0, watch: 0, lean: 0, oR: 0, oL: 0, sR: 0, sL: 0, gR: 0, gL: 0, hR: 0, hL: 0, k: 0, hue: 0, con: 0, sw: 0, ta: 0 }; this.compose();
+    this.stands = Math.atan2(-Math.sin(STAND), -Math.cos(STAND)); this.act = { peek: 0, ask: 0, back: 1, look: 0, watch: 0, lean: 0, oR: 0, oL: 0, sR: 0, sL: 0, gR: 0, gL: 0, hR: 0, hL: 0, k: 0, hue: 0, cL: 0, cR: 0, sw: 0, ta: 0 }; this.compose();
   }
   surroundings() {       // sky and sand as the suit sees them
     const env = new THREE.Scene(); env.add(new THREE.Mesh(new THREE.SphereGeometry(5, 32, 16), new THREE.ShaderMaterial({ side: THREE.BackSide, vertexShader: 'varying vec3 p; void main() { p = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }', fragmentShader: `varying vec3 p; void main() { vec3 d = normalize(p), c = mix(vec3(.94, .96, 1.), vec3(.80, .88, 1.02), smoothstep(0., .9, d.y)); c = mix(c, vec3(.78, .70, .62), smoothstep(.03, -.05, d.y)); c += vec3(1., .95, .86) * smoothstep(.8, 1., dot(d, vec3(${SUN.x}, ${SUN.y}, ${SUN.z}))) * 1.5; gl_FragColor = vec4(c, 1.); }` }))); const pm = new THREE.PMREMGenerator(this.r); this.scene.environment = pm.fromScene(env, 0.02).texture; this.scene.environmentIntensity = 0.62; pm.dispose();
   }
   compose() {       // the performance: he looks about and shrugs, the words are gone; he looks up, raises a hand and calls the letters down one by one, the Earth drops last and the colour bursts out of it
     const { act } = this, tl = this.tl = window.gsap.timeline({ paused: true, defaults: { ease: 'sine.inOut' } });
-    tl.to(act, { peek: -1, duration: 0.26, ease: 'power2.out' }, 0).to(act, { peek: 0.75, duration: 0.40 }, 0.26).to(act, { peek: 0, duration: 0.24 }, 0.68).to(act, { ask: 1, duration: 0.34, ease: 'power2.out' }, 0.04).to(act, { ask: 0, duration: 0.30 }, 0.62)
-      .to(act, { look: 1, duration: 0.30, ease: 'power2.out' }, 0.70).to(act, { con: 1, duration: 0.34, ease: 'power2.out' }, 0.86).to(act, { lean: 0.22, duration: 0.6 }, 0.9)
+    // ARM: how an arm moves, from rest to rest: the speed grows and dies away evenly, as a human arm does it. The two arms never start together: the one that leads along the letters goes first, the other one follows
+    const ARM = (t) => t * t * t * (10 - 15 * t + 6 * t * t);
+    tl.to(act, { peek: -0.85, duration: 0.44, ease: ARM }, 0).to(act, { peek: 0.55, duration: 0.52, ease: ARM }, 0.40).to(act, { peek: 0, duration: 0.40, ease: ARM }, 0.92).to(act, { ask: 1, duration: 0.46, ease: ARM }, 0.02).to(act, { ask: 0, duration: 0.46, ease: ARM }, 0.52)
+      .to(act, { look: 1, duration: 0.62, ease: ARM }, 0.66).to(act, { cL: 1, duration: 0.80, ease: ARM }, 0.56).to(act, { cR: 1, duration: 0.86, ease: ARM }, 0.74).to(act, { lean: 0.22, duration: 0.8 }, 0.7)
       .to(act, { sw: 1, duration: SPAN + 0.1, ease: 'none' }, DROPS - 0.2)
-      .to(act, { ta: 1, duration: 0.34, ease: 'back.out(2.2)' }, 2.78).to(act, { ta: 0, duration: 0.5 }, 3.55).to(act, { con: 0, duration: 0.45 }, 3.5)
-      .to(act, { hue: 1, duration: 0.8, ease: 'power1.out' }, 2.95).to(act, { lean: 0.70, duration: 0.7 }, 3.15).to(act, { watch: 1, duration: 0.7 }, 3.2).set({}, {}, LENGTH);
+      .to(act, { ta: 1, duration: 0.62, ease: ARM }, 2.56)
+      .to(act, { hue: 1, duration: 0.8, ease: 'power1.out' }, 2.95).to(act, { lean: 0.70, duration: 0.7 }, 3.15).to(act, { watch: 1, duration: 0.7 }, 3.2).to(act, { cL: 0, duration: 0.92, ease: ARM }, 3.46).to(act, { cR: 0, duration: 0.96, ease: ARM }, 3.54).set({}, {}, LENGTH);
   }
 
   // the graphics chip prepares its programs while the files are still coming down: the scene stands complete, only its pictures are blank
@@ -198,7 +200,7 @@ export class Desert {
   spot(px, py, near) { const v = this.now, d = v.far - near; return V(((px - v.x) / v.m - v.ox) * d / v.far, ((v.y - py) / v.m - v.oy) * d / v.far, -d); }       // a point of the page, `near` metres before him, as the camera sees it
   view(a, b, lifts = [0, 0]) { this.a = a; this.b = b; this.lifts = lifts; const up = clamp(a / 0.55); this.lift = up * up * (this.high + 1.4); }       // a: from the desert to the numbers; b: on to the services; lifts: how far the cards still lie below their place, in pixels
   restart() {
-    this.clock = 0; this.tl.time(0); this.letters.reset(this.high); this.letters.state.forEach((q) => { q.go = q.air = 0; }); this.Ey = this.high + 9; this.Ev = 0; this.air = 1; this.landed = 0; this.kick = null; this.idle = this.sweep = 0; this.falling = false; this.suit.trail.forEach((t) => { t.new = true; }); for (const s of this.sand.u.uSteps.value) s.set(0, 0, 0, 0); this.sand.u.uSteps.value[3].set(...SPOT.L, 1); this.sand.u.uSteps.value[0].set(0, 0, 0, 0); this.sand.u.uSteps.value[2].set(...SPOT.R, 1); this.puffs.at.fill(-99); this.puffs.a.needsUpdate = true;
+    this.clock = 0; this.tl.time(0); this.letters.reset(this.high); this.letters.state.forEach((q) => { q.go = q.air = 0; }); this.Ey = this.high + 9; this.Ev = 0; this.air = 1; this.landed = 0; this.kick = null; this.idle = { L: 0, R: 0 }; this.sweep = 0; this.falling = false; this.suit.trail.forEach((t) => { t.new = true; }); for (const s of this.sand.u.uSteps.value) s.set(0, 0, 0, 0); this.sand.u.uSteps.value[3].set(...SPOT.L, 1); this.sand.u.uSteps.value[0].set(0, 0, 0, 0); this.sand.u.uSteps.value[2].set(...SPOT.R, 1); this.puffs.at.fill(-99); this.puffs.a.needsUpdate = true;
     this.swing = { a: 0, v: 0 }; this.sway(0); this.pose();
   }
 
@@ -216,14 +218,14 @@ export class Desert {
     // the Earth is let go a moment before the end of the line
     if (c < EARTH) { this.Ey = up + 2 * E; this.Ev = 0; this.air = 1; } else if (this.air) { this.Ev -= G * 0.8 * dt; this.Ey += this.Ev * dt; if (this.Ey <= 0) { this.Ey = 0; if (this.Ev < -1.5) { this.Ev *= -0.3; } else { this.Ev = 0; this.air = 0; } if (!this.landed) { this.landed = c; this.kick = L.list.map((l) => c + l.away * 0.10); this.blast = list.map(() => false); } } } else { this.Ev += (-this.Ey * 90 - this.Ev * 9) * dt; this.Ey += this.Ev * dt; }
     // every nine seconds, once the opening is over, he draws a line through the air and the letters hop after his hand
-    const t = c - LENGTH - 2.2, cyc = Math.floor(t / 9), ph = t - cyc * 9, flour = t > 0 && ph < 1.9, into = flour ? clamp(ph / 1.55) : 0; this.idle = flour ? soft(0, 0.3, ph) * (1 - soft(1.55, 1.9, ph)) * free : 0; this.sweep = into;
+    const t = c - LENGTH - 2.2, cyc = Math.floor(t / 9), ph = t - cyc * 9, flour = t > 0 && ph < 3.5, into = flour ? clamp((ph - 0.62) / 1.5) : 0, arm = (at) => flour ? soft(at, at + 0.85, ph) * (1 - soft(2.25 + at, 3.2 + at, ph)) * free : 0; this.idle = { L: arm(0), R: arm(0.16) }; this.sweep = into;
     list.forEach((s, i) => {
       const x = i / (n - 1), t0 = DROPS + SPAN * x;
       if (!s.go) { if (c >= t0) { s.go = 1; s.air = 1; s.y = this.high + 0.35; s.v = -1.2; s.r = (i % 2 ? 1 : -1) * (0.16 + 0.12 * ((i * 7) % 5) / 4); s.w = 0; } else { s.y = this.high + 3; s.v = s.r = s.w = 0; return; } }
       if (s.air) { s.v -= G * dt; s.y += s.v * dt; if (s.y <= 0) { s.y = 0; if (s.v < -1.4) { s.v *= -0.26; s.w += (i % 2 ? 1 : -1) * 0.8; } else { s.v = 0; s.air = 0; } } } else { s.v += (-s.y * F * F - s.v * 2 * Z * F) * dt; s.y += s.v * dt; }
       s.w += ((0 - s.r) * 140 - s.w * 8) * dt; s.r += s.w * dt;
       if (this.kick && !this.blast[i] && c >= this.kick[i] && !s.air) { this.blast[i] = true; s.v += 2.1 * Math.exp(-L.list[i].away / (L.em * 4.5)); }       // the landing of the Earth runs through the line
-      if (flour && ph >= 0.10 + 1.45 * x && ph - dt < 0.10 + 1.45 * x) s.v += 1.7;       // and his hand, drawn across
+      if (flour && ph >= 0.72 + 1.4 * x && ph - dt < 0.72 + 1.4 * x) s.v += 1.7;       // and his hand, drawn across
     });
   }
   sway(dt) { const s = this.swing, e = this.earth, y = this.letters.planet.y + this.Ey + (this.lift || 0); s.v += (-s.a * 60 - s.v * 4.2 - this.Ev * 7) * dt; s.a += s.v * dt; e.position.set(this.letters.planet.x, y, 0); e.rotation.z = clamp(s.a * 0.25, -0.3, 0.3); e.ball.rotation.y = -2.36 + this.time * 0.11 - 0.35; e.ball.material.uniforms.uTime.value = this.time; }
@@ -233,15 +235,17 @@ export class Desert {
     const p = { yaw: STAND, hips, tilt: [0.17 * l, 0.04 * w, 0.02 * (1 - b)], chest: [0.30 * l + 0.012 * breath - 0.05 * q, 0.16 * w + 0.18 * a.gL * (1 - a.hL) - 0.05 * dir * b, -0.05 * a.gL + 0.03 * w], head: [0.40 * a.look * (1 - 0.40 * a.watch) + 0.05 * l + 0.05 * q + 0.02 * Math.sin(t * 0.6), 0.52 * w - 0.34 * a.look * (1 - a.watch) - 0.42 * a.watch - 0.05 + 0.06 * Math.sin(t * 0.43) * a.watch, -0.03 * a.look + 0.13 * q * (1 - a.look)], feet,       // head: a little to one side while he wonders
       hands: Object.fromEntries([['R', this.lo], ['L', this.hi]].map(([S, at]) => [S, { free: [0.05 + 0.18 * q, 0.22 + 0.16 * q + 0.012 * breath, 0.32 + 0.95 * q], hold: at || this.home, along: this.along(S), g: soft(0, 1, a['g' + S]), shut: a['s' + S], open: Math.max(a['o' + S], 0.55 * q * (1 - a['g' + S])), roll: 1.15 * q * (1 - a['g' + S]), curl: GRIP }])) };
     // the conductor, kept inside what a body can do: the screen-side arm never reaches across his chest, the elbow always stays a little bent, the hand follows the forearm within a natural wrist angle and is never turned to point at the lens. One hand sweeps along the letters, the other stands raised beside the head with the palm to the viewer; when the Earth lands both open to the sides
-    const cw = Math.max(a.con, this.idle || 0), ta = a.ta * (this.clock < LENGTH + 0.5 ? 1 : 0); if (cw > 0.001) {
-      const M = this.camera.matrixWorld.elements, right = V(M[0], M[1], M[2]), toward = V(M[8], M[9], M[10]), up = V(0, 1, 0), list = this.letters.list, sw = this.clock < LENGTH ? a.sw : (this.sweep || 0), at = list[Math.round(clamp(sw) * (list.length - 1))], g = soft(0, 0.8, cw);
+    const cL = Math.max(a.cL, this.idle.L), cR = Math.max(a.cR, this.idle.R), cw = Math.max(cL, cR), ta = this.clock < LENGTH ? a.ta : 0; if (cw > 0.001) {
+      const M = this.camera.matrixWorld.elements, right = V(M[0], M[1], M[2]), toward = V(M[8], M[9], M[10]), up = V(0, 1, 0), list = this.letters.list, sw = this.clock < LENGTH ? a.sw : (this.sweep || 0), far = clamp(sw) * (list.length - 1), one_ = list[Math.floor(far)], next = list[Math.min(list.length - 1, Math.floor(far) + 1)], at = { cx: mix(one_.cx, next.cx, far % 1), cy: mix(one_.cy, next.cy, far % 1) };
+      // the body takes part: the ribs open and turn with the arm that leads, the hips give way the other way, the knees take the weight of two raised arms, and the helmet follows the hand along the line
+      const along = (sw - 0.5) * cL * (1 - ta), up_ = (cL + cR) / 2; p.chest[0] += 0.055 * up_; p.chest[1] -= 0.16 * along + 0.05 * (cL - cR); p.chest[2] += 0.05 * (cR - cL) - 0.035 * along; p.head[1] -= 0.16 * along * (this.clock < LENGTH ? 0.5 : 1); hips.addScaledVector(right, -0.016 * (cL - cR) - 0.030 * along); hips.y -= 0.012 * up_ + 0.010 * Math.sin(Math.PI * up_); p.tilt[2] += 0.02 * along;
       const shoulder = (k) => V(hips.x, hips.y + 0.515, hips.z).addScaledVector(right, 0.222 * k), S = shoulder(1), R = shoulder(-1);
       const reach = V(at.cx - S.x, at.cy - S.y, 0), ang = clamp(Math.atan2(reach.y, Math.max(reach.x, 0.30)), -0.10, 1.05), d = V(Math.cos(ang), Math.sin(ang), 0).addScaledVector(toward, 0.10).normalize();       // the sweeping arm: up to about 60 degrees above the horizon, and always out to his own side
-      const flutter = 0.22 * Math.sin(t * 5.2);
-      const sweep = { hold: S.clone().addScaledVector(d, 0.555 - 0.02 * Math.sin(t * 3)), palm: frame(d, V(0, 0.7, 0.7)) };
-      const raise = { hold: R.clone().addScaledVector(right, -0.235 + 0.015 * Math.sin(t * 4.1)).addScaledVector(up, 0.37 + 0.02 * Math.cos(t * 3.3)).addScaledVector(toward, 0.05), palm: frame(V(0, 1, 0).addScaledVector(right, flutter * 0.6).addScaledVector(toward, 0.05), toward.clone().negate()) };
+      const flutter = 0.07 * Math.sin(t * 1.9);       // the hands live with the breath; they do not shake
+      const sweep = { hold: S.clone().addScaledVector(d, 0.555 - 0.006 * Math.sin(t * 1.7)), palm: frame(d, V(0, 0.7, 0.7)) };
+      const raise = { hold: R.clone().addScaledVector(right, -0.235 + 0.006 * Math.sin(t * 1.3)).addScaledVector(up, 0.37 + 0.007 * Math.sin(t * 1.7)).addScaledVector(toward, 0.05), palm: frame(V(0, 1, 0).addScaledVector(right, flutter * 0.6).addScaledVector(toward, 0.05), toward.clone().negate()) };
       const wide = (k) => { const out = right.clone().multiplyScalar(k), dir = out.clone().addScaledVector(up, 0.22).normalize(); return { hold: shoulder(k).addScaledVector(dir, this.size.narrow ? 0.46 : 0.55).addScaledVector(toward, 0.04), palm: frame(dir, up.clone().negate().addScaledVector(toward, 0.4)) }; };
-      for (const [name, one, open, k] of [['L', sweep, wide(1), 1], ['R', raise, wide(-1), -1]]) { const h = p.hands[name], qa = new THREE.Quaternion().setFromRotationMatrix(one.palm), qb = new THREE.Quaternion().setFromRotationMatrix(open.palm); h.hold = one.hold.clone().lerp(open.hold, ta); h.palm = new THREE.Matrix4().makeRotationFromQuaternion(qa.slerp(qb, ta)); h.along = undefined; h.g = g; h.shut = 0; h.open = cw * 0.85; h.roll = 0; h.pole = one === sweep ? V(0, -0.9, 0).addScaledVector(toward, -0.2).addScaledVector(right, 0.2 * k).normalize().lerp(V(0, -0.85, 0).addScaledVector(right, 0.35 * k).addScaledVector(toward, -0.3).normalize(), ta) : V().addScaledVector(right, 0.6 * k).addScaledVector(up, -0.8).addScaledVector(toward, -0.1).normalize().lerp(V(0, -0.85, 0).addScaledVector(right, 0.35 * k).addScaledVector(toward, -0.3).normalize(), ta); }
+      for (const [name, one, open, k] of [['L', sweep, wide(1), 1], ['R', raise, wide(-1), -1]]) { const h = p.hands[name], g = name === 'L' ? cL : cR, qa = new THREE.Quaternion().setFromRotationMatrix(one.palm), qb = new THREE.Quaternion().setFromRotationMatrix(open.palm); h.hold = one.hold.clone().lerp(open.hold, ta); h.palm = new THREE.Matrix4().makeRotationFromQuaternion(qa.slerp(qb, ta)); h.along = undefined; h.g = g; h.trail = 0.16; h.shut = 0; h.open = g * 0.85; h.roll = 0; h.pole = one === sweep ? V(0, -0.9, 0).addScaledVector(toward, -0.2).addScaledVector(right, 0.2 * k).normalize().lerp(V(0, -0.85, 0).addScaledVector(right, 0.35 * k).addScaledVector(toward, -0.3).normalize(), ta) : V().addScaledVector(right, 0.6 * k).addScaledVector(up, -0.8).addScaledVector(toward, -0.1).normalize().lerp(V(0, -0.85, 0).addScaledVector(right, 0.35 * k).addScaledVector(toward, -0.3).normalize(), ta); }
     }
     if (this.a > 0) this.stand(p, breath); this.suit.pose(p);
   }

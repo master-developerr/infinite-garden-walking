@@ -19,7 +19,7 @@ Then open http://localhost:5174. Opening `index.html` by double-click does not w
 
 Loading: the bars of the logo fill up · the desert and the headline · the camera comes close: three numbers counted in dots · the camera goes round: five services as cards, the astronaut behind them ·
 the three founders on white cards · selected work as a row of cards ·
-three full-screen films in parallax, each drifting far behind its moving window · from idea to launch, over a planet of sand · in their words · the brands drifting past · questions · a low footer.
+three full-screen films in parallax, each drifting far behind its moving window · from idea to launch, over a planet of sand · in their words · the brands · questions · a low footer.
 On wide screens one scroll is one section. In the selected work one scroll is one project or film; in "From idea to launch" one scroll walks the astronaut a whole step. A move that has begun is always finished; another scroll sends it further.
 
 The look follows one system, written down in `DESIGN.md`: one desert, one astronaut: a white sky, sand, blue ink, one typeface, and one range of colour from pink to blue (no orange).
@@ -28,7 +28,7 @@ The look follows one system, written down in `DESIGN.md`: one desert, one astron
 - **Own films:** replace `media/<name>-1920.mp4` (large screens), `-960.mp4` (small ones), `-tall.mp4` (upright phones, 760 x 1080) and the stills `<name>.webp` and `<name>-tall.webp`. The ones here are from Mixkit under its Stock Video Free License (items 50639, 4188 and 52427), which allows commercial use.
 - **The brief** opens the visitor's own mail program, addressed to hello@mediahues.com. To send it straight from the page, post the form to a form service in the `submit` handler of `js/site.js`.
 - **Selected work:** add a project to the list in `js/projects.js`; card, counter and pop-up are made from it.
-- **The planet** (`js/globe.js`) is driven by one number: `where()` in `js/site.js` gives 0 to 5, read for every picture. `STEP` is the angle from one thing to the next, `MAKE` builds the six objects. The astronaut on it is the real jointed body of the opening (`js/suit.js`), walked by `js/stride.js`: the legs are worked out from the metres he has covered, every boot on the ground stays where it landed, and when the page rests he comes to stand and waits. The numbers to tune it are listed at the end of `DESIGN.md`.
+- **The planet** (`js/globe.js`): the page says which of the six steps he should go to, and the astronaut walks there by himself, as a person in a heavy suit would. `STEP` is the angle from one thing to the next, `MAKE` builds the six objects. He is the real jointed body of the opening (`js/suit.js`), walked by `js/stride.js` with the measures of `js/gait.js`: steps of at most 0.74 m, 140 a minute at most, every boot on the ground stays where it landed. http://localhost:5174/?walk shows what his body does. The numbers to tune it are listed at the end of `DESIGN.md`.
 - **The logo** is drawn by `tools/logo.py` and pasted as a small drawing into the pages.
 - **Numbers:** change the text and both `data-n` in `index.html`; `js/dots.js` draws as many dots.
 - **The people:** `images/team/<name>.webp`, black and white, cut out, about 830 px high.
@@ -70,6 +70,7 @@ and three.js for a year, so a changed texture or three.js version needs a new fi
 | `js/unpack.js` | rebuilds the packed suit in a background thread |
 | `js/globe.js` | the planet of "From idea to launch" |
 | `js/stride.js`, `js/gait.js` | how the astronaut walks and waits |
+| `js/walkdev.js` | looks inside the walk, only on this computer with ?walk |
 | `js/wind.js`, `js/prints.js` | the wind and the footprints on the planet |
 | `js/camel.js`, `js/ride.js`, `js/ground.js`, `js/globe-planet.js` | an earlier opening and an earlier planet, not used by the page |
 
