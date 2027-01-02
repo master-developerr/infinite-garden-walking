@@ -20,7 +20,7 @@ Then open http://localhost:5174. Opening `index.html` by double-click does not w
 Loading: the bars of the logo fill up · the desert and the headline · the camera comes close: three numbers counted in dots · the camera goes round: five services as cards, the astronaut behind them ·
 the three founders on white cards · selected work as a row of cards ·
 three full-screen films in parallax, each drifting far behind its moving window · from idea to launch, over a planet of sand · in their words · brands · questions · a low footer.
-On wide screens one scroll is one section, and inside "From idea to launch" one scroll is one step.
+On wide screens one scroll is one section. Inside "From idea to launch" the page scrolls freely and the astronaut walks exactly as far and as fast as it goes.
 
 The look follows one system, written down in `DESIGN.md`: one desert, one astronaut: a white sky, sand, blue ink, one typeface, and one range of colour from pink to blue (no orange).
 
@@ -28,7 +28,7 @@ The look follows one system, written down in `DESIGN.md`: one desert, one astron
 - **Own films:** replace `media/<name>-1920.mp4` (large screens), `-960.mp4` (small ones), `-tall.mp4` (upright phones, 760 x 1080) and the stills `<name>.webp` and `<name>-tall.webp`. The ones here are from Mixkit under its Stock Video Free License (items 50639, 4188 and 52427), which allows commercial use.
 - **The brief** opens the visitor's own mail program, addressed to hello@mediahues.com. To send it straight from the page, post the form to a form service in the `submit` handler of `js/site.js`.
 - **Selected work:** add a project to the list in `js/projects.js`; card, counter and pop-up are made from it.
-- **The planet** (`js/globe.js`) is driven by time; a scroll only sets the next goal. `STEP` is the angle from one thing to the next, `MAKE` builds the six objects. The astronaut on it is the real jointed body of the opening (`js/suit.js`), walked by `js/stride.js`: a state machine (idle, ready, first step, walk with the cycle of `js/gait.js`, last step, settle, turn round) that keeps every boot on the ground where it landed, puts each boot at the height of the path under it, prints the sand and lifts the dust. His shadow is his own body flattened along the sun.
+- **The planet** (`js/globe.js`) is driven by the scrollbar: `where()` in `js/site.js` gives 0 to 5, read for every picture. `STEP` is the angle from one thing to the next, `MAKE` builds the six objects. The astronaut on it is the real jointed body of the opening (`js/suit.js`), walked by `js/stride.js`: the legs are worked out from the metres he has covered, every boot on the ground stays where it landed, and when the page rests he comes to stand and waits. The numbers to tune it are listed at the end of `DESIGN.md`.
 - **The logo** is drawn by `tools/logo.py` and pasted as a small drawing into the pages.
 - **Numbers:** change the text and both `data-n` in `index.html`; `js/dots.js` draws as many dots.
 - **The people:** `images/team/<name>.webp`, black and white, cut out, about 830 px high.

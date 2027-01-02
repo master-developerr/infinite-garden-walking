@@ -19,7 +19,7 @@ Written 2027-01-02. The repository is **public**, so this file holds no password
 - `index.html` (all words), `css/site.css`, `css/pages.css` (newer sections), `privacy.html`, `terms.html`, `vercel.json` (headers and a strict content policy), `.vercelignore` (what is **not** served: `tools`, `reference`, `*.md`, paused camel files, `js/globe-planet.js`).
 - `js/main.js` starts the opening; `js/desert.js` is the opening scene (sand, astronaut, headline letters; `compose()` is the timeline of his acts: peek, conduct, ta-da); `js/suit.js` is the astronaut (41 bones, collarbones included, inverse-kinematics arms, dual-quaternion skinning, `Suit.pose({yaw, hips, tilt, chest, head, feet, hands})`; arm targets are clamped to human reach); `js/gait.js` the walk cycle curves; `js/mirror.js` visor reflection; `js/after.js` ambient occlusion/grain on strong chips.
 - `js/site.js`: page behaviour, scroll stops (`stops()`), stepper, dialogs; `js/showcase.js` + `js/projects.js` (add a project there and cards appear).
-- **"From idea to launch" planet** (`js/globe.js`, its own WebGL canvas): the real `Suit`, walked by `js/stride.js` (states idle, ready, start, walk, stop, turn; the waiting life: breath, stance shifts, glances, gestures; `BREATH`, `SHIFT`, `LOOK`, `GESTURE` constants). Scrolling only sets a goal; time drives everything. Boots are stored as a heel coordinate on the ground so they cannot slide. `js/wind.js` is one shared wind with gusts; `js/globe.js` has the sand layers (ground grains, gust streaks, haze, foreground streaks, dust pool), per-boot contact shadows and the body shadow (body flattened along the sun into a small texture). `js/prints.js` is the footprint height-field simulation on the GPU (angle of repose, wind rounding, `PRINT.LIFE` fill-in). `js/bake.js` bakes sand/weave textures.
+- **"From idea to launch" planet** (`js/globe.js`, its own WebGL canvas): the real `Suit`, walked by `js/stride.js`. Since 2027-01-02 (pull request with the scroll-driven walk) **the scroll position is the walk**: `where()` in `js/site.js` is read for every picture, the legs follow from the metres covered, there is no queue and no fixed walking time; tune with `WALK`. Boots are stored as a heel coordinate on the ground so they cannot slide. `js/wind.js` is one shared wind with gusts; `js/globe.js` has the sand layers (ground grains, gust streaks, haze, foreground streaks, dust pool), per-boot contact shadows and the body shadow (body flattened along the sun into a small texture). `js/prints.js` is the footprint height-field simulation on the GPU (angle of repose, wind rounding, `PRINT.LIFE` fill-in). `js/bake.js` bakes sand/weave textures.
 - Model pipeline (runs in a plain container, numpy only, about 5 to 6 minutes): `python3 tools/man.py 1.0`, `drape.py`, `skin.py 4096`, `paint.py`, `pack15.py` (writes hashed file names into `js/suit.js`). **`index.html` preloads must then be edited by hand** to the new `models/man-*.bin`, `textures/sheet-s-*.webp`, `textures/high-s-*.webp`. Earth texture: `tools/earth.py`.
 - `tools/test/` has the test helpers and a README. `DESIGN.md` ends with the list of numbers to turn to tune the planet.
 
@@ -27,14 +27,14 @@ Written 2027-01-02. The repository is **public**, so this file holds no password
 Merged pull requests: #1 to #8 (site rounds, footprints), #10 (astronaut opening), #11 (landing where he calls the headline down), #12 (lighter first load), #13 (arms with human limits), **#14** (real walking astronaut on the planet instead of 32 flat pictures; armpit model rebuilt; one wind with gusts; sand layers; footprints that fade in about 30 s; boot shadows; living idle). #9 (camel) is open and paused. Robin's last big brief (the 21-section "improve the astronaut and desert animation" text) is implemented except what is listed below.
 
 Not done / known limits:
-- If the visitor scrolls again **in the middle of a stop**, the stop finishes first (about 0.9 s) instead of blending back into walking.
+- On an Intel chip a picture of the planet takes about 14 ms, so a 144 Hz screen shows 36 to 48 a second there; the strong chip shows all 144.
 - No backpack motion (the model has no separate pack bone).
 - Seen on real graphics chips since 2027-01-02, on Robin's laptop only (Intel UHD and RTX 4050, see "Speed" in `DESIGN.md`), including rapid clicks on the steps. Still never seen on a real phone.
 - The targets (the six objects) sink into slopes with a straight cut edge; left as is.
 - The menu links were suspected to stop at the wrong section. Checked with real clicks on 2027-01-02: all of them rest exactly where they should.
 
 ## 5. Open questions for Robin (ask him, do not guess)
-1. Are the brand logos in the brands section (Adobe, Apple, Nike and others) **real clients**? If not, the grid should be removed.
+1. Done on 2027-01-02: Robin sent the real clients (NMC, Atlantis The Royal, Emaar, Art Realty, Pagani Residences, Almaeeni Group, PH General Trading) and the full name of the first testimonial. Sharper originals of Atlantis, Emaar and NMC would be welcome.
 2. Done on 2027-01-02: the link preview picture `images/share.jpg` shows the scene as it is now.
 3. Camel: continue later or drop? (paused, see section 2).
 4. (Done 2027-01-02: his copy of the repo on his Windows PC is up to date.)
@@ -68,7 +68,7 @@ These are git-ignored on purpose. The new chat will not have them; **ask Robin**
 | Still pictures of the scene | `images/scene/` (away, first, first-square, first-tall, numbers) | `first*` and `numbers` are taken from the running page by `tools/stills.mjs` and `tools/stills.py`; `away.webp` (404 page) came from the studio scripts, which are NOT in GitHub (section 7) |
 | Founders | `images/team/*.webp` (3 files) | their own photographs, black and white, cut out |
 | Client work | `images/work/*.webp` (cars-on-location, dubai-residences, gourmet-gifting, 6 each) and `images/brand.webp`, `digital.webp`, `events.webp`, `tech.webp`, `video.webp` | the agency's own work pictures; listed in `js/projects.js` |
-| Brand logo grid | `images/brands/*.svg` (12 logos) | third-party trademarks; **may not be real clients (open question 1)** |
+| Client logos | `images/brands/*.webp` (7 logos) | sent by Robin as real clients; made with `tools/logos.py` |
 | Three film windows | `media/road`, `stage`, `studio` as `-1920.mp4`, `-960.mp4`, `-tall.mp4` plus stills `.webp` and `-tall.webp` (12 MB) | Mixkit stock films, Stock Video Free License, items 50639, 4188, 52427 (`README.md`); to be replaced by the agency's own films with the same names |
 | Font | `fonts/red-hat-display.woff2` | Red Hat Display, SIL Open Font License |
 | Libraries | `vendor/three/build/three.module.min.js` (r170), `vendor/gsap/` (gsap, ScrollTrigger, SplitText 3.15), `vendor/post/` (postprocessing 6.37.8, cut down by `tools/shake.py`, with its LICENSE) | npm packages copied in, no build |

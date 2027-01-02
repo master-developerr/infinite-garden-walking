@@ -7,12 +7,12 @@ export const WIND = { BREEZE: 0.62, PATCH: 0.16, GUST: 0.95, FRONT: 5.0, EVERY: 
 const sm = (u) => (u <= 0 || u >= 1 ? 0 : Math.sin(Math.PI * u) ** 2);
 
 export class Wind {
-  constructor() { this.t = 0; this.ph = Math.random() * 60; this.born = -99; this.len = 0; this.next = 3 + Math.random() * 5; this.vx = 0; this.vz = 0; this.g = 0; this.swell = 1; }
+  constructor() { this.t = 0; this.ph = Math.random() * 60; this.born = -99; this.len = 0; this.next = 3 + Math.random() * 5; this.vx = 0; this.vz = 0; this.g = 0; this.swell = 1; this.run = Math.random() * 20; }       // run: metres of wind that have passed so far
   update(dt) {
     this.t += dt;
     if (this.t >= this.next) { this.born = this.t; this.len = WIND.LASTS[0] + Math.random() * (WIND.LASTS[1] - WIND.LASTS[0]); this.next = this.t + WIND.EVERY[0] + Math.random() * (WIND.EVERY[1] - WIND.EVERY[0]); }
     this.swell = 1 + 0.22 * Math.sin(this.t * 0.31 + this.ph) * Math.sin(this.t * 0.113 + 1.7);
-    this.g = this.gust(0);       // how hard the gust blows where he stands, 0 to 1 (smooth in, smooth out)
+    this.g = this.gust(0); this.run += dt * (WIND.BREEZE * this.swell + WIND.GUST * this.g);       // how hard the gust blows where he stands, 0 to 1 (smooth in, smooth out)
   }
   // strength of the gust at x metres along the path: the front arrives at x a little later the further x lies in the lee
   gust(x) { return sm((this.t - this.born - x / WIND.FRONT - 0.6) / this.len); }
